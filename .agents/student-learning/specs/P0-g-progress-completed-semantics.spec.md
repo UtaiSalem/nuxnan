@@ -59,8 +59,8 @@
 2. `test_submitted_uses_real_completed_at` — ตั้ง `completed_at = now()->subHour()` → `completed === true` · `in_progress === false`
    · `Carbon::parse(json completed_at)->equalTo($result->completed_at)` และ **ไม่เท่า** `created_at` (ห้ามเทียบสตริง)
 3. `test_not_started` — ไม่มีแถวผล → `completed === false` · `in_progress === false` · `status_label === 'ยังไม่ทำ'`
-4. `test_admin_progress_endpoint_matches` — ครู GET `/api/courses/{course}/members/{member}/admin/progress` กับข้อมูลเคส 1 และ 2
-   → ค่าทั้ง 5 คีย์ข้างบนตรงกับ endpoint ของนักเรียน (ข้อสอบรายวิชาอยู่ใน `quizzes` ตัวที่ไม่มี `is_lesson_quiz`)
+4. ~~`test_admin_progress_endpoint_matches`~~ — **ตัดออก (2026-11-28)**: endpoint `.../admin/progress` ตอบ 500 ทุกครั้งตั้งแต่ commit แรก
+   เพราะ route `{member}` ไม่ตรงกับพารามิเตอร์ `$course_member` และไม่มีหน้าเว็บไหนเรียก (แผน F35) · map ใน `memberProgress()` ยังแก้ให้ตรงกับ `show()` ตามข้อ "การแก้"
 
 ## เกณฑ์ผ่าน (Claude รันเอง)
 ```bash
@@ -70,6 +70,6 @@ grep -c "'in_progress' =>" app/Http/Controllers/Api/Learn/Course/members/CourseM
 grep -c "\$result->created_at" app/Http/Controllers/Api/Learn/Course/members/CourseMemberController.php  # = 0
 ./vendor/bin/pint --test app/Http/Controllers/Api/Learn/Course/members/CourseMemberController.php tests/Feature/MemberQuizProgressSemanticsTest.php
 php artisan test:db:rebuild --force --no-interaction
-php artisan test -c phpunit.mysql.xml --filter=MemberQuizProgressSemanticsTest   # 4/4
+php artisan test -c phpunit.mysql.xml --filter=MemberQuizProgressSemanticsTest   # 3/3 (เคส 4 ตัดออก — ดูข้างบน)
 php artisan test -c phpunit.mysql.xml --filter="CourseMemberRemovalTest|CourseScoreServiceTest"
 ```

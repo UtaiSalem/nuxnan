@@ -118,6 +118,7 @@ F15 F16 จึงแก้ด้วยการ**ทำให้จอพูด�
 | F32 | กล่องยืนยันเกรดเขียน "คะแนนรวม" แต่ค่าที่แสดงคือ**ร้อยละ** (`draft_total_score` = `draft_percentage`) | `MyProgressDetails.vue:605-606` · `CourseMemberResource.php:42` |
 | F33 | (ข่าวดี) คะแนนที่เก็บใน `course_members` **ตรงกับที่คำนวณสดจาก `CourseScoreService` ครบ 822/822 คน** ของรายวิชา 22–25 และ API ส่งมาแล้ว (`total_earned_score` · `total_max_score` · `score_percentage`) → หน้าผลเรียนใช้เลขชุดเดียวกับครูได้ทันทีในเฟส 0 ไม่ต้องรอ endpoint ใหม่ | `CourseMemberResource.php:31-36` · `CourseScoreService::calculateGradeData` |
 | F34 | การตอบข้อสอบสร้างแถวผลเองได้ (`updateCourseQuizResult` ใช้ `firstOrCreate`) โดยไม่ผ่าน `store` → ล็อกวันเปิดต้องกันที่ `guardQuizAnswer` ด้วย (P0-i ทำแล้ว) · ค่าทำหลังกำหนด (P2-a) ต้องหักทั้ง 2 ทาง | `UserAnswerQuestionController.php:256-295` |
+| F35 | **(พบตอนตรวจ P0-g) endpoint ความคืบหน้าฝั่งครู `GET /courses/{course}/members/{member}/admin/progress` ตอบ 500 ทุกครั้งตั้งแต่ commit แรก** — route ใช้ `{member}` แต่ `memberProgress(Course $course, CourseMember $course_member)` ตั้งชื่อต่างกัน Laravel จึงไม่ผูกโมเดลให้ ได้ CourseMember ว่าง แล้ว `CourseScoreService::getCourseStructure(null)` พัง · **ไม่มีหน้าเว็บไหนเรียก** (grep ทั้ง `ui/` = 0) จึงไม่กระทบผู้ใช้ · P0-g แก้ map ในเมธอดนี้ให้ตรงกับ `show()` แล้วแต่ทดสอบผ่าน route ไม่ได้ · ทางเลือกภายหลัง: ลบ route ทิ้ง หรือเปลี่ยนเป็น `{course_member}` (P1-a อาจรวมเข้า `my-learning`) | `routes/learn/course.php:333` · `CourseMemberController.php:930` |
 
 ---
 
@@ -429,4 +430,5 @@ F15 F16 จึงแก้ด้วยการ**ทำให้จอพูด�
 - สิทธิ์สอบ (มส) กันอยู่ที่ `store` และ `show` ของข้อสอบ — หน้าเว็บห้ามเพิ่มด่านของตัวเองที่ไม่ตรงกับ backend
 - ครูเลื่อนวันเปิดไปอนาคตหลังมีคนเริ่มทำแล้ว → คนที่ทำค้างจะทำต่อไม่ได้จนถึงวันเปิดใหม่ (ยอมรับได้ เพราะครูเป็นคนเลื่อน) — ฟอร์มครูควรเตือนเมื่อชุดนั้นมีผลการทำแล้ว
 - `PointsService::spend` คืน null เมื่อแต้มไม่พอ และโยน `AccountEconomyRestrictedException` เมื่อแต้มถูกระงับ — ค่าทำหลังกำหนดต้องจับทั้ง 2 กรณีแล้วให้เริ่มทำต่อได้ (ต่างจากค่าแก้คำตอบที่บล็อก)
+- `LessonReadTimeGateTest::time_spent_is_clamped_to_elapsed_wall_time_on_later_updates` อิงเวลานาฬิกาจริง (`travel(20)` แล้วตรวจ ≤ 25 วินาที) — ตกได้เมื่อรันรวมชุดใหญ่บน MySQL แต่รันเดี่ยวผ่าน (2026-11-28 · ไม่เกี่ยวกับเฟส 0) · เจอตกอีกให้รันเดี่ยวก่อนสรุป
 - `npm run build` เจ้าของรันเอง
