@@ -45,7 +45,9 @@ diff ของไฟล์นี้ต้องเป็น **+2 −2 เท่�
   `title` · `time_limit` 20 · `passing_score` 50 · `is_active` true · `shuffle_questions` false · `start_date` · `end_date`
 - เคส 1 `test_update_stores_bangkok_wall_time` — ส่ง `start_date = '2026-07-05T02:28:00.000Z'`, `end_date = '2026-07-06T09:00:00.000Z'`
   → 200 · `$quiz->fresh()->getRawOriginal('start_date') === '2026-07-05 09:28:00'` · `end_date === '2026-07-06 16:00:00'`
-- เคส 2 `test_saving_twice_does_not_shift_dates` — PUT ค่าเดียวกัน 2 ครั้ง → ค่าในฐานหลังครั้งที่ 2 เท่ากับหลังครั้งที่ 1
+- เคส 2 `test_saving_twice_does_not_shift_dates` — PUT ครั้งแรก แล้ว PUT ครั้งที่ 2 ด้วยค่าที่**จำลองหน้าแก้ไข**: อ่านสตริงที่เก็บไว้เป็นเวลาไทย แล้วแปลงเป็น ISO UTC
+  (`Carbon::parse($raw, 'Asia/Bangkok')->utc()->format('Y-m-d\TH:i:s.v\Z')`) → ค่าในฐานหลังครั้งที่ 2 เท่ากับหลังครั้งที่ 1
+  (ส่งสตริง ISO เดิมซ้ำเฉย ๆ จับบั๊กไม่ได้ — ตรวจแล้ว 2026-11-28 ว่าเคสแบบนั้นผ่านแม้ไม่มีการแก้)
 - เคส 3 `test_store_and_update_agree` — POST `/api/courses/{course}/quizzes` ด้วยวันที่ ISO ชุดเดียวกัน (field บังคับดู validate บรรทัด 79–89)
   แล้ว PUT ด้วยค่าเดิม → `start_date`/`end_date` ในฐานไม่เปลี่ยน
 - ทุกเคส `actingAs($teacher, 'api')`
