@@ -273,6 +273,10 @@ class UserAnswerQuestionController extends Controller
             ], 403);
         }
 
+        if (! $course->isAdmin(auth()->user()) && ! $this->visibility->isQuizOpen($quiz)) {
+            return $this->visibility->quizNotOpenResponse($quiz);
+        }
+
         return null;
     }
 
