@@ -429,7 +429,7 @@ const summaryPercent = (count: number) => {
         </div>
 
         <!-- Tabs -->
-        <div class="bg-white dark:bg-slate-800 rounded-vikinger shadow-card dark:shadow-card-dark border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div class="bg-white dark:bg-slate-800 rounded-vikinger shadow-card dark:shadow-card-dark border border-slate-200 dark:border-slate-700 overflow-hidden supports-[overflow:clip]:overflow-clip">
           <!-- Tab nav -->
           <div class="flex border-b border-slate-200 dark:border-slate-700 overflow-x-auto">
             <button
@@ -742,13 +742,13 @@ const summaryPercent = (count: number) => {
             <!-- Sticky save bar -->
             <div
               v-if="manualRecords.length > 0"
-              class="sticky bottom-16 lg:bottom-0 z-10 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-5 py-3 flex items-center justify-between"
+              class="sticky bottom-16 lg:bottom-0 z-10 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 pl-5 pr-20 lg:pr-5 py-3 flex items-center justify-between"
             >
-              <span class="text-sm text-slate-500 dark:text-slate-400">
+              <span class="min-w-0 flex-1 break-words text-sm text-slate-500 dark:text-slate-400">
                 บันทึก {{ manualRecords.length }} รายการ
               </span>
               <button
-                class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-5 py-2 bg-gradient-vikinger text-white font-semibold rounded-lg shadow-vikinger hover:shadow-vikinger-lg hover:scale-105 transition-all disabled:opacity-50 disabled:pointer-events-none"
+                class="min-h-[44px] sm:min-h-0 flex flex-shrink-0 items-center gap-2 whitespace-nowrap px-5 py-2 bg-gradient-vikinger text-white font-semibold rounded-lg shadow-vikinger hover:shadow-vikinger-lg hover:scale-105 transition-all disabled:opacity-50 disabled:pointer-events-none"
                 :disabled="isSaving"
                 @click="saveManualRecords"
               >
