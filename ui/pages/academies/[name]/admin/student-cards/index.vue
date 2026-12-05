@@ -212,6 +212,13 @@ const photoRate = computed(() => {
   return Math.round((stats.value.withPhoto / stats.value.totalStudents) * 100)
 })
 
+const statTiles = computed(() => [
+  { label: 'นักเรียนทั้งหมด', value: stats.value.totalStudents, icon: 'fluent:people-24-filled', bg: 'bg-blue-100 dark:bg-blue-900/50', fg: 'text-blue-600 dark:text-blue-400' },
+  { label: 'มีรูปภาพ', value: stats.value.withPhoto, icon: 'fluent:image-24-filled', bg: 'bg-green-100 dark:bg-green-900/50', fg: 'text-green-600 dark:text-green-400' },
+  { label: 'ไม่มีรูปภาพ', value: stats.value.withoutPhoto, icon: 'fluent:image-off-24-filled', bg: 'bg-orange-100 dark:bg-orange-900/50', fg: 'text-orange-600 dark:text-orange-400' },
+  { label: 'ครบรูปภาพ', value: `${photoRate.value}%`, icon: 'fluent:checkmark-circle-24-filled', bg: 'bg-purple-100 dark:bg-purple-900/50', fg: 'text-purple-600 dark:text-purple-400' },
+])
+
 const getProfileImage = (student: any) => {
   return student.profile_image_url || null
 }
@@ -250,52 +257,22 @@ const getProfileImage = (student: any) => {
         </div>
       </div>
 
-      <!-- Stats Cards -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
-          <div class="flex items-center gap-4">
-            <div class="p-3 bg-blue-100 dark:bg-blue-900/50 rounded-xl">
-              <Icon icon="fluent:people-24-filled" class="w-6 h-6 text-blue-600 dark:text-blue-400" />
+      <!-- Stats Cards — always 2 columns: this page sits beside two sidebars, so even at 1280px
+           the content column is ~480px and a 4-col row would squeeze the digits.
+           Mobile stacks the icon above the number; sm+ puts it beside. -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div
+          v-for="tile in statTiles"
+          :key="tile.label"
+          class="min-w-0 bg-white dark:bg-gray-800 rounded-xl p-3 sm:p-5 shadow-sm border border-gray-100 dark:border-gray-700"
+        >
+          <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <div class="flex-shrink-0 p-2 sm:p-3 rounded-xl" :class="tile.bg">
+              <Icon :icon="tile.icon" class="w-5 h-5 sm:w-6 sm:h-6" :class="tile.fg" />
             </div>
-            <div>
-              <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ stats.totalStudents }}</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">นักเรียนทั้งหมด</p>
-            </div>
-          </div>
-        </div>
-        
-        <div class="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
-          <div class="flex items-center gap-4">
-            <div class="p-3 bg-green-100 dark:bg-green-900/50 rounded-xl">
-              <Icon icon="fluent:image-24-filled" class="w-6 h-6 text-green-600 dark:text-green-400" />
-            </div>
-            <div>
-              <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ stats.withPhoto }}</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">มีรูปภาพ</p>
-            </div>
-          </div>
-        </div>
-        
-        <div class="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
-          <div class="flex items-center gap-4">
-            <div class="p-3 bg-orange-100 dark:bg-orange-900/50 rounded-xl">
-              <Icon icon="fluent:image-off-24-filled" class="w-6 h-6 text-orange-600 dark:text-orange-400" />
-            </div>
-            <div>
-              <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ stats.withoutPhoto }}</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">ไม่มีรูปภาพ</p>
-            </div>
-          </div>
-        </div>
-        
-        <div class="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-100 dark:border-gray-700">
-          <div class="flex items-center gap-4">
-            <div class="p-3 bg-purple-100 dark:bg-purple-900/50 rounded-xl">
-              <Icon icon="fluent:checkmark-circle-24-filled" class="w-6 h-6 text-purple-600 dark:text-purple-400" />
-            </div>
-            <div>
-              <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ photoRate }}%</p>
-              <p class="text-sm text-gray-500 dark:text-gray-400">ครบรูปภาพ</p>
+            <div class="min-w-0 flex-1">
+              <p class="text-xl sm:text-2xl font-bold tabular-nums whitespace-nowrap text-gray-900 dark:text-white">{{ tile.value }}</p>
+              <p class="text-xs sm:text-sm break-words text-gray-500 dark:text-gray-400">{{ tile.label }}</p>
             </div>
           </div>
         </div>
