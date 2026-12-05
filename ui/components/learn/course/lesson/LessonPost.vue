@@ -604,13 +604,6 @@ const publicationStatusColor = computed(() => {
             <Icon icon="fluent:wallet-24-filled" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
             {{ lesson.price_label || `฿${lesson.money_tuition_fee}` }}
           </span>
-          <span
-            v-else
-            class="inline-flex items-center gap-1 sm:gap-2 px-2.5 py-1 sm:px-4 sm:py-2 rounded-full whitespace-nowrap bg-blue-500/90 backdrop-blur-md text-white text-[11px] sm:text-sm font-bold shadow-lg ring-1 ring-white/20 transition-transform hover:scale-105"
-          >
-            <Icon icon="fluent:lock-open-24-filled" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
-            ฟรี
-          </span>
 
           <!-- Admin Action Buttons (below access badge, right-aligned) -->
           <div v-if="isAdmin" class="flex gap-2">
