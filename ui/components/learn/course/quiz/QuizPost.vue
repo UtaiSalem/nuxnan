@@ -37,18 +37,27 @@
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-blue-500/20 backdrop-blur-md text-blue-50 ring-1 ring-blue-400/30 shadow-sm"
         >
           <Icon icon="fluent:timer-24-filled" class="w-3.5 h-3.5" />
-          {{ timeLimit }} นาที
+          แนะนำ {{ timeLimit }} นาที
         </span>
       </div>
 
       <!-- Status Badge (Top Right) -->
       <div class="absolute top-4 right-4 z-20">
         <span
+          v-if="isAdmin"
           :class="status.color"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg backdrop-blur-md ring-1 ring-white/20"
         >
           <Icon :icon="status.icon" class="w-3.5 h-3.5" />
           {{ status.text }}
+        </span>
+        <span
+          v-else
+          :class="studentState.color"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg backdrop-blur-md ring-1 ring-white/20 whitespace-nowrap"
+        >
+          <Icon :icon="studentState.icon" class="w-3.5 h-3.5 flex-shrink-0" />
+          {{ studentState.text }}
         </span>
       </div>
     
@@ -128,11 +137,15 @@
       <div v-if="quiz.start_date || quiz.end_date" class="flex flex-wrap gap-y-2 gap-x-6 text-sm text-gray-500 dark:text-gray-400 mb-6 px-1">
           <div v-if="quiz.start_date" class="flex items-center gap-1.5">
              <Icon icon="fluent:calendar-ltr-24-regular" class="w-4 h-4 text-gray-400" />
-             <span>เริ่ม: {{ formatDate(quiz.start_date) }}</span>
+             <span>เปิดให้ทำ: {{ formatDate(quiz.start_date) }}</span>
           </div>
           <div v-if="quiz.end_date" class="flex items-center gap-1.5">
              <Icon icon="fluent:calendar-end-24-regular" class="w-4 h-4 text-gray-400" />
-             <span>สิ้นสุด: {{ formatDate(quiz.end_date) }}</span>
+             <span>กำหนดส่ง: {{ formatDate(quiz.end_date) }}</span>
+          </div>
+          <div v-if="!isAdmin && isOverdue && !hasAttempted" class="w-full flex items-center gap-1.5 font-medium text-orange-600 dark:text-orange-400">
+             <Icon icon="fluent:clock-alarm-24-regular" class="w-4 h-4 flex-shrink-0" />
+             <span class="min-w-0 break-words">{{ overdueText }}</span>
           </div>
       </div>
 
@@ -180,30 +193,45 @@
          </div>
       </div>
 
+      <!-- In-Progress Banner -->
+      <div
+        v-if="!isAdmin && inProgress"
+        class="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300"
+      >
+        <Icon icon="fluent:hourglass-half-24-regular" class="w-5 h-5 flex-shrink-0" />
+        <p class="min-w-0 flex-1 break-words">ทำค้างอยู่ · บันทึกคำตอบแล้ว {{ quiz.current_result.attempted_questions || 0 }} จาก {{ questionsCount }} ข้อ — กด "ทำต่อ" แล้วกด "ส่งข้อสอบ" เมื่อทำเสร็จ</p>
+      </div>
+
       <!-- Action Buttons -->
-      <div class="flex items-center gap-3">
-          <button 
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button
+             type="button"
              @click="handleView"
-             class="flex-1 py-3 px-4 rounded-xl font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors flex items-center justify-center gap-2"
+             class="min-h-[44px] sm:flex-1 py-3 px-4 rounded-xl font-bold text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors flex items-center justify-center gap-2"
           >
-              <Icon icon="fluent:eye-24-filled" class="w-5 h-5" />
+              <Icon icon="fluent:eye-24-filled" class="w-5 h-5 flex-shrink-0" />
               รายละเอียด
           </button>
-          
+
           <button
-              v-if="!isAdmin || (isAdmin && quiz.questions_count > 0)"
+              v-if="isAdmin ? questionsCount > 0 : !notOpen"
+              type="button"
               @click="handleStart"
-              class="flex-[2] py-3 px-6 rounded-xl font-bold text-white shadow-lg hover:shadow-indigo-500/30 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 relative overflow-hidden group/btn"
+              class="min-h-[44px] sm:flex-[2] py-3 px-6 rounded-xl font-bold text-white shadow-lg hover:shadow-indigo-500/30 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 relative overflow-hidden group/btn"
               :class="isAdmin ? 'bg-gray-900 dark:bg-gray-700' : (hasAttempted ? 'bg-gradient-to-r from-blue-600 to-cyan-600' : 'bg-gradient-to-r from-indigo-600 to-purple-600')"
           >
               <div class="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
-              <Icon :icon="hasAttempted ? 'fluent:arrow-rotate-clockwise-24-filled' : 'fluent:play-circle-24-filled'" class="w-6 h-6" />
-              <span>{{ isAdmin ? 'ทดสอบ (Admin)' : (hasAttempted ? 'ทำแบบทดสอบอีกครั้ง' : 'เริ่มทำแบบทดสอบ') }}</span>
+              <Icon :icon="startIcon" class="w-6 h-6 flex-shrink-0" />
+              <span>{{ startLabel }}</span>
           </button>
-          
-          <div v-if="!isAdmin && !isAvailable" class="flex-[2] py-3 px-4 sm:px-6 rounded-xl font-bold bg-gray-100 text-gray-400 flex items-center justify-center gap-2 cursor-not-allowed">
-              <Icon icon="fluent:lock-closed-24-filled" />
-              <span>ยังไม่เปิด</span>
+
+          <div
+              v-if="!isAdmin && notOpen"
+              aria-disabled="true"
+              class="min-h-[44px] sm:flex-[2] py-3 px-4 sm:px-6 rounded-xl font-bold bg-gray-100 dark:bg-gray-700/50 text-gray-400 flex items-center justify-center gap-2 cursor-not-allowed"
+          >
+              <Icon icon="fluent:lock-closed-24-filled" class="w-5 h-5 flex-shrink-0" />
+              <span class="min-w-0 break-words">เปิดให้ทำ {{ formatDate(quiz.start_date) }}</span>
           </div>
       </div>
 
@@ -257,12 +285,48 @@ const totalScore = computed(() => props.quiz.total_score || 0)
 const timeLimit = computed(() => props.quiz.time_limit || 0)
 const passingScore = computed(() => props.quiz.passing_score || 50)
 
-// Check if quiz is available now
-const isAvailable = computed(() => {
-  const now = new Date()
-  if (props.quiz.start_date && new Date(props.quiz.start_date) > now) return false
-  if (props.quiz.end_date && new Date(props.quiz.end_date) < now) return false
-  return true
+// Has user attempted
+const hasAttempted = computed(() => {
+  return props.quiz.current_result && props.quiz.current_result.completed_at
+})
+
+const now = () => new Date()
+
+// D4.1 — ใช้ค่าจาก backend (P0-i) ก่อน ถ้าไม่มีค่อยคิดจาก start_date
+const notOpen = computed(() => {
+  if (props.quiz.is_open !== undefined && props.quiz.is_open !== null) return props.quiz.is_open === false
+  return !!props.quiz.start_date && new Date(props.quiz.start_date) > now()
+})
+const inProgress = computed(() => !!props.quiz.current_result && !props.quiz.current_result.completed_at)
+// D4 — เลยกำหนดส่งแล้วยังทำได้ ใช้แค่บอกสถานะ
+const isOverdue = computed(() => !!props.quiz.end_date && new Date(props.quiz.end_date) < now())
+const overdueDays = computed(() => {
+  if (!isOverdue.value) return 0
+  return Math.floor((now().getTime() - new Date(props.quiz.end_date).getTime()) / 86_400_000)
+})
+const overdueText = computed(() => overdueDays.value >= 1
+  ? `เลยกำหนดส่ง ${overdueDays.value} วัน · ยังทำได้`
+  : 'เลยกำหนดส่งแล้ว · ยังทำได้')
+
+// ป้ายสถานะของนักเรียน (ลำดับความสำคัญจากบนลงล่าง)
+const studentState = computed(() => {
+  if (notOpen.value) return { text: 'ยังไม่ถึงวันเปิด', color: 'bg-gray-600/90 text-white', icon: 'fluent:lock-closed-24-filled' }
+  if (inProgress.value) return { text: 'ทำค้าง', color: 'bg-amber-500/90 text-white', icon: 'fluent:hourglass-half-24-filled' }
+  if (hasAttempted.value) return { text: 'ส่งแล้ว', color: 'bg-emerald-500/90 text-white', icon: 'fluent:checkmark-circle-24-filled' }
+  if (isOverdue.value) return { text: overdueText.value, color: 'bg-orange-500/90 text-white', icon: 'fluent:clock-alarm-24-filled' }
+  return { text: 'ทำได้', color: 'bg-indigo-500/90 text-white', icon: 'fluent:play-circle-24-filled' }
+})
+
+const startLabel = computed(() => {
+  if (props.isAdmin) return 'ทดสอบ (Admin)'
+  if (inProgress.value) return 'ทำต่อ'
+  if (hasAttempted.value) return 'สอบแก้'
+  return 'เริ่มทำ'
+})
+const startIcon = computed(() => {
+  if (inProgress.value) return 'fluent:play-24-filled'
+  if (hasAttempted.value) return 'fluent:arrow-rotate-clockwise-24-filled'
+  return 'fluent:play-circle-24-filled'
 })
 
 // Format date
@@ -276,11 +340,6 @@ const formatDate = (date: string) => {
     minute: '2-digit'
   })
 }
-
-// Has user attempted
-const hasAttempted = computed(() => {
-  return props.quiz.current_result && props.quiz.current_result.completed_at
-})
 
 const attemptScore = computed(() => {
   if (!hasAttempted.value) return null

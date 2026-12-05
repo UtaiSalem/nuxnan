@@ -140,9 +140,9 @@ onMounted(() => {
 const validationErrors = computed(() => {
     const errs: string[] = []
     if ((form.title || '').trim() === '') errs.push('กรุณากรอกชื่อแบบทดสอบ')
-    if (!form.time_limit || form.time_limit <= 0) errs.push('เวลาต้องมากกว่า 0 นาที')
+    if (!form.time_limit || form.time_limit <= 0) errs.push('เวลาแนะนำต้องมากกว่า 0 นาที')
     if (form.passing_score < 0 || form.passing_score > 100) errs.push('เกณฑ์ผ่านต้องอยู่ระหว่าง 0-100%')
-    if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)) errs.push('วันสิ้นสุดต้องอยู่หลังวันเริ่มต้น')
+    if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)) errs.push('กำหนดส่งต้องอยู่หลังวันเปิดให้ทำ')
     return errs
 })
 
@@ -611,9 +611,10 @@ const deleteQuestion = async (qId: number) => {
                     การตั้งค่าเวลาและคะแนน
                 </h3>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">เวลา (นาที) <span class="text-red-500">*</span></label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">เวลาแนะนำ (นาที) <span class="text-red-500">*</span></label>
                     <input v-model.number="form.time_limit" type="number" min="1" :class="['w-full px-4 py-2 rounded-lg border bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent', hasAttemptedSubmit && (!form.time_limit || form.time_limit <= 0) ? 'border-red-500' : 'border-gray-300 dark:border-gray-600']" />
-                    <p v-if="hasAttemptedSubmit && (!form.time_limit || form.time_limit <= 0)" class="mt-1 text-xs text-red-500">เวลาต้องมากกว่า 0 นาที</p>
+                    <p v-if="hasAttemptedSubmit && (!form.time_limit || form.time_limit <= 0)" class="mt-1 text-xs text-red-500">เวลาแนะนำต้องมากกว่า 0 นาที</p>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">ใช้บอกนักเรียนให้กะเวลา · ระบบไม่ตัดเวลา ไม่ส่งให้อัตโนมัติ และไม่หักคะแนน</p>
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">เกณฑ์ผ่าน (%) <span class="text-red-500">*</span></label>
@@ -630,13 +631,15 @@ const deleteQuestion = async (qId: number) => {
                     กำหนดการ
                 </h3>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">เริ่ม</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">เปิดให้ทำ</label>
                     <VueDatePicker v-model="form.start_date" :format="'dd/MM/yyyy HH:mm'" auto-apply :teleport="true" input-class-name="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white" />
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">ก่อนเวลานี้นักเรียนเห็นข้อสอบแต่ยังเริ่มทำไม่ได้ · เว้นว่าง = ทำได้ทันทีที่เผยแพร่</p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">สิ้นสุด</label>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">กำหนดส่ง</label>
                     <VueDatePicker v-model="form.end_date" :format="'dd/MM/yyyy HH:mm'" auto-apply :teleport="true" />
-                    <p v-if="hasAttemptedSubmit && form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)" class="mt-1 text-xs text-red-500">วันสิ้นสุดต้องอยู่หลังวันเริ่มต้น</p>
+                    <p v-if="hasAttemptedSubmit && form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)" class="mt-1 text-xs text-red-500">กำหนดส่งต้องอยู่หลังวันเปิดให้ทำ</p>
+                    <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">เลยกำหนดแล้วนักเรียนยังทำได้ (สำหรับคนที่เข้าเรียนทีหลังและสอบแก้) · ใช้เรียงงานค้างและเตือนนักเรียน</p>
                 </div>
             </div>
             </div>
