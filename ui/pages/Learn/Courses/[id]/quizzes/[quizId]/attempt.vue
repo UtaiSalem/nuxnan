@@ -248,7 +248,7 @@ const finishAttempt = async () => {
 
       <div v-else-if="quiz" class="relative">
           <!-- Sticky Header with Timer & Actions -->
-          <div class="sticky top-2 sm:top-4 z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col sm:flex-row items-center justify-between transition-all duration-300 gap-2 sm:gap-4">
+          <div class="sticky top-[152px] sm:top-40 z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col sm:flex-row items-center justify-between transition-all duration-300 gap-2 sm:gap-4">
               <div class="flex items-center justify-between w-full sm:flex-1 sm:min-w-0 px-1 sm:px-0">
                   <div class="flex items-center gap-2 overflow-hidden">
                       <div class="w-1.5 h-6 bg-blue-600 rounded-full hidden sm:block"></div>

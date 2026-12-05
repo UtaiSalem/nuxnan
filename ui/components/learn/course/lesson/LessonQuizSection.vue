@@ -578,7 +578,7 @@ onUnmounted(() => {
     <!-- Sticky Progress Header (Student Only) -->
     <div
         v-if="!isCreator && hasQuestions"
-        class="sticky top-36 z-20 mb-6 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700
+        class="sticky top-[152px] sm:top-40 z-20 mb-6 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700
                bg-white/90 dark:bg-gray-800/90 backdrop-blur shadow-sm"
       >
         <div class="flex items-center justify-between gap-3 mb-2">
