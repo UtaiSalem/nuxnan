@@ -74,7 +74,7 @@ const formatPrice = (price: number) => {
 </script>
 
 <template>
-  <div class="bg-white dark:bg-vikinger-dark-200 rounded-2xl shadow-xl border border-gray-100 dark:border-vikinger-dark-100 overflow-hidden sticky top-24">
+  <div class="bg-white dark:bg-vikinger-dark-200 rounded-2xl shadow-xl border border-gray-100 dark:border-vikinger-dark-100 overflow-hidden lg:sticky lg:top-40">
     <!-- Video Preview / Cover -->
     <div class="relative aspect-video bg-gray-200 dark:bg-gray-700 overflow-hidden">
       <img

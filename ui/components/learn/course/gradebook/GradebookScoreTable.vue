@@ -95,7 +95,7 @@ watch(() => props.members, () => nextTick(measureTable), { deep: false })
     <!-- Top mirror scrollbar — synced with the table below for easier teacher navigation -->
     <div
       ref="topScroller"
-      class="overflow-x-auto overflow-y-hidden sticky top-0 z-30 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 rounded-t-2xl"
+      class="overflow-x-auto overflow-y-hidden sticky top-40 z-20 bg-gray-50 dark:bg-gray-700 border-b border-gray-200 dark:border-gray-600 rounded-t-2xl"
       style="height: 14px;"
       @scroll="onTopScroll"
     >

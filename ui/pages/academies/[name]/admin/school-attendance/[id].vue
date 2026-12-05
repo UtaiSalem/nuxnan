@@ -742,7 +742,7 @@ const summaryPercent = (count: number) => {
             <!-- Sticky save bar -->
             <div
               v-if="manualRecords.length > 0"
-              class="sticky bottom-0 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-5 py-3 flex items-center justify-between"
+              class="sticky bottom-16 lg:bottom-0 z-10 bg-white dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 px-5 py-3 flex items-center justify-between"
             >
               <span class="text-sm text-slate-500 dark:text-slate-400">
                 บันทึก {{ manualRecords.length }} รายการ
