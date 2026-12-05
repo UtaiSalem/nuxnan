@@ -167,12 +167,14 @@ const stats = computed(() => {
     if (!data.value) return {};
     const d = data.value;
     
-    // Calculate total score
-    const totalScore = (d.assignments?.reduce((sum, a) => sum + (a.score || 0), 0) || 0) +
+    // คะแนนชุดเดียวกับที่ใช้คิดเกรดและที่ครูเห็น (CourseScoreService) — รวมท้ายบท/คะแนนครูกรอก/โบนัสแล้ว
+    const clientTotal = (d.assignments?.reduce((sum, a) => sum + (a.score || 0), 0) || 0) +
                        (d.quizzes?.reduce((sum, q) => sum + (q.score || 0), 0) || 0);
-    
-    const maxScore = (d.assignments?.reduce((sum, a) => sum + (a.max_score || 0), 0) || 0) +
+    const clientMax = (d.assignments?.reduce((sum, a) => sum + (a.max_score || 0), 0) || 0) +
                      (d.quizzes?.reduce((sum, q) => sum + (q.max_score || 0), 0) || 0);
+    const totalScore = d.member?.total_earned_score ?? clientTotal;
+    const maxScore = d.member?.total_max_score || clientMax;
+    const scorePercent = d.member?.score_percentage ?? (maxScore > 0 ? (totalScore / maxScore) * 100 : 0);
 
     return {
         totalScore,
@@ -186,7 +188,7 @@ const stats = computed(() => {
         completedQuizzes: d.quizzes?.filter(q => q.completed).length || 0,
         totalQuizzes: d.quizzes?.length || 0,
         groupName: d.member?.group?.name || 'ไม่มีกลุ่ม',
-        scorePercent: maxScore > 0 ? (totalScore / maxScore) * 100 : 0,
+        scorePercent,
     };
 });
 
@@ -428,15 +430,13 @@ onMounted(() => {
 // ── Grade Acceptance ──────────────────────────────────────────────────
 const isAcceptingGrade = ref(false);
 const acceptGrade = async () => {
-    const confirm = await swal.confirm(
-        'ยืนยันผลการเรียน?',
+    const ok = await swal.confirm(
         `คุณยอมรับเกรด ${data.value.member.draft_grade} สำหรับรายวิชานี้ใช่หรือไม่? หากยืนยันแล้วจะไม่สามารถแก้ไขได้`,
-        'info',
-        'ยืนยันรับเกรด',
-        'ยกเลิก'
+        'ยืนยันผลการเรียน?',
+        { confirmText: 'ยืนยันรับเกรด', cancelText: 'ยกเลิก', icon: 'info' }
     );
 
-    if (!confirm.isConfirmed) return;
+    if (!ok) return;
 
     isAcceptingGrade.value = true;
     try {
@@ -445,9 +445,42 @@ const acceptGrade = async () => {
         await fetchData(); // Refresh to show final grade
     } catch (e) {
         console.error('Failed to accept grade:', e);
-        swal.toast('ยืนยันผลการเรียนไม่สำเร็จ', 'error');
+        swal.toast(e?.data?.message || 'ยืนยันผลการเรียนไม่สำเร็จ', 'error');
     } finally {
         isAcceptingGrade.value = false;
+    }
+};
+
+// ── Grade Appeal ──────────────────────────────────────────────────────
+const gradeAppealTypes = [
+    { value: 'score_error', label: 'คะแนนผิดพลาด' },
+    { value: 'attendance_error', label: 'เวลาเรียน/การเช็คชื่อผิด' },
+    { value: 'grading_criteria', label: 'เกณฑ์การให้คะแนน' },
+    { value: 'special_circumstance', label: 'กรณีพิเศษ/เหตุสุดวิสัย' },
+    { value: 'other', label: 'อื่น ๆ' },
+];
+const showGradeAppealForm = ref(false);
+const gradeAppealType = ref('score_error');
+const gradeAppealReason = ref('');
+const isSubmittingGradeAppeal = ref(false);
+const gradeAppealSent = ref(false);
+const gradeAppealReasonOk = computed(() => gradeAppealReason.value.trim().length >= 20);
+
+const submitGradeAppeal = async () => {
+    if (!gradeAppealReasonOk.value || isSubmittingGradeAppeal.value) return;
+    isSubmittingGradeAppeal.value = true;
+    try {
+        await api.post(`/api/courses/${props.courseId}/appeals`, {
+            appeal_type: gradeAppealType.value,
+            reason: gradeAppealReason.value.trim(),
+        });
+        gradeAppealSent.value = true;
+        showGradeAppealForm.value = false;
+        swal.toast('ส่งคำร้องแล้ว รอครูพิจารณา', 'success');
+    } catch (e) {
+        swal.error(e?.data?.errors?.reason?.[0] || e?.data?.message || 'ส่งคำร้องไม่สำเร็จ');
+    } finally {
+        isSubmittingGradeAppeal.value = false;
     }
 };
 
@@ -579,6 +612,7 @@ const showGradeAcceptance = computed(() => {
                              <div class="text-xs text-gray-400">/ {{ stats.maxScore }}</div>
                         </div>
                      </RadialProgress>
+                     <div class="mt-1.5 text-center text-[10px] text-gray-400 dark:text-gray-500">รวมทุกส่วนที่ใช้คิดเกรด</div>
                 </div>
              </div>
 
@@ -602,8 +636,8 @@ const showGradeAcceptance = computed(() => {
                          <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 flex flex-wrap items-center justify-between gap-4 mb-6">
                              <div class="flex gap-6">
                                  <div>
-                                     <div class="text-xs text-blue-100 mb-1">คะแนนรวม</div>
-                                     <div class="text-2xl font-black">{{ data.member.draft_total_score }}</div>
+                                     <div class="text-xs text-blue-100 mb-1">คะแนนรวม (ร้อยละ)</div>
+                                     <div class="text-2xl font-black">{{ data.member.draft_total_score }}%</div>
                                  </div>
                                  <div>
                                      <div class="text-xs text-blue-100 mb-1">เกรดที่ได้</div>
@@ -627,13 +661,68 @@ const showGradeAcceptance = computed(() => {
                                  ยืนยันรับผลการเรียน
                              </button>
                              
-                             <button 
-                                class="flex-1 bg-white/10 hover:bg-white/20 text-white px-4 sm:px-6 py-3 rounded-xl font-bold transition-all border border-white/30 flex items-center justify-center gap-2"
+                             <button
+                                v-if="!gradeAppealSent"
+                                type="button"
+                                @click="showGradeAppealForm = !showGradeAppealForm"
+                                :aria-expanded="showGradeAppealForm"
+                                class="min-h-[44px] flex-1 bg-white/10 hover:bg-white/20 text-white px-4 sm:px-6 py-3 rounded-xl font-bold transition-all border border-white/30 flex items-center justify-center gap-2"
                              >
                                  <Icon icon="fluent:chat-help-24-filled" />
                                  สอบถาม / อุทธรณ์เกรด
                              </button>
+                             <p v-else class="flex-1 rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-center text-sm font-semibold">
+                                 ส่งคำร้องแล้ว รอครูพิจารณา
+                             </p>
                          </div>
+
+                         <form
+                             v-if="showGradeAppealForm"
+                             class="mt-3 space-y-3 rounded-xl bg-white p-3 text-left text-gray-900 dark:bg-gray-800 dark:text-gray-100 sm:p-4"
+                             @submit.prevent="submitGradeAppeal"
+                         >
+                             <div>
+                                 <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">เรื่องที่ต้องการสอบถาม</label>
+                                 <select
+                                     v-model="gradeAppealType"
+                                     class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                                 >
+                                     <option v-for="t in gradeAppealTypes" :key="t.value" :value="t.value">
+                                         {{ t.label }}
+                                     </option>
+                                 </select>
+                             </div>
+                             <div>
+                                 <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">รายละเอียด</label>
+                                 <textarea
+                                     v-model="gradeAppealReason"
+                                     rows="4"
+                                     maxlength="2000"
+                                     placeholder="อธิบายสิ่งที่คิดว่าผิดพลาด อย่างน้อย 20 ตัวอักษร"
+                                     class="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
+                                 ></textarea>
+                                 <p class="mt-1 text-xs" :class="gradeAppealReasonOk ? 'text-gray-500 dark:text-gray-400' : 'text-amber-600 dark:text-amber-400'">
+                                     {{ gradeAppealReason.trim().length }}/20 ตัวอักษรขั้นต่ำ
+                                 </p>
+                             </div>
+                             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                 <button
+                                     type="button"
+                                     @click="showGradeAppealForm = false"
+                                     class="min-h-[44px] rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200 dark:hover:bg-gray-600"
+                                 >
+                                     ยกเลิก
+                                 </button>
+                                 <button
+                                     type="submit"
+                                     :disabled="!gradeAppealReasonOk || isSubmittingGradeAppeal"
+                                     class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                 >
+                                     <Icon v-if="isSubmittingGradeAppeal" icon="eos-icons:loading" class="h-4 w-4 animate-spin" />
+                                     ส่งคำร้อง
+                                 </button>
+                             </div>
+                         </form>
                      </div>
                  </div>
              </div>
@@ -1040,15 +1129,16 @@ const showGradeAcceptance = computed(() => {
                                       <div class="flex-1 min-w-0">
                                           <div class="font-medium text-sm sm:text-base text-gray-900 dark:text-white">{{ quiz.title }}</div>
                                           <div class="text-xs mt-1 flex items-center gap-2" :class="{
-                                              'text-green-600': quiz.completed,
-                                              'text-gray-500': !quiz.completed
+                                              'text-green-600 dark:text-green-400': quiz.completed,
+                                              'text-amber-600 dark:text-amber-400': !quiz.completed && quiz.in_progress,
+                                              'text-gray-500 dark:text-gray-400': !quiz.completed && !quiz.in_progress
                                           }">
-                                              <span>{{ quiz.completed ? `ทำแล้ว (${quiz.attempt_count} ครั้ง)` : 'ยังไม่ทำ' }}</span>
+                                              <span>{{ quiz.completed ? 'ส่งแล้ว' : (quiz.in_progress ? 'ทำค้าง' : 'ยังไม่ทำ') }}</span>
                                               <span v-if="quiz.completed && quiz.passed" class="text-green-600 bg-green-100 px-1.5 py-0.5 rounded text-[10px]">ผ่าน</span>
                                               <span v-if="quiz.completed && !quiz.passed" class="text-red-600 bg-red-100 px-1.5 py-0.5 rounded text-[10px]">ไม่ผ่าน</span>
                                           </div>
-                                          <div class="text-xs text-gray-400 mt-1" v-if="quiz.completed_at">
-                                              ล่าสุด: {{ new Date(quiz.completed_at).toLocaleDateString('th-TH') }}
+                                          <div class="text-xs text-gray-400 mt-1" v-if="quiz.completed && quiz.completed_at">
+                                              ส่งเมื่อ: {{ new Date(quiz.completed_at).toLocaleDateString('th-TH') }}
                                           </div>
                                       </div>
                                       <div class="text-right flex-shrink-0">
@@ -1061,8 +1151,8 @@ const showGradeAcceptance = computed(() => {
                                           <div v-else class="text-xs text-gray-400 italic mb-2">ซ่อนคะแนน</div>
                                           
                                           <div v-if="!quiz.passed">
-                                             <NuxtLink :to="`/Learn/Courses/${courseId}/quizzes/${quiz.id}`" class="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700 transition-colors">
-                                                 ทำแบบทดสอบ
+                                             <NuxtLink :to="`/Learn/Courses/${courseId}/quizzes/${quiz.id}`" class="inline-flex min-h-[44px] items-center text-xs bg-blue-600 text-white px-3 sm:min-h-0 sm:py-1 rounded hover:bg-blue-700 transition-colors">
+                                                 {{ quiz.in_progress ? 'ทำต่อ' : (quiz.completed ? 'สอบแก้' : 'เริ่มทำ') }}
                                              </NuxtLink>
                                           </div>
                                       </div>
