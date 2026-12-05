@@ -226,7 +226,7 @@ function setNotifValue(key: string, val: boolean) {
   </div>
 
   <!-- Save Button -->
-  <div class="flex justify-end sticky bottom-20 md:bottom-4">
+  <div class="flex justify-end sticky bottom-20 lg:bottom-4">
     <button 
       @click="saveNotificationSettings" 
       :disabled="isLoading"

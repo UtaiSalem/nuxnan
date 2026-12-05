@@ -203,36 +203,7 @@ onUnmounted(() => {
      if (timerInterval.value) clearInterval(timerInterval.value)
      if (durationInterval.value) clearInterval(durationInterval.value)
      window.removeEventListener('beforeunload', confirmLeave)
-     window.removeEventListener('scroll', onScrollCheckHeader)
-     window.removeEventListener('resize', onScrollCheckHeader)
 })
-
-// แถบสรุปติดหัวจอ: layout ใส่ overflow-x-hidden ที่ <main> ซึ่งทำให้ position:sticky ใช้ไม่ได้ทั้งแอป
-// จึงเช็คตำแหน่งหัวข้อสอบตอนเลื่อน แล้วโชว์แถบ fixed ใต้แถบแอป (สูง 64px) เมื่อหัวเลื่อนพ้นขึ้นไป
-// ใช้ scroll แทน IntersectionObserver เพราะ IO ไม่ยิงเมื่อกระโดดจากใต้จอไปเหนือจอ (scroll restore / ปุ่มขึ้นบน)
-const APP_BAR_HEIGHT = 64
-const headerRef = ref<HTMLElement | null>(null)
-const headerOutOfView = ref(false)
-// วางแถบตรงคอลัมน์ข้อสอบ (กว้าง/ซ้ายเท่าหัวข้อสอบ) — จอใหญ่จะไม่ทับแถบข้างของหน้ารายวิชา
-const barStyle = ref<Record<string, string>>({})
-let headerCheckQueued = false
-function onScrollCheckHeader() {
-    if (headerCheckQueued) return
-    headerCheckQueued = true
-    requestAnimationFrame(() => {
-        headerCheckQueued = false
-        const el = headerRef.value
-        if (!el) { headerOutOfView.value = false; return }
-        const rect = el.getBoundingClientRect()
-        headerOutOfView.value = rect.bottom < APP_BAR_HEIGHT
-        barStyle.value = { left: `${rect.left}px`, width: `${rect.width}px` }
-    })
-}
-onMounted(() => {
-    window.addEventListener('scroll', onScrollCheckHeader, { passive: true })
-    window.addEventListener('resize', onScrollCheckHeader, { passive: true })
-})
-watch(headerRef, onScrollCheckHeader, { flush: 'post' })
 
 // Modern Route Guard
 onBeforeRouteLeave((to, from, next) => {
@@ -341,48 +312,8 @@ const submitAttempt = async () => {
       <ContentLoader v-if="isLoading" />
 
       <div v-else-if="quiz" class="relative">
-          <!-- แถบสรุปติดหัวจอ (โผล่เมื่อหัวข้อสอบเลื่อนพ้นจอ — แทน sticky ที่ layout ทำให้ใช้ไม่ได้) -->
-          <Transition
-              enter-active-class="transition duration-200 ease-out"
-              enter-from-class="-translate-y-full opacity-0"
-              leave-active-class="transition duration-150 ease-in"
-              leave-to-class="-translate-y-full opacity-0"
-          >
-              <div
-                  v-if="headerOutOfView && !submitResult"
-                  :style="barStyle"
-                  class="fixed top-16 z-30 border-b border-blue-100 bg-white/95 shadow-md backdrop-blur-sm dark:border-gray-700 dark:bg-gray-800/95 sm:rounded-b-xl sm:border-x"
-              >
-                  <div class="flex items-center gap-2 px-3 py-2 sm:px-4">
-                      <div class="min-w-0 flex-1">
-                          <p class="truncate text-xs font-bold text-gray-800 dark:text-white sm:text-sm">{{ quiz.title }}</p>
-                          <p class="flex flex-wrap items-center gap-x-2 text-[11px] sm:text-xs">
-                              <span class="whitespace-nowrap font-semibold text-blue-600 dark:text-blue-400">บันทึกแล้ว {{ savedCount }}/{{ normalizedQuestions.length }}</span>
-                              <span v-if="pendingCount > 0" class="whitespace-nowrap font-semibold text-amber-700 dark:text-amber-400">ยังไม่บันทึก {{ pendingCount }}</span>
-                          </p>
-                      </div>
-                      <div
-                          class="flex flex-shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 font-mono text-sm font-bold tabular-nums"
-                          :class="isOverSuggested ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'"
-                      >
-                          <Icon icon="fluent:timer-24-filled" class="h-4 w-4 flex-shrink-0" />
-                          {{ formattedTime }}
-                      </div>
-                      <button
-                          type="button"
-                          @click="openSubmitSheet"
-                          :disabled="isSubmitting"
-                          class="flex min-h-[44px] flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-indigo-600 px-3 text-sm font-bold text-white shadow hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 sm:py-2"
-                      >
-                          <Icon icon="fluent:send-24-filled" class="h-4 w-4 flex-shrink-0" />
-                          ส่งข้อสอบ
-                      </button>
-                  </div>
-              </div>
-          </Transition>
-
           <!-- Header with Timer & Actions -->
-          <div ref="headerRef" class="relative z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-2 transition-all duration-300">
+          <div class="sticky top-[152px] sm:top-40 z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-2 transition-all duration-300">
               <div class="flex w-full flex-col lg:flex-row items-center justify-between gap-2 lg:gap-4">
                   <div class="flex items-center justify-between w-full lg:flex-1 lg:min-w-0 gap-2 px-1 sm:px-0">
                       <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">

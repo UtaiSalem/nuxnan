@@ -185,7 +185,7 @@ onMounted(loadTournament)
       <!-- Game + Leaderboard grid -->
       <div class="grid lg:grid-cols-3 gap-8 items-start">
         <!-- Play Button / Game -->
-        <div class="lg:col-span-1 space-y-4 sticky top-8">
+        <div class="lg:col-span-1 space-y-4 sticky top-20">
           <div v-if="!playing" class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-8 border border-slate-200 dark:border-slate-800 space-y-6 text-center shadow-sm">
             <div class="space-y-4">
               <div class="p-4 bg-slate-50 dark:bg-slate-800/50 rounded-2xl space-y-2">
