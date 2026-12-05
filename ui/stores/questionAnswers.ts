@@ -143,6 +143,27 @@ export const useQuestionAnswersStore = defineStore('questionAnswers', {
         
         submittingQuestionsCount: (state) => (quizId: number | string) => {
             return state.submittingQuestions[quizId] ? Object.keys(state.submittingQuestions[quizId]).length : 0;
-        }
+        },
+
+        // จำนวนข้อที่บันทึกแล้วจริง (ไม่นับข้อที่เลือกค้างไว้)
+        savedQuestionsCount: (state) => (quizId: number | string) =>
+            state.answeredQuestions[quizId] ? Object.keys(state.answeredQuestions[quizId]).length : 0,
+
+        // ข้อที่เลือกไว้แต่ยังไม่เคยบันทึก = ตอบครั้งแรก (บันทึกฟรี)
+        pendingFirstAnswerIds: (state) => (quizId: number | string): string[] => {
+            const temp = state.temporaryAnswers[quizId] || {}
+            return Object.keys(temp).filter(
+                (qid) => !!temp[qid] && !state.answeredQuestions[quizId]?.hasOwnProperty(qid),
+            )
+        },
+
+        // ข้อที่บันทึกแล้วแต่เลือกคำตอบใหม่ค้างไว้ = การแก้ (มีค่าแก้ — ห้ามบันทึกให้เอง)
+        pendingEditIds: (state) => (quizId: number | string): string[] => {
+            const temp = state.temporaryAnswers[quizId] || {}
+            const saved = state.answeredQuestions[quizId] || {}
+            return Object.keys(temp).filter(
+                (qid) => saved.hasOwnProperty(qid) && !!temp[qid] && temp[qid] !== saved[qid],
+            )
+        },
     }
 });
