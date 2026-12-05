@@ -24,8 +24,10 @@
         </div>
       </div>
 
+      <!-- Badges row: one flex row so a long status badge can never cover the left chips -->
+      <div class="absolute top-4 inset-x-4 z-20 flex items-start justify-between gap-2">
       <!-- Badges Group -->
-      <div class="absolute top-4 left-4 z-20 flex flex-wrap gap-2">
+      <div class="flex min-w-0 flex-wrap gap-2">
         <span
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-black/30 backdrop-blur-md text-white ring-1 ring-white/20 shadow-sm"
         >
@@ -42,11 +44,11 @@
       </div>
 
       <!-- Status Badge (Top Right) -->
-      <div class="absolute top-4 right-4 z-20">
+      <div class="flex-shrink-0">
         <span
           v-if="isAdmin"
           :class="status.color"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg backdrop-blur-md ring-1 ring-white/20"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg backdrop-blur-md ring-1 ring-white/20 whitespace-nowrap"
         >
           <Icon :icon="status.icon" class="w-3.5 h-3.5" />
           {{ status.text }}
@@ -57,8 +59,11 @@
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg backdrop-blur-md ring-1 ring-white/20 whitespace-nowrap"
         >
           <Icon :icon="studentState.icon" class="w-3.5 h-3.5 flex-shrink-0" />
-          {{ studentState.text }}
+          <!-- จอเล็กใช้คำสั้น · ข้อความเต็ม (เลยกำหนดส่ง N วัน · ยังทำได้) อยู่ในแถววันที่ของการ์ดแล้ว -->
+          <span class="sm:hidden">{{ studentState.short || studentState.text }}</span>
+          <span class="hidden sm:inline">{{ studentState.text }}</span>
         </span>
+      </div>
       </div>
     
       <!-- Admin Actions (Floating) -->
@@ -313,7 +318,7 @@ const studentState = computed(() => {
   if (notOpen.value) return { text: 'ยังไม่ถึงวันเปิด', color: 'bg-gray-600/90 text-white', icon: 'fluent:lock-closed-24-filled' }
   if (inProgress.value) return { text: 'ทำค้าง', color: 'bg-amber-500/90 text-white', icon: 'fluent:hourglass-half-24-filled' }
   if (hasAttempted.value) return { text: 'ส่งแล้ว', color: 'bg-emerald-500/90 text-white', icon: 'fluent:checkmark-circle-24-filled' }
-  if (isOverdue.value) return { text: overdueText.value, color: 'bg-orange-500/90 text-white', icon: 'fluent:clock-alarm-24-filled' }
+  if (isOverdue.value) return { text: overdueText.value, short: 'เลยกำหนดส่ง', color: 'bg-orange-500/90 text-white', icon: 'fluent:clock-alarm-24-filled' }
   return { text: 'ทำได้', color: 'bg-indigo-500/90 text-white', icon: 'fluent:play-circle-24-filled' }
 })
 
