@@ -190,7 +190,7 @@ const contextInfo = computed(() => {
       type: 'course',
       icon: 'fluent:book-24-regular',
       name: data.course.name || data.course.title,
-      link: `/courses/${data.course_id || data.course.id}`,
+      link: `/Learn/Courses/${data.course_id || data.course.id}`,
       academy: data.academy?.name || null,
       academyLink: data.academy ? `/academies/${data.academy.id}` : null,
       color: 'text-blue-500'
