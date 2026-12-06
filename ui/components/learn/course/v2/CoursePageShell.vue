@@ -194,7 +194,7 @@ usePageLayoutWidgets({
 
           <div
             v-if="courseMemberOfAuth && !isCourseAdmin && isCourseLessonsIndexRoute"
-            class="lg:sticky lg:top-36 space-y-4"
+            class="lg:sticky lg:top-40 space-y-4"
           >
             <CourseProgressWidget
               :progress="overallProgress"
@@ -218,7 +218,7 @@ usePageLayoutWidgets({
 
           <div
             v-if="isCourseAdmin && isCourseLessonsIndexRoute && course"
-            class="lg:sticky lg:top-36 space-y-4"
+            class="lg:sticky lg:top-40 space-y-4"
           >
             <CourseLessonsMenu
               :course-id="courseId"

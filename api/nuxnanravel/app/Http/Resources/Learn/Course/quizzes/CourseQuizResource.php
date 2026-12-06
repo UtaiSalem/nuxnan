@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Learn\Course\quizzes;
 
 use App\Http\Resources\Learn\Course\questions\QuestionResource;
+use App\Services\ContentVisibilityService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -30,6 +31,7 @@ class CourseQuizResource extends JsonResource
             'user' => $this->user,
             'start_date' => $this->start_date,
             'end_date' => $this->end_date,
+            'is_open' => app(ContentVisibilityService::class)->isQuizOpen($this->resource),
             'time_limit' => $this->time_limit,
             'total_score' => $this->total_score,
             'passing_score' => $this->passing_score,

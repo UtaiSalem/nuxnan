@@ -331,7 +331,7 @@ const quickActions = computed(() => [
               :key="course.id"
               class="p-4 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer"
             >
-              <NuxtLink :to="`/courses/${course.name}`">
+              <NuxtLink :to="`/Learn/Courses/${course.id}`">
                 <div class="flex items-start gap-3">
                   <img 
                     :src="course.logo || '/images/placeholders/cover.svg'" 

@@ -50,6 +50,10 @@ class CourseQuizResultController extends Controller
         if (! $isCourseAdmin) {
             $this->visibility->assertVisibleOrFail($quiz, $user, 403);
 
+            if (! $this->visibility->isQuizOpen($quiz)) {
+                return $this->visibility->quizNotOpenResponse($quiz);
+            }
+
             $member = $course->courseMembers()->where('user_id', $user->id)->first();
             if ($member) {
                 $eligibilityInfo = $this->eligibilityService->canTakeExam($member);
@@ -119,6 +123,10 @@ class CourseQuizResultController extends Controller
         // Visibility guard for students (cannot finalize attempt on inactive quiz)
         if (! $isCourseAdmin) {
             $this->visibility->assertVisibleOrFail($quiz, $user, 403);
+
+            if (! $this->visibility->isQuizOpen($quiz)) {
+                return $this->visibility->quizNotOpenResponse($quiz);
+            }
         }
 
         $data = [];

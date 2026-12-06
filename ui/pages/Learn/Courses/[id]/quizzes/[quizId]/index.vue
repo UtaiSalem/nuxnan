@@ -85,6 +85,7 @@ const filteredStudentResults = computed(() => {
 })
 
 const startQuiz = async () => {
+  if (notOpen.value) return
   if (!canTakeExam.value && eligibility.value) {
     swal.warning('กรุณาดำเนินการคืนสิทธิ์สอบก่อนเริ่มทำแบบทดสอบ', 'ไม่มีสิทธิ์สอบ')
     return
@@ -184,6 +185,23 @@ const getStatusBadge = computed(() => {
   return { text: 'ฉบับร่าง', class: 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400' }
 })
 
+// D4.1 — ค่าจาก backend (P0-i: quiz.is_open) ก่อน ไม่มีค่อยคิดจาก start_date
+const notOpen = computed(() => {
+  const q = quiz.value
+  if (!q) return false
+  if (q.is_open !== undefined && q.is_open !== null) return q.is_open === false
+  return !!q.start_date && new Date(q.start_date) > new Date()
+})
+const isSubmitted = computed(() => !!quiz.value?.current_result?.completed_at)
+const inProgress = computed(() => !!quiz.value?.current_result && !quiz.value.current_result.completed_at)
+const isOverdue = computed(() => !!quiz.value?.end_date && new Date(quiz.value.end_date) < new Date())
+const startLabel = computed(() => {
+  if (notOpen.value) return `เปิดให้ทำ ${formatDate(quiz.value?.start_date)}`
+  if (inProgress.value) return 'ทำต่อ'
+  if (isSubmitted.value) return 'สอบแก้'
+  return 'เริ่มทำ'
+})
+
 </script>
 
 <template>
@@ -241,12 +259,12 @@ const getStatusBadge = computed(() => {
             </div>
             <div>
               <div class="flex flex-wrap justify-center sm:justify-start items-center gap-2 mb-2">
-                <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-white/20 text-white border border-white/20">
+                <span v-if="isCourseAdmin" class="px-2 py-0.5 rounded-full text-xs font-medium bg-white/20 text-white border border-white/20">
                   {{ getStatusBadge.text }}
                 </span>
                 <span v-if="quiz.time_limit" class="flex items-center gap-1 text-xs bg-black/20 px-2 py-0.5 rounded-full">
                   <Icon icon="fluent:timer-24-filled" class="w-3 h-3" />
-                  {{ quiz.time_limit }} นาที
+                  แนะนำ {{ quiz.time_limit }} นาที
                 </span>
               </div>
               <h1 class="text-3xl font-bold mb-2">{{ quiz.title }}</h1>
@@ -281,21 +299,22 @@ const getStatusBadge = computed(() => {
         <div class="p-4 sm:p-6 bg-gray-50 dark:bg-gray-700/30 border-b border-gray-200 dark:border-gray-700">
           <div class="grid md:grid-cols-2 gap-4 text-sm">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
+              <div class="w-10 h-10 flex-shrink-0 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
                 <Icon icon="fluent:calendar-ltr-24-regular" class="w-5 h-5" />
               </div>
-              <div>
-                <p class="text-gray-500">เริ่มทำได้ตั้งแต่</p>
-                <p class="font-medium text-gray-900 dark:text-white">{{ formatDate(quiz.start_date) }}</p>
+              <div class="min-w-0 flex-1 break-words">
+                <p class="text-gray-500">เปิดให้ทำ</p>
+                <p class="font-medium text-gray-900 dark:text-white">{{ quiz.start_date ? formatDate(quiz.start_date) : 'ทำได้ทันที' }}</p>
               </div>
             </div>
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400">
+              <div class="w-10 h-10 flex-shrink-0 rounded-full bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400">
                 <Icon icon="fluent:calendar-end-24-regular" class="w-5 h-5" />
               </div>
-              <div>
-                <p class="text-gray-500">สิ้นสุดเมื่อ</p>
-                <p class="font-medium text-gray-900 dark:text-white">{{ formatDate(quiz.end_date) }}</p>
+              <div class="min-w-0 flex-1 break-words">
+                <p class="text-gray-500">กำหนดส่ง</p>
+                <p class="font-medium text-gray-900 dark:text-white">{{ quiz.end_date ? formatDate(quiz.end_date) : 'ไม่มีกำหนด' }}</p>
+                <p v-if="!isCourseAdmin && isOverdue && !isSubmitted" class="mt-0.5 text-xs font-medium text-orange-600 dark:text-orange-400">เลยกำหนดแล้ว · ยังทำได้</p>
               </div>
             </div>
           </div>
@@ -370,6 +389,7 @@ const getStatusBadge = computed(() => {
 
              <div v-if="quiz.current_result && quiz.current_result.completed_at" class="bg-gray-100 dark:bg-gray-700/50 rounded-xl p-4 sm:p-6 mb-6">
                 <h3 class="text-lg font-semibold mb-4 text-center">ผลการทดสอบของคุณ</h3>
+                <p class="-mt-2 mb-2 text-center text-xs text-gray-500 dark:text-gray-400">ส่งเมื่อ {{ formatDate(quiz.current_result.completed_at) }}</p>
                 <div class="flex justify-center gap-12 text-center py-4">
                     <div class="flex flex-col items-center">
                         <RadialProgress 
@@ -412,15 +432,44 @@ const getStatusBadge = computed(() => {
                  </div>
              </div>
 
+            <div v-if="inProgress" class="mx-auto mb-4 flex max-w-md items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-left text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+              <Icon icon="fluent:hourglass-half-24-regular" class="h-5 w-5 flex-shrink-0" />
+              <p class="min-w-0 flex-1 break-words">ทำค้างอยู่ · บันทึกคำตอบแล้ว {{ quiz.current_result.attempted_questions || 0 }} จาก {{ quiz.questions_count ?? 0 }} ข้อ</p>
+            </div>
+
             <button 
               @click="startQuiz"
-              class="inline-flex items-center gap-3 px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-bold text-lg hover:shadow-lg hover:scale-105 transition-all duration-300 shadow-purple-200 dark:shadow-none"
+              :disabled="notOpen"
+              class="inline-flex min-h-[44px] w-full items-center justify-center gap-3 rounded-xl px-6 py-3 text-base font-bold sm:w-auto sm:px-8 sm:py-4 sm:text-lg"
+              :class="notOpen ? 'cursor-not-allowed bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400' : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white transition-all duration-300 hover:scale-105 hover:shadow-lg'"
             >
-              <Icon icon="fluent:play-circle-24-filled" class="w-8 h-8" />
-              {{ quiz.current_result && quiz.current_result.completed_at ? 'ทำแบบทดสอบอีกครั้ง' : 'เริ่มทำแบบทดสอบ' }}
+              <Icon :icon="notOpen ? 'fluent:lock-closed-24-filled' : isSubmitted ? 'fluent:arrow-rotate-clockwise-24-filled' : 'fluent:play-circle-24-filled'" class="w-8 h-8 flex-shrink-0" />
+              {{ startLabel }}
             </button>
-            <p v-if="!quiz.current_result || !quiz.current_result.completed_at" class="mt-4 text-sm text-gray-500">
-               เมื่อกดปุ่มเริ่มทำ เวลาจะนับถอยหลังทันที
+            <ul v-if="!isSubmitted" class="mx-auto mt-4 max-w-md space-y-2 text-left text-sm text-gray-600 dark:text-gray-300">
+              <li v-if="quiz.time_limit" class="flex items-start gap-2">
+                <Icon icon="fluent:checkmark-circle-16-regular" class="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-500" />
+                <span class="min-w-0 flex-1 break-words">เวลาแนะนำ {{ quiz.time_limit }} นาที — ใช้เกินได้ ไม่หักคะแนน ระบบไม่ส่งให้เอง</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <Icon icon="fluent:checkmark-circle-16-regular" class="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-500" />
+                <span class="min-w-0 flex-1 break-words">เลือกคำตอบแล้วกด "บันทึกคำตอบ" ทีละข้อ · ข้อที่เลือกค้างไว้ ระบบบันทึกให้ตอนกด "ส่งข้อสอบ"</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <Icon icon="fluent:checkmark-circle-16-regular" class="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-500" />
+                <span class="min-w-0 flex-1 break-words">ตอบครั้งแรกฟรี · แก้คำตอบที่บันทึกแล้วมีค่าแก้ตามที่ครูตั้ง</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <Icon icon="fluent:checkmark-circle-16-regular" class="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-500" />
+                <span class="min-w-0 flex-1 break-words">กด "ส่งข้อสอบ" เมื่อทำเสร็จ แล้วรู้คะแนนทันที</span>
+              </li>
+              <li v-if="isOverdue" class="flex items-start gap-2">
+                <Icon icon="fluent:checkmark-circle-16-regular" class="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-500" />
+                <span class="min-w-0 flex-1 break-words">เลยกำหนดส่งแล้วก็ยังทำได้</span>
+              </li>
+            </ul>
+            <p v-else class="mx-auto mt-4 max-w-md break-words text-sm text-gray-600 dark:text-gray-300">
+              "สอบแก้" คือเปิดกระดาษคำตอบเดิม — ข้อที่ตอบแล้วยังอยู่ แก้ได้ทีละข้อ (มีค่าแก้ตามที่ครูตั้ง) · ข้อที่ยังว่างตอบได้ฟรี · คะแนนคิดใหม่ทันทีที่บันทึก
             </p>
           </div>
           <div v-else>

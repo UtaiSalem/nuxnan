@@ -430,7 +430,7 @@ watch(activeTab, (newTab) => {
 
               <div class="flex flex-shrink-0 items-center justify-end gap-1 sm:gap-2 sm:self-center">
                 <NuxtLink
-                  :to="`/courses/${course.name || course.slug}`"
+                  :to="`/Learn/Courses/${course.id}`"
                   class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-gray-500 transition-colors hover:bg-primary-50 hover:text-primary-600 dark:hover:bg-primary-900/30 sm:min-h-0 sm:min-w-0"
                   title="ดูรายวิชา"
                 >

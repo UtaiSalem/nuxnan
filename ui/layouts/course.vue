@@ -97,7 +97,7 @@ const logout = async () => {
 
 <template>
   <div
-    class="min-h-screen transition-colors duration-300 overflow-x-hidden"
+    class="min-h-screen transition-colors duration-300 overflow-x-hidden supports-[overflow:clip]:overflow-x-clip"
     :class="isDarkMode ? 'bg-vikinger-dark dark' : 'bg-gray-200 light'"
   >
     <!-- HEADER -->

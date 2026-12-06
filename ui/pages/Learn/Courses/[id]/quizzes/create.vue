@@ -396,7 +396,7 @@ const handleSubmit = async () => {
             
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                เวลาในการทำข้อสอบ (นาที) <span class="text-red-500">*</span>
+                เวลาแนะนำ (นาที) <span class="text-red-500">*</span>
               </label>
               <input 
                 v-model.number="form.time_limit"
@@ -404,6 +404,7 @@ const handleSubmit = async () => {
                 min="1"
                 class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
               />
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">ใช้บอกนักเรียนให้กะเวลา · ระบบไม่ตัดเวลา ไม่ส่งให้อัตโนมัติ และไม่หักคะแนน</p>
             </div>
 
             <div>
@@ -432,7 +433,7 @@ const handleSubmit = async () => {
 
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                เริ่มทำได้ตั้งแต่
+                เปิดให้ทำ
               </label>
               <VueDatePicker 
                 v-model="form.start_date"
@@ -441,11 +442,12 @@ const handleSubmit = async () => {
                 :teleport="true"
                 input-class-name="bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white"
               />
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">ก่อนเวลานี้นักเรียนเห็นข้อสอบแต่ยังเริ่มทำไม่ได้ · เว้นว่าง = ทำได้ทันทีที่เผยแพร่</p>
             </div>
 
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                สิ้นสุดเมื่อ
+                กำหนดส่ง
               </label>
               <VueDatePicker 
                 v-model="form.end_date"
@@ -453,6 +455,7 @@ const handleSubmit = async () => {
                 auto-apply
                 :teleport="true"
               />
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">เลยกำหนดแล้วนักเรียนยังทำได้ (สำหรับคนที่เข้าเรียนทีหลังและสอบแก้) · ใช้เรียงงานค้างและเตือนนักเรียน</p>
             </div>
           </div>
         </div>
