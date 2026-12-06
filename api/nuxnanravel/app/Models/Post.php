@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Http\Resources\UserResource;
+use App\Services\Feed\FeedAudience;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -277,18 +278,31 @@ class Post extends Model
     /**
      * Scope posts visible to a specific user.
      */
-    public function scopeVisibleTo($query, User $user)
+    public function scopeVisibleTo($query, ?User $viewer, ?FeedAudience $audience = null)
     {
-        return $query->where(function ($q) use ($user) {
-            // User's own posts (any privacy)
-            $q->where('user_id', $user->id)
-              // Public posts
-                ->orWhere('privacy_settings', 3)
-              // Friends' posts if they're friends
-                ->orWhere(function ($subQ) use ($user) {
-                    $friendIds = $user->friends()->pluck('id')->toArray();
-                    $subQ->where('privacy_settings', 2)
-                        ->whereIn('user_id', $friendIds);
+        $friendIds = $viewer ? ($audience?->friendIds ?? $viewer->getFriendsQueryBuilder()->pluck('id')->all()) : [];
+
+        return $query->where(function ($q) use ($viewer, $friendIds) {
+            $q->where('posts.privacy_settings', '3');
+            if ($viewer !== null) {
+                $q->orWhere('posts.user_id', $viewer->id)
+                    ->orWhere(fn ($friends) => $friends->where('posts.privacy_settings', '2')->whereIn('posts.user_id', $friendIds));
+            }
+        });
+    }
+
+    public function scopeInNewsfeedOf($query, User $viewer, ?FeedAudience $audience = null)
+    {
+        $audience ??= FeedAudience::for($viewer);
+
+        return $query->where(function ($q) use ($audience) {
+            $q->where('posts.user_id', $audience->viewerId)
+                ->orWhere(function ($others) use ($audience) {
+                    $others->where('posts.is_published', 1)
+                        ->where(function ($authors) use ($audience) {
+                            $authors->where(fn ($friends) => $friends->whereIn('posts.user_id', $audience->friendIds)->whereIn('posts.privacy_settings', ['2', '3']))
+                                ->orWhere(fn ($members) => $members->where('posts.privacy_settings', '3')->whereIn('posts.user_id', $audience->coMemberIdsQuery()));
+                        });
                 });
         });
     }

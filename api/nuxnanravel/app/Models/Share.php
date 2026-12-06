@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Feed\FeedAudience;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,17 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Share extends Model
 {
     use HasFactory;
+
+    public function scopeInNewsfeedOf($query, User $viewer, ?FeedAudience $audience = null)
+    {
+        $audience ??= FeedAudience::for($viewer);
+
+        return $query->where(function ($q) use ($audience) {
+            $q->where('shares.user_id', $audience->viewerId)
+                ->orWhere(fn ($friends) => $friends->whereIn('shares.privacy', ['friends', 'public'])->whereIn('shares.user_id', $audience->friendIds))
+                ->orWhere(fn ($members) => $members->where('shares.privacy', 'public')->whereIn('shares.user_id', $audience->coMemberIdsQuery()));
+        })->whereHasMorph('shareable', [Post::class, CoursePost::class], fn ($q) => $q->visibleTo($viewer, $audience));
+    }
 
     protected $guarded = [];
 
