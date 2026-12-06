@@ -1,5 +1,24 @@
 # Work Log — nuxnan project
 
+## 🟢 2026-12-07 (ดึก) — merge PR #66 ชื่อสิทธิ์ภาษาไทยในหน้า "ไม่มีสิทธิ์" (ปิดงานค้างจาก SA-1)
+
+- squash-merge → `main` = `79fed6c8` (fast-forward จาก `8a99796c`) · mergeable CLEAN · ไม่มี CI ใน repo นี้
+  ครั้งนี้ **ลบ branch `fix/admin-forbidden-thai-labels` ทั้ง local + remote** (ต่างจากรอบ #58–#65 ที่เก็บ branch ไว้)
+- diff เดียว: `ui/components/academy/admin/AcademyAdminForbidden.vue` (+52/-2)
+  - ดึงแคตตาล็อกสิทธิ์จาก `/api/academies/permissions/all` **ครั้งเดียวต่อการเปิดเว็บ** — `Map` + promise ระดับ module (บล็อก `<script lang="ts">` แยกจาก `<script setup>`) ใช้ร่วมทุก instance
+  - แสดง `display_name` ไทยเป็นบรรทัดหลัก + key ดิบ (`grades.manage`) ตัวเล็กใต้บรรทัด · API ล้ม → fallback เป็น key เดิมแบบก่อนหน้า (`catalogRequest = null` ให้ลองใหม่ได้)
+  - mobile-first: `flex-col` + `break-words` + `[overflow-wrap:anywhere]` กันไทยแตกแนวตั้ง
+- ✅ ตรวจแล้วว่า endpoint ไม่ต้องสิทธิ์แอดมิน: `routes/learn/academy.php:270` อยู่ใต้ group `auth:api` เฉย ๆ ไม่มี `academy.permission`
+  และ `AcademyRoleController::permissions()` (บรรทัด 162) คืน `AcademyPermission::getGroupedPermissions()` ตรง ๆ ไม่เช็คอะไร
+  → คนที่**ไม่มี**สิทธิ์ (ซึ่งคือคนที่เห็นหน้านี้) ก็ได้ชื่อไทย ไม่ใช่ 403
+- ไม่มี migration / ไม่แตะ backend → deploy รวมกับชุด #58–#65 ได้เลย
+
+### TODO
+- [ ] ตรวจจอจริง: user 2 (`staff`) ที่ 375px เปิด `/academies/{name}/admin/gradebook` ต้องเห็นชื่อไทยของ `grades.manage` แทน key ดิบ
+- [ ] `npm run build` (เจ้าของรันเอง) + deploy รวมชุดเดิม
+
+---
+
 ## 🟡 2026-12-07 (ค่ำ) — ปิด PR ค้างทั้งหมด: #59 #58 #60 #64 #65 squash-merge เข้า `main` · รอ deploy
 
 เจ้าของแจ้ง: deploy ของที่ merge ก่อนหน้า (#61 #56 #53) เสร็จแล้ว · ตรวจจอ #61 เสร็จแล้ว (entry ถัดไป) · สั่งให้ Claude ปิด PR ที่ค้าง
