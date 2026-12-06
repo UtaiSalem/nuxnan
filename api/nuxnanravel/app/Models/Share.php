@@ -23,7 +23,17 @@ class Share extends Model
             $q->where('shares.user_id', $audience->viewerId)
                 ->orWhere(fn ($friends) => $friends->whereIn('shares.privacy', ['friends', 'public'])->whereIn('shares.user_id', $audience->friendIds))
                 ->orWhere(fn ($members) => $members->where('shares.privacy', 'public')->whereIn('shares.user_id', $audience->coMemberIdsQuery()));
-        })->whereHasMorph('shareable', [Post::class, CoursePost::class], fn ($q) => $q->visibleTo($viewer, $audience));
+        })->whereHasMorph('shareable', [Post::class, CoursePost::class], function ($q, $type) use ($viewer, $audience) {
+            $q->visibleTo($viewer, $audience);
+
+            if ($audience->blockedIds !== []) {
+                $q->whereNotIn($q->qualifyColumn('user_id'), $audience->blockedIds);
+            }
+
+            if ($type === Post::class) {
+                $q->where(fn ($w) => $w->where('posts.is_published', 1)->orWhere('posts.user_id', $audience->viewerId));
+            }
+        });
     }
 
     protected $guarded = [];
