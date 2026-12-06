@@ -16,13 +16,27 @@ class CoursePostCommentController extends Controller
 {
     public function index(Course $course, CoursePost $course_post, Request $request)
     {
-        try {
-            $perPage = $request->input('per_page', 10);
+        $validated = $request->validate([
+            'before_id' => 'nullable|integer|min:1',
+            'per_page' => 'nullable|integer|min:1|max:50',
+        ]);
 
-            $postComments = CoursePostComment::where('course_post_id', $course_post->id)
-                ->with(['user', 'postCommentImages'])
-                ->orderBy('created_at', 'desc')
-                ->paginate($perPage);
+        try {
+            $perPage = (int) ($validated['per_page'] ?? 10);
+            $beforeId = $validated['before_id'] ?? null;
+
+            $query = CoursePostComment::where('course_post_id', $course_post->id)
+                ->with(['user', 'postCommentImages']);
+
+            if ($beforeId !== null) {
+                $postComments = $query->where('id', '<', $beforeId)
+                    ->orderByDesc('id')
+                    ->paginate($perPage, ['*'], 'page', 1);
+            } else {
+                $postComments = $query->orderByDesc('created_at')
+                    ->orderByDesc('id')
+                    ->paginate($perPage);
+            }
 
             return response()->json([
                 'success' => true,
