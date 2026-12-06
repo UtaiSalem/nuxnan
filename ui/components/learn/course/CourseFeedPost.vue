@@ -4,7 +4,7 @@
  * Features: Like/Dislike, Comments, Replies, Share, Edit, Delete
  */
 import { Icon } from '@iconify/vue'
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, nextTick, onUnmounted } from 'vue'
 import ShareModal from '~/components/share/ShareModal.vue'
 import ImageLightbox from '~/components/play/feed/ImageLightbox.vue'
 import PollCard from '~/components/play/poll/PollCard.vue'
@@ -55,10 +55,17 @@ const isCommenting = ref(false)
 
 // Comments state
 const newComment = ref('')
-const displayedComments = ref<any[]>(props.post?.post_comments || props.post?.comments || [])
+const displayedComments = ref<any[]>([...(props.post?.post_comments || props.post?.comments || [])])
 const isLoadingComments = ref(false)
-const currentPage = ref(1)
 const hasMoreComments = ref(true)
+const autoLoadComments = ref(false)
+const commentsSentinel = ref<HTMLElement | null>(null)
+const oldestLoadedId = ref<number | null>(
+  displayedComments.value.length ? Math.min(...displayedComments.value.map(c => Number(c.id))) : null
+)
+let commentsGeneration = 0
+let commentsUnmounted = false
+let commentsObserver: IntersectionObserver | null = null
 
 // Reply state
 const replyingTo = ref<any>(null)
@@ -140,9 +147,19 @@ watch(() => props.post, (newPost) => {
     localDislikes.value = newPost.dislikes || newPost.dislikes_count || 0
     localCommentsCount.value = newPost.comments_count || 0
     localShares.value = newPost.shares || newPost.shares_count || 0
-    displayedComments.value = newPost.post_comments || newPost.comments || []
   }
 }, { immediate: true })
+
+watch(() => props.post?.id, () => {
+  commentsGeneration++
+  commentsObserver?.disconnect()
+  displayedComments.value = [...(props.post?.post_comments || props.post?.comments || [])]
+  oldestLoadedId.value = displayedComments.value.length
+    ? Math.min(...displayedComments.value.map(c => Number(c.id))) : null
+  hasMoreComments.value = true
+  autoLoadComments.value = false
+  isLoadingComments.value = false
+}, { flush: 'sync' })
 
 // Handle Like
 const handleLike = async () => {
@@ -255,32 +272,70 @@ const addComment = async () => {
 }
 
 // Load More Comments
-const loadMoreComments = async () => {
-  if (isLoadingComments.value || !hasMoreComments.value) return
-  
+const loadMoreComments = async (manual = false) => {
+  if (commentsUnmounted || isLoadingComments.value || !hasMoreComments.value || !showComments.value) return
+
+  const generation = commentsGeneration
+  const postId = props.post.id
+  const isCurrentRequest = () => !commentsUnmounted && generation === commentsGeneration && postId === props.post?.id
   isLoadingComments.value = true
+  commentsObserver?.disconnect()
   try {
-    const nextPage = currentPage.value + 1
-    const response = await api.get(`/api/courses/${props.courseId}/posts/${props.post.id}/comments?page=${nextPage}`)
-    
+    const cursor = oldestLoadedId.value !== null ? `before_id=${oldestLoadedId.value}&` : ''
+    const response = await api.get(`/api/courses/${props.courseId}/posts/${postId}/comments?${cursor}per_page=10`)
+    if (!isCurrentRequest()) return
+    if (!response.success) throw new Error('Failed to load comments')
+
     if (response.comments?.length) {
       const existingIds = new Set(displayedComments.value.map(c => c.id))
-      const newComments = response.comments.filter((c: any) => !existingIds.has(c.id))
+      const newComments = response.comments.filter((c: any) => {
+        if (existingIds.has(c.id)) return false
+        existingIds.add(c.id)
+        return true
+      })
       displayedComments.value.push(...newComments)
-      currentPage.value = nextPage
-    }
-    
-    if (response.pagination) {
+      const oldestReturnedId = Math.min(...response.comments.map((c: any) => Number(c.id)))
+      oldestLoadedId.value = oldestLoadedId.value === null
+        ? oldestReturnedId : Math.min(oldestLoadedId.value, oldestReturnedId)
       hasMoreComments.value = response.pagination.has_more
-    } else if (!response.comments?.length) {
+    } else {
       hasMoreComments.value = false
     }
+    if (manual) autoLoadComments.value = true
   } catch (error) {
+    if (!isCurrentRequest()) return
+    autoLoadComments.value = false
     console.error('Failed to load comments:', error)
   } finally {
-    isLoadingComments.value = false
+    if (isCurrentRequest()) {
+      isLoadingComments.value = false
+      await nextTick()
+      if (isCurrentRequest()) setupCommentsObserver()
+    }
   }
 }
+
+const setupCommentsObserver = () => {
+  commentsObserver?.disconnect()
+  if (commentsUnmounted || !showComments.value || !autoLoadComments.value || isLoadingComments.value ||
+      !hasMoreComments.value || !commentsSentinel.value || typeof IntersectionObserver === 'undefined') return
+
+  commentsObserver = new IntersectionObserver((entries) => {
+    if (entries[0]?.isIntersecting && !commentsUnmounted && showComments.value &&
+        autoLoadComments.value && !isLoadingComments.value && hasMoreComments.value) {
+      loadMoreComments()
+    }
+  }, { root: null, rootMargin: '200px', threshold: 0 })
+  commentsObserver.observe(commentsSentinel.value)
+}
+
+watch([commentsSentinel, showComments], setupCommentsObserver, { flush: 'post' })
+
+onUnmounted(() => {
+  commentsUnmounted = true
+  commentsGeneration++
+  commentsObserver?.disconnect()
+})
 
 // Handle Comment Like
 const handleCommentLike = async (comment: any) => {
@@ -1051,22 +1106,27 @@ const handlePollDelete = () => {
               </div>
             </div>
           </div>
-          
+        </div>
+
+        <!-- Empty Comments -->
+        <div v-else-if="!(hasMoreComments && localCommentsCount > displayedComments.length)" class="px-4 pb-4 text-center text-sm text-gray-500 dark:text-gray-400">
+          ยังไม่มีความคิดเห็น เป็นคนแรกที่แสดงความคิดเห็น!
+        </div>
+
+        <div v-if="hasMoreComments && localCommentsCount > displayedComments.length" class="px-4 pb-4">
           <!-- Load More Comments -->
           <button
-            v-if="hasMoreComments && localCommentsCount > displayedComments.length"
-            @click="loadMoreComments"
+            v-if="!autoLoadComments"
+            @click="loadMoreComments(true)"
             :disabled="isLoadingComments"
             class="min-h-[44px] sm:min-h-0 w-full py-2 text-sm text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg"
           >
             <Icon v-if="isLoadingComments" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin inline mr-2" />
             ดูความคิดเห็นเพิ่มเติม ({{ localCommentsCount - displayedComments.length }})
           </button>
-        </div>
-        
-        <!-- Empty Comments -->
-        <div v-else class="px-4 pb-4 text-center text-sm text-gray-500 dark:text-gray-400">
-          ยังไม่มีความคิดเห็น เป็นคนแรกที่แสดงความคิดเห็น!
+          <div v-else ref="commentsSentinel" class="flex justify-center py-2">
+            <Icon v-if="isLoadingComments" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin text-gray-400" />
+          </div>
         </div>
       </div>
     </Transition>

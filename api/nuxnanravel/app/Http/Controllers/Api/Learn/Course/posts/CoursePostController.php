@@ -31,7 +31,7 @@ class CoursePostController extends Controller
                 'post_images',
                 'post_comments' => function ($q) {
                     $q->with(['user:id,name,email,profile_photo_path'])
-                        ->orderBy('created_at', 'desc')
+                        ->orderByDesc('id')
                         ->limit(3);
                 },
                 'poll.options',
