@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Feed\FeedAudience;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,21 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 class CoursePost extends Model
 {
     use HasFactory;
+
+    public function scopeVisibleTo($query, User $viewer, ?FeedAudience $audience = null)
+    {
+        $audience ??= FeedAudience::for($viewer);
+
+        return $query->where(function ($q) use ($audience) {
+            $q->where('course_posts.user_id', $audience->viewerId)
+                ->orWhere(function ($courses) use ($audience) {
+                    $courses->whereIn('course_posts.course_id', $audience->courseIds)
+                        ->where(fn ($groups) => $groups->whereNull('course_posts.group_id')
+                            ->orWhereIn('course_posts.group_id', $audience->groupIds)
+                            ->orWhereIn('course_posts.course_id', $audience->adminCourseIds));
+                });
+        });
+    }
 
     protected $fillable = [
         'user_id',
