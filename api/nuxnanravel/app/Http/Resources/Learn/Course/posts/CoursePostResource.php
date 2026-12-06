@@ -52,7 +52,7 @@ class CoursePostResource extends JsonResource
                     : $this->dislikedPost()->where('user_id', auth()->id())->exists();
             }),
             'comments' => $this->comments,
-            'comments_count' => $this->relationLoaded('post_comments') ? $this->post_comments->count() : ($this->comments ?? 0),
+            'comments_count' => (int) ($this->post_comments_count ?? $this->comments ?? 0),
             'post_comments' => CoursePostCommentResource::collection($this->getComments()),
             'shares' => $this->shares,
             'views' => $this->views,

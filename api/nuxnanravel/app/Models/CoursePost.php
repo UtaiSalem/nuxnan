@@ -85,13 +85,13 @@ class CoursePost extends Model
     public function getComments()
     {
         if ($this->relationLoaded('post_comments')) {
-            return $this->post_comments->sortByDesc('created_at')->take(3)->values();
+            return $this->post_comments->sortByDesc('id')->take(3)->values();
         }
 
         // ดึง 3 ล่าสุด พร้อม eager-load relation ของคอมเมนต์ในตัว (1 คิวรีต่อโพสต์ ไม่ N+1 รายคอมเมนต์)
         $authId = auth()->id();
 
-        return $this->post_comments()->latest()->limit(3)
+        return $this->post_comments()->orderByDesc('id')->limit(3)
             ->with([
                 'user' => fn ($q) => $q->withCardCounts(),
                 'postCommentImages',
