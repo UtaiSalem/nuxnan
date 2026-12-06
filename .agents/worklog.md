@@ -1,5 +1,33 @@
 # Work Log — nuxnan project
 
+## 🟡 2026-12-07 (ค่ำ) — ปิด PR ค้างทั้งหมด: #59 #58 #60 #64 #65 squash-merge เข้า `main` · รอ deploy
+
+เจ้าของแจ้ง: deploy ของที่ merge ก่อนหน้า (#61 #56 #53) เสร็จแล้ว · ตรวจจอ #61 เสร็จแล้ว (entry ถัดไป) · สั่งให้ Claude ปิด PR ที่ค้าง
+
+### merge (เรียงตามลำดับ · เก็บ branch ไว้ทุกตัวตามแบบเดิม)
+| PR | commit บน `main` | หมายเหตุ |
+|---|---|---|
+| #59 `students.*` ใน SYSTEM_ROLES | `73417435` | สะอาด |
+| #58 แอดมินโรงเรียน เฟส 1 | `28793792` | ชนแค่ worklog → merge `main` เข้า branch (`74b77cb0`) เก็บทั้งสอง entry · **มี migration SA-2a** |
+| #60 เฟส 2a (stacked) | `ce0d867e` | เปลี่ยน base เป็น `main` · `layouts/main.vue` ชนกับ #62 (แก้เรื่องเดียวกัน) → ใช้ของ #62 (`overflow-x-hidden supports-[overflow:clip]:overflow-x-clip`) · `admin.vue` ใช้ของ #60 (ฝั่ง main = #58 ทุกไบต์) |
+| #64 คอมเมนต์โพสต์รายวิชา | `f312c5f2` | Claude ตรวจเองก่อน merge: diff backend · pint · MySQL 4/4 · ข้อความ "ยังไม่มีความคิดเห็น" ยังอยู่ |
+| #65 แผ่นยืนยันส่งข้อสอบ | `842f1dc2` | สะอาด |
+
+### ตรวจ `main` หลัง merge ครบ
+- pint ผ่าน 18 ไฟล์ PHP ที่เข้ามา · vitest 53/53 (useAcademyRole · academyAdminNav · questionAnswers)
+- MySQL `MyRole|AdminAccess|SystemRole|AcademyRole|Store|AcademyShow|Permission|CoursePost|Quiz|Question` = **331 ผ่าน** · 3 fail เป็นชุดเดิมที่ fail บน `main` ก่อน merge ด้วย (ยืนยันแล้ว):
+  `StaffDepartmentValidationTest::store_staff_requires_first_and_last_name` · `HomeVisit\AdminControllerTest::admin_visit_stores_participants…` · `Wallet\ConversionReversalTest` (2 เคส บางรอบ fail 1)
+- ⚠️ **dev เครื่องนี้ migration SA-2a `2026_11_23_000001` ยัง Pending** (memory เคยบอกว่ารันแล้ว — ไม่จริงบนเครื่องนี้) → `academy:roles-doctor` ฟ้อง `admin.access` ขาดใน 7 บทบาท · ครู/staff จะเข้าแอดมินไม่ได้จนกว่าจะรัน
+
+### TODO
+- [ ] `npm run build` บน `main` (เจ้าของรันเอง)
+- [ ] 🔴 production deploy รอบเดียว: `mysqldump` → `git pull` → `php artisan migrate` (SA-2a ของ #58 — ต้องขึ้นพร้อมหน้าเว็บ ไม่งั้นครูเข้าแอดมินไม่ได้) → `npm run build` ใน `ui/` → `php artisan optimize:clear && php artisan optimize`
+- [ ] dev ทุกเครื่อง: `php artisan migrate --path=database/migrations/2026_11_23_000001_grant_admin_access_permission.php` (ห้าม `migrate` เปล่า — มี Pending อื่น) แล้ว `academy:roles-doctor` ต้อง exit 0
+- [ ] เช็คจอแอดมินโรงเรียนด้วยบัญชีที่ไม่ใช่เจ้าของ (user 2 = `staff` ใน academy 1): เมนู 9 · `/admin/gradebook` ขึ้น "ไม่มีสิทธิ์เปิดหน้านี้" · 375px
+- [ ] ถัดไปตามแผน: SA-5 (ย้าย 57 หน้าเข้า admin context) · เคาะ D1 ของแผน student-learning เพื่อเริ่มเฟส 1
+
+---
+
 ## 🟡 2026-12-07 (ต่อ) — ตรวจจอ #61 ด้วยบัญชีนักเรียน + แก้แผ่นยืนยันส่งข้อสอบ (branch `fix/quiz-submit-sheet-jump`)
 
 ### ตรวจจอ #61 (user 2 · 375px · Claude ใน browser pane · เจ้าของล็อกอินเอง)
