@@ -64,15 +64,17 @@ onBeforeUnmount(() => {
       aria-labelledby="quiz-submit-title"
     >
       <div class="absolute inset-0 bg-black/50 dark:bg-black/70" @click="!submitting && emit('close')" />
-      <div class="relative max-h-[85vh] w-full overflow-y-auto rounded-t-2xl bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl dark:bg-gray-800 sm:max-w-md sm:rounded-2xl sm:p-6">
-        <h2 id="quiz-submit-title" class="text-lg font-bold text-gray-900 dark:text-white sm:text-xl">
-          ส่งข้อสอบ?
-        </h2>
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
-          บันทึกแล้ว {{ saved }} จาก {{ total }} ข้อ
-        </p>
+      <div class="relative flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl dark:bg-gray-800 sm:max-w-md sm:rounded-2xl">
+        <div class="flex-shrink-0 px-4 pt-4 sm:px-6 sm:pt-6">
+          <h2 id="quiz-submit-title" class="text-lg font-bold text-gray-900 dark:text-white sm:text-xl">
+            ส่งข้อสอบ?
+          </h2>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">
+            บันทึกแล้ว {{ saved }} จาก {{ total }} ข้อ
+          </p>
+        </div>
 
-        <div class="mt-4 space-y-3">
+        <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 pt-4 sm:px-6">
           <!-- ก) ครบทุกข้อ -->
           <div
             v-if="isComplete"
@@ -146,7 +148,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div class="flex flex-shrink-0 flex-col-reverse gap-2 border-t border-gray-100 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] dark:border-gray-700 sm:flex-row sm:justify-end sm:px-6 sm:pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <button
             type="button"
             :disabled="submitting"
