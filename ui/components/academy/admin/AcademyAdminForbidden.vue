@@ -1,3 +1,9 @@
+<script lang="ts">
+// แคตตาล็อกชื่อสิทธิ์ภาษาไทย ใช้ร่วมกันทุก instance — ดึงครั้งเดียวต่อการเปิดเว็บ
+const permissionLabelCache = new Map<string, string>()
+let catalogRequest: Promise<void> | null = null
+</script>
+
 <script setup lang="ts">
 /**
  * SA-1 — แสดงในกรอบเปลือกแอดมินเมื่อผู้ใช้ไม่มีสิทธิ์เปิด section ปัจจุบัน (แทนการเด้งออกเงียบ ๆ)
@@ -11,6 +17,43 @@ const props = defineProps<{
 }>()
 
 const dashboardTo = computed(() => `/academies/${props.academyName}/admin`)
+
+const api = useApi()
+const labelVersion = ref(0)
+
+const loadCatalog = () => {
+  if (!catalogRequest) {
+    catalogRequest = (async () => {
+      try {
+        const response: any = await api.get('/api/academies/permissions/all')
+        const grouped = response?.permissions || {}
+        for (const items of Object.values(grouped) as any[]) {
+          for (const item of items || []) {
+            if (item?.name && item?.display_name) permissionLabelCache.set(item.name, item.display_name)
+          }
+        }
+      } catch {
+        catalogRequest = null
+      }
+    })()
+  }
+  return catalogRequest
+}
+
+watch(
+  () => props.section?.view,
+  async (keys) => {
+    if (!import.meta.client || !keys?.length) return
+    await loadCatalog()
+    labelVersion.value++
+  },
+  { immediate: true },
+)
+
+const labelFor = (key: string) => {
+  void labelVersion.value
+  return permissionLabelCache.get(key) || key
+}
 </script>
 
 <template>
@@ -34,9 +77,16 @@ const dashboardTo = computed(() => `/academies/${props.academyName}/admin`)
         <li
           v-for="key in section.view"
           :key="key"
-          class="rounded-md bg-gray-100 px-2 py-1 font-mono text-xs text-gray-700 dark:bg-gray-700 dark:text-gray-200"
+          class="flex min-w-0 max-w-full flex-col items-center rounded-md bg-gray-100 px-3 py-1.5 dark:bg-gray-700"
         >
-          {{ key }}
+          <span
+            class="max-w-full break-words font-medium [overflow-wrap:anywhere] text-gray-800 dark:text-gray-100"
+            :class="labelFor(key) === key ? 'font-mono text-xs' : 'text-sm'"
+          >{{ labelFor(key) }}</span>
+          <span
+            v-if="labelFor(key) !== key"
+            class="max-w-full font-mono text-[11px] text-gray-500 [overflow-wrap:anywhere] dark:text-gray-400"
+          >{{ key }}</span>
         </li>
       </ul>
     </template>
