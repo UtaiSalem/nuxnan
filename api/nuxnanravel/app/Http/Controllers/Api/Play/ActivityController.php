@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api\Play;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Play\ActivityResource;
 use App\Models\Activity;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -72,23 +71,6 @@ class ActivityController extends Controller
     }
 
     /**
-     * Display a listing of all activities (admin/general use).
-     */
-    public function index()
-    {
-        $activities = Activity::with(['activityable', 'user' => $this->feedUserCounts()])
-            ->latest()
-            ->paginate();
-
-        $this->loadActivityableForFeed($activities);
-
-        return response()->json([
-            'success' => true,
-            'activities' => ActivityResource::collection($activities),
-        ], 200);
-    }
-
-    /**
      * Get activities for newsfeed page.
      * Filters by activity types: CoursePost, Donate, DonateRecipient
      */
@@ -112,43 +94,6 @@ class ActivityController extends Controller
         return response()->json([
             'success' => true,
             'activities' => ActivityResource::collection($activities),
-        ], 200);
-    }
-
-    /**
-     * Display activities for a specific user.
-     */
-    public function show(User $user)
-    {
-        $activities = $user->activities()
-            ->with(['activityable', 'user' => $this->feedUserCounts()])
-            ->latest()
-            ->paginate();
-
-        $this->loadActivityableForFeed($activities);
-
-        return response()->json([
-            'success' => true,
-            'activities' => ActivityResource::collection($activities),
-        ], 200);
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Activity $activity)
-    {
-        if ($activity->activityable) {
-            $activity->activityable()->delete();
-        }
-        $activity->delete();
-
-        if (auth()->check()) {
-            // auth()->user()->decrement('pp', 1); // Uncomment if 'pp' exists and is needed
-        }
-
-        return response()->json([
-            'success' => true,
         ], 200);
     }
 }

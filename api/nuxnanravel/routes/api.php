@@ -101,7 +101,6 @@ Route::middleware(['auth:api'])->group(function () {
 
     Route::get('/newsfeed', [NewsfeedController::class, 'index'])->name('newsfeed');
     Route::get('/newsfeed/activities', [ActivityController::class, 'newsfeed'])->name('newsfeed.activities');
-    Route::apiResource('activities', ActivityController::class)->only(['index', 'show', 'destroy']);
     Route::get('/users/{user:reference_code}/profile', [UserProfileController::class, 'index'])->name('user.profile');
 
     // Profile Management Routes
