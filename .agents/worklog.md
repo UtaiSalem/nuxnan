@@ -22,8 +22,14 @@
 ### TODO
 - [ ] `npm run build` บน `main` (เจ้าของรันเอง)
 - [ ] 🔴 production deploy รอบเดียว: `mysqldump` → `git pull` → `php artisan migrate` (SA-2a ของ #58 — ต้องขึ้นพร้อมหน้าเว็บ ไม่งั้นครูเข้าแอดมินไม่ได้) → `npm run build` ใน `ui/` → `php artisan optimize:clear && php artisan optimize`
-- [ ] dev ทุกเครื่อง: `php artisan migrate --path=database/migrations/2026_11_23_000001_grant_admin_access_permission.php` (ห้าม `migrate` เปล่า — มี Pending อื่น) แล้ว `academy:roles-doctor` ต้อง exit 0
-- [ ] เช็คจอแอดมินโรงเรียนด้วยบัญชีที่ไม่ใช่เจ้าของ (user 2 = `staff` ใน academy 1): เมนู 9 · `/admin/gradebook` ขึ้น "ไม่มีสิทธิ์เปิดหน้านี้" · 375px
+- [ ] dev **เครื่องอื่น**: `php artisan migrate --path=database/migrations/2026_11_23_000001_grant_admin_access_permission.php` (ห้าม `migrate` เปล่า — มี Pending อื่น) แล้ว `academy:roles-doctor` ต้อง exit 0
+  - [x] dev เครื่อง WAMP นี้ รันแล้ว 2026-12-07 (batch 142) · `roles-doctor` exit 0
+- [x] เช็คจอแอดมินโรงเรียนด้วย user 2 (`staff`) ที่ 375px — 2026-12-07 ✅
+  - เข้า `/academies/โรงเรียนจริยธรรมศึกษามูลนิธิ/admin` ได้ · ป้าย "เจ้าหน้าที่" · ไม่มี scroll แนวนอน
+  - เมนู 9 ตรงสิทธิ์: แดชบอร์ด · สมาชิก · ตารางเรียน · ภาระงานสอน · สอนแทน/งดคาบ · ทะเบียนนักเรียน · บัตรนักเรียน · นักเรียนกลุ่มเสี่ยง · เลือกตั้ง
+  - กดเมนูแล้วลิ้นชักปิดเอง หน้าทะเบียนโหลดข้อมูลได้ · `/admin/gradebook` ขึ้น "ไม่มีสิทธิ์เปิดหน้านี้" ในกรอบ + บอก `grades.manage` · ไม่ยิง API ผลการเรียน
+  - ⚠️ ส่งต่อ SA-5: ปุ่มเขียนยังโชว์ให้บทบาทอ่านอย่างเดียว — แดชบอร์ด "สร้างประกาศ" (`admin/index.vue:318` ไม่มี `can()`) พา staff ไปหน้าไม่มีสิทธิ์ ·
+    ทะเบียนนักเรียน "นำเข้าข้อมูล"/"รับนักเรียนใหม่" (`admin/students/index.vue:117-129`) โชว์ให้คนที่มีแค่ `students.view`
 - [ ] ถัดไปตามแผน: SA-5 (ย้าย 57 หน้าเข้า admin context) · เคาะ D1 ของแผน student-learning เพื่อเริ่มเฟส 1
 
 ---
