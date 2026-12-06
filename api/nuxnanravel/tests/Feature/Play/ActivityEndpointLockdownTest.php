@@ -89,6 +89,12 @@ class ActivityEndpointLockdownTest extends TestCase
 
     public function test_newsfeed_activities_still_contains_the_public_post_activity(): void
     {
+        DB::table('friendships')->insert([
+            'sender_type' => User::class, 'sender_id' => $this->viewer->id,
+            'recipient_type' => User::class, 'recipient_id' => $this->owner->id,
+            'status' => 'accepted', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
         $this->actingAs($this->viewer, 'api')->getJson('/api/newsfeed/activities')
             ->assertOk()
             ->assertJsonFragment(['id' => $this->activity->id, 'action_to_id' => $this->post->id]);

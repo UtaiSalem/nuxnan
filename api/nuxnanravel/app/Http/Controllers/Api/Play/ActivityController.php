@@ -71,22 +71,17 @@ class ActivityController extends Controller
     }
 
     /**
-     * Get activities for newsfeed page.
-     * Filters by activity types: CoursePost, Donate, DonateRecipient
+     * Get newsfeed activities visible to the viewer through friendship and membership.
+     * Exclude blocked actors and unsupported activity types.
      */
     public function newsfeed(Request $request)
     {
-        $perPage = $request->input('per_page', 15);
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 50);
 
-        $activities = Activity::whereIn('activityable_type', [
-            'App\Models\Post',
-            'App\Models\CoursePost',
-            'App\Models\Donate',
-            'App\Models\DonateRecipient',
-            'App\Models\Share',
-        ])
+        $activities = Activity::forNewsfeed($request->user())
             ->with(['activityable', 'user' => $this->feedUserCounts()])
             ->latest()
+            ->orderByDesc('activities.id')
             ->paginate($perPage);
 
         $this->loadActivityableForFeed($activities);
