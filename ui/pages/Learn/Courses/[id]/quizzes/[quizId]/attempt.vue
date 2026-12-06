@@ -17,6 +17,7 @@ const router = useRouter()
 const answersStore = useQuestionAnswersStore()
 const swal = useSweetAlert()
 const viewerRef = ref<any>(null)
+const stickyBarRef = ref<HTMLElement | null>(null)
 
 const quiz = ref<any>(null)
 const quizResult = ref<any>(null)
@@ -257,7 +258,17 @@ const goToQuestion = (n: number) => {
   showSubmitSheet.value = false
   const q = normalizedQuestions.value[n - 1]
   if (!q) return
-  nextTick(() => document.getElementById(`quiz-q-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  nextTick(() => {
+    const el = document.getElementById(`quiz-q-${q.id}`)
+    if (!el) return
+    const bar = stickyBarRef.value
+    // where the bar sits once stuck = its CSS `top` + its own height (independent of current scroll)
+    const cssTop = bar ? parseFloat(getComputedStyle(bar).top) : NaN
+    const stuckTop = Number.isFinite(cssTop) ? cssTop : 152   // 152 = top-[152px], the mobile value
+    const barBottom = bar ? stuckTop + bar.offsetHeight : 0
+    const top = el.getBoundingClientRect().top + window.scrollY - barBottom - 12
+    window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+  })
 }
 
 const stopClocks = () => {
@@ -313,7 +324,7 @@ const submitAttempt = async () => {
 
       <div v-else-if="quiz" class="relative">
           <!-- Header with Timer & Actions -->
-          <div class="sticky top-[152px] sm:top-40 z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-2 transition-all duration-300">
+          <div ref="stickyBarRef" class="sticky top-[152px] sm:top-40 z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-2 transition-all duration-300">
               <div class="flex w-full flex-col lg:flex-row items-center justify-between gap-2 lg:gap-4">
                   <div class="flex items-center justify-between w-full lg:flex-1 lg:min-w-0 gap-2 px-1 sm:px-0">
                       <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
