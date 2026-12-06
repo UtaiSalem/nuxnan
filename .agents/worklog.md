@@ -1,5 +1,30 @@
 # Work Log — nuxnan project
 
+## 🟡 2026-12-07 — merge PR #61 (นักเรียนเรียนง่ายขึ้น เฟส 0) เข้า `main` = `369e9fb3` · รอ deploy prod
+
+### งานที่ทำในวันนี้ (Claude ตามที่เจ้าของสั่ง)
+- **#61 squash-merge เข้า `main` = `369e9fb3`** (head ของ branch ตอน merge = `b79dfa3a` ซึ่งรวม #62/#63 แล้ว · tree ของ `main` ตรงกับ branch ทุกไฟล์)
+- ใน #61 (สเปคอยู่ที่ `.agents/student-learning/specs/` · แผนเต็ม `.agents/plans/student-learning-ux.md`):
+  - P0-a การ์ดข้อสอบแสดงสถานะชัดขึ้น + ป้ายสถานะไม่ทับชิปที่ 375px · P0-c คำอธิบายเวลา/วันที่
+  - P0-b1/b2 รายการข้อ + แผ่นยืนยันก่อนส่ง (`QuizSubmitSheet.vue`) · getter `answeredQuestionsCount` ไม่นับข้อที่ยังไม่บันทึก
+  - P0-d เอาป้าย "ฟรี" ออกจากการ์ดบทเรียน · P0-e แก้ `MyProgressDetails` · P0-f บอกจำนวนข้อท้ายบทตอนยังล็อก
+  - P0-g ข้อสอบรายวิชานับว่าเสร็จเมื่อกดส่งแล้วเท่านั้น · P0-h หน้าแก้ไขข้อสอบไม่เลื่อนเวลา 7 ชม. · P0-i ล็อกข้อสอบจนถึงวันเปิด (แอดมินรายวิชาไม่โดนล็อก)
+  - ลิงก์ชื่อรายวิชาไปที่ `/Learn/Courses/{id}` · แถบ sticky หน้าทำข้อสอบใช้ของจริงหลัง #62
+- **ตรวจก่อน merge:** pint ผ่าน 11 ไฟล์ PHP · เทสต์ใหม่ 4 ไฟล์บน MySQL 17/17 · เทสต์ที่เกี่ยว (Quiz|Lesson|Question|CourseMember|Progress) บน MySQL 236 ผ่าน 0 fail 1 incomplete · vitest `ui/tests/questionAnswers.spec.ts` 4/4
+- **ไม่มี migration · ไม่แตะ config/routes/composer/package**
+
+### งานที่ค้างอยู่ (TODO ต่อ)
+- [ ] `npm run build` บน `main` หลัง #61 (เจ้าของรันเอง) — งานส่วนใหญ่เป็นฝั่ง UI
+- [ ] production deploy #61: `git pull` → `npm run build` ใน `ui/` → ถ้า prod cache ไว้ `php artisan optimize:clear && php artisan optimize` · ไม่ต้อง migrate/backup
+- [ ] ตรวจจอจริงด้วยบัญชีนักเรียน (user 2) ที่ 375px: การ์ดข้อสอบ · ข้อสอบที่ยังไม่ถึงวันเปิด · แผ่นยืนยันส่ง · ผลการเรียนของฉัน
+- [ ] เคาะ D1 D5–D8 ในแผน student-learning ก่อนเริ่มเฟส 1
+
+### Branch / Git State
+- Branch: `main` = `origin/main` หลัง push commit นี้
+- branch `feat/student-learning-p0` (`b79dfa3a`) ยังเก็บไว้ทั้ง local และ remote ตามแบบ PR ก่อน ๆ
+
+---
+
 ## 🟡 2026-11-28 — หน้าจัดการโรงเรียน เฟส 1 โค้ดครบ → PR #58 (รอ review/merge) · drift `students.*` → PR #59
 
 แผน + หลักฐานทั้งหมด: [`.agents/plans/school-admin-improvement.md`](plans/school-admin-improvement.md) (ข้อ 6 ตารางงาน · ข้อ 9 Review Log)

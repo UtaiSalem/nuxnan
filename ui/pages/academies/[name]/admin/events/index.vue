@@ -108,15 +108,15 @@ const onSaved = async () => {
   await loadEvents()
 }
 
-// Only continuous activities have sessions to check into; one_time events go to the event
-// detail page, which does not exist yet — that route still 404s.
+// Continuous activities (semester/recurring) are labelled by their check-in sessions;
+// one_time events keep the generic "จัดการ" label.
 const hasSessions = (event: any) =>
   event.attendance_pattern === 'semester' || event.attendance_pattern === 'recurring'
 
-const manageLink = (event: any) => {
-  const base = `/academies/${academyName.value}/admin/events/${event.id}`
-  return hasSessions(event) ? `${base}/sessions` : base
-}
+// There is no event detail page at admin/events/{id} — every event, one_time included,
+// is managed from its sessions page (which handles the "no sessions yet" case).
+const manageLink = (event: any) =>
+  `/academies/${academyName.value}/admin/events/${event.id}/sessions`
 
 const groupName = (groupId: number | null) => {
   if (!groupId) return null

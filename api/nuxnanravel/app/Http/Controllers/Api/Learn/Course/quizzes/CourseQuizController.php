@@ -161,6 +161,9 @@ class CourseQuizController extends Controller
             }
         }
 
+        // D4.1: ก่อนวันเปิด นักเรียนเห็นข้อมูลชุด แต่ไม่ได้คำถาม
+        $isOpen = $this->visibility->isQuizOpen($quiz);
+
         $groups = [];
         if ($isCourseAdmin) {
             $groups = $course->courseGroups->map(function ($group) use ($course) {
@@ -182,15 +185,17 @@ class CourseQuizController extends Controller
         $quizResource = new CourseQuizResource($quiz);
         $questionsHiddenReason = null;
 
-        if (! $canTakeExam && ! $isCourseAdmin) {
+        if (! $isCourseAdmin && (! $canTakeExam || ! $isOpen)) {
             // Strip questions to prevent cheating before paying/unlocking
             // We can do this by using a different resource or stripping it out
             $quizArray = $quizResource->toArray(request());
             unset($quizArray['questions']);
             $quizResource = $quizArray;
-            $questionsHiddenReason = ! empty($eligibilityInfo['reasons'])
-                ? implode(', ', $eligibilityInfo['reasons'])
-                : 'คุณยังไม่มีสิทธิ์ทำข้อสอบนี้';
+            $questionsHiddenReason = ! $isOpen
+                ? 'ข้อสอบนี้ยังไม่ถึงเวลาเปิดให้ทำ'
+                : (! empty($eligibilityInfo['reasons'])
+                    ? implode(', ', $eligibilityInfo['reasons'])
+                    : 'คุณยังไม่มีสิทธิ์ทำข้อสอบนี้');
         }
 
         // ── Remediation status สำหรับ student ──
@@ -245,6 +250,8 @@ class CourseQuizController extends Controller
             'groups' => $groups,
             'eligibility' => $eligibilityInfo,
             'canTakeExam' => $canTakeExam,
+            'is_open' => $isOpen,
+            'opens_at' => $quiz->start_date,
             'questions_hidden_reason' => $questionsHiddenReason,
             'remediation_status' => $remediationStatus,
             'retake_status' => $retakeStatus,
@@ -284,8 +291,8 @@ class CourseQuizController extends Controller
         $validated['user_id'] = auth()->id();
         $validated['is_active'] = $request->boolean('is_active') ? 1 : 0;
         $validated['shuffle_questions'] = $request->boolean('shuffle_questions') ? 1 : 0;
-        $validated['start_date'] = $validated['start_date'] ? Carbon::parse($validated['start_date']) : null;
-        $validated['end_date'] = $validated['end_date'] ? Carbon::parse($validated['end_date']) : null;
+        $validated['start_date'] = $validated['start_date'] ? Carbon::parse($validated['start_date'])->setTimezone('Asia/Bangkok') : null;
+        $validated['end_date'] = $validated['end_date'] ? Carbon::parse($validated['end_date'])->setTimezone('Asia/Bangkok') : null;
 
         $quiz->update($validated);
 

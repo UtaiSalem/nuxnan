@@ -445,7 +445,7 @@ const handleBulkSubmitted = async (result: any) => {
         <!-- รายชื่อด้านซ้าย + บัตร -->
         <div v-else class="lg:flex lg:gap-6">
             <aside class="hidden shrink-0 lg:block lg:w-64 xl:w-72">
-                <div class="rounded-xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm lg:sticky lg:top-4">
+                <div class="rounded-xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm lg:sticky lg:top-20">
                     <div class="flex items-center gap-2 border-b border-gray-100 dark:border-gray-700 px-3 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200">
                         <Icon icon="fluent:list-24-regular" class="h-4 w-4 text-primary-600" />
                         รายชื่อนักเรียน
@@ -475,7 +475,7 @@ const handleBulkSubmitted = async (result: any) => {
 
             <div class="min-w-0 lg:flex-1">
                 <!-- แถบนำทาง — กระโดดไปบัตรของใครก็ได้โดยไม่ต้องเลื่อนหา -->
-                <div class="sticky top-0 z-30 mb-4 rounded-xl border border-gray-100 dark:border-gray-700 bg-white/95 dark:bg-gray-800/95 px-3 py-2.5 shadow-sm backdrop-blur">
+                <div class="sticky top-16 z-30 mb-4 rounded-xl border border-gray-100 dark:border-gray-700 bg-white/95 dark:bg-gray-800/95 px-3 py-2.5 shadow-sm backdrop-blur">
                     <div class="flex items-center gap-2">
                         <button @click="stepCard(-1)" :disabled="currentIndex <= 0"
                             class="shrink-0 rounded-lg border border-gray-200 dark:border-gray-600 p-2 text-gray-600 dark:text-gray-300 transition hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-40"
