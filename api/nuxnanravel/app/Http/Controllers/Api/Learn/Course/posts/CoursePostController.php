@@ -11,8 +11,11 @@ use App\Models\Course;
 use App\Models\CoursePost;
 use App\Models\CoursePostImage;
 use App\Models\Poll;
+use App\Services\Feed\CourseBoardAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CoursePostController extends Controller
 {
@@ -27,10 +30,10 @@ class CoursePostController extends Controller
 
         $query = CoursePost::where('course_id', $course->id)
             ->with([
-                'user:id,name,email,profile_photo_path',
+                'user:id,name,profile_photo_path',
                 'post_images',
                 'post_comments' => function ($q) {
-                    $q->with(['user:id,name,email,profile_photo_path'])
+                    $q->with(['user:id,name,profile_photo_path'])
                         ->orderByDesc('id')
                         ->limit(3);
                 },
@@ -40,6 +43,10 @@ class CoursePostController extends Controller
             ])
             ->withCount(['post_comments', 'post_likes', 'post_dislikes'])
             ->orderBy('created_at', 'desc');
+
+        if (! CourseBoardAccess::isAdmin($request->user(), $course)) {
+            $query->visibleTo($request->user());
+        }
 
         // Add type filter if specified
         if ($type && $type !== 'all') {
@@ -86,9 +93,18 @@ class CoursePostController extends Controller
             $validatedData = $request->validate([
                 'content' => 'nullable|string|max:5000',
                 'images.*' => 'image|mimes:jpeg,png,jpg,gif|max:4048|nullable',
-                'group_id' => 'nullable|exists:course_groups,id',
+                'group_id' => ['nullable', 'integer', Rule::exists('course_groups', 'id')->where('course_id', $course->id)],
+                'post_type' => 'nullable|in:discussions,questions,materials,announcements',
                 'poll_points_pool' => 'nullable|integer|min:0',
             ]);
+
+            if (! CourseBoardAccess::canPostToGroup($request->user(), $course, $validatedData['group_id'] ?? null)) {
+                return response()->json(['success' => false, 'message' => 'คุณไม่ได้อยู่ในกลุ่มนี้'], 403);
+            }
+            $creatingPoll = $request->filled('poll_question') && is_array($request->poll_options) && count($request->poll_options) >= 2;
+            if (! $creatingPoll && ($validatedData['post_type'] ?? null) === 'announcements' && ! CourseBoardAccess::isAdmin($request->user(), $course)) {
+                return response()->json(['success' => false, 'message' => 'เฉพาะผู้สอนเท่านั้นที่ประกาศได้'], 403);
+            }
 
             // Calculate total points needed BEFORE any creation logic
             $pollPointsPool = max(0, (int) ($validatedData['poll_points_pool'] ?? 0));
@@ -114,6 +130,7 @@ class CoursePostController extends Controller
             $post->privacy_settings = 3;
             $post->status = 0;
             $post->hashtags = $hashtags;
+            $post->post_type = $validatedData['post_type'] ?? null;
 
             // Handle Poll Creation
             if ($request->has('poll_question') && $request->has('poll_options')) {
@@ -190,6 +207,8 @@ class CoursePostController extends Controller
                 'activity' => new ActivityResource($activity),
             ], 201);
 
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -234,7 +253,7 @@ class CoursePostController extends Controller
         // Authorization check: only post owner or course admin can edit
         $user = auth()->user();
         $isOwner = $course_post->user_id === $user->id;
-        $isCourseAdmin = $course->isAdmin($user);
+        $isCourseAdmin = CourseBoardAccess::isAdmin($user, $course);
 
         if (! $isOwner && ! $isCourseAdmin) {
             return response()->json([
@@ -247,9 +266,17 @@ class CoursePostController extends Controller
             'content' => 'required|string|max:5000',
             'privacy_settings' => 'nullable|integer|in:1,2,3',
             'images.*' => 'image|mimes:jpeg,png,jpg,gif|max:4048|nullable',
+            'post_type' => 'nullable|in:discussions,questions,materials,announcements',
             'remove_images' => 'nullable|array',
             'remove_images.*' => 'integer',
         ]);
+
+        if ($course_post->post_type !== 'poll' && ! $course_post->poll_id && array_key_exists('post_type', $validatedData)) {
+            if ($validatedData['post_type'] === 'announcements' && ! $isCourseAdmin) {
+                return response()->json(['success' => false, 'message' => 'เฉพาะผู้สอนเท่านั้นที่ประกาศได้'], 403);
+            }
+            $course_post->post_type = $validatedData['post_type'];
+        }
 
         // Update content and privacy
         $content = $validatedData['content'];
@@ -302,7 +329,7 @@ class CoursePostController extends Controller
                 $fileName = $course_post->id.uniqid().'.'.$image->getClientOriginalExtension();
                 Storage::disk('public')->putFileAs('images/courses/posts', $image, $fileName);
                 CoursePostImage::create([
-                    'post_id' => $course_post->id,
+                    'course_post_id' => $course_post->id,
                     'filename' => $fileName,
                 ]);
             }
@@ -324,7 +351,7 @@ class CoursePostController extends Controller
         // Authorization check: only post owner or course admin can delete
         $user = auth()->user();
         $isOwner = $course_post->user_id === $user->id;
-        $isCourseAdmin = $course->isAdmin($user);
+        $isCourseAdmin = CourseBoardAccess::isAdmin($user, $course);
 
         if (! $isOwner && ! $isCourseAdmin) {
             return response()->json([

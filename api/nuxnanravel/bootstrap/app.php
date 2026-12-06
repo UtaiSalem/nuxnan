@@ -6,6 +6,7 @@ use App\Http\Middleware\CheckAcademyPermission;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\EnsureAcademyVisibility;
 use App\Http\Middleware\EnsureAdminRole;
+use App\Http\Middleware\EnsureCourseBoardAccess;
 use App\Http\Middleware\EnsurePlearndAdmin;
 use App\Http\Middleware\EnsureSuperAdmin;
 use Illuminate\Auth\AuthenticationException;
@@ -44,6 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => CheckPermission::class,
             'academy.permission' => CheckAcademyPermission::class,
             'academy.visibility' => EnsureAcademyVisibility::class,
+            'course.board' => EnsureCourseBoardAccess::class,
             'audit.log' => AuditRequest::class,
         ]);
 

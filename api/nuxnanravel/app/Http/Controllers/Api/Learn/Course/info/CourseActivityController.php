@@ -13,6 +13,7 @@ use App\Models\Course;
 use App\Models\CourseGroup;
 use App\Models\CoursePost;
 use App\Models\RecentlyViewedCourse;
+use App\Services\Feed\CourseBoardAccess;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Storage;
@@ -39,6 +40,7 @@ class CourseActivityController extends Controller implements HasMiddleware
                 );
             }
 
+            $isBoardAdmin = CourseBoardAccess::isAdmin(auth()->user(), $course);
             $isCourseAdmin = $course->isAdmin(auth()->user());
             $cma = $course->courseMembers()->where('user_id', auth()->id())->first();
             $course->loadMissing(['user', 'academy', 'courseSettings', 'courseLessons' => function ($query) {
@@ -74,6 +76,12 @@ class CourseActivityController extends Controller implements HasMiddleware
 
             $activities = Activity::whereHasMorph('activityable', [CoursePost::class], function ($query) use ($course) {
                 $query->where('course_id', $course->id);
+                $user = auth()->user();
+                if (! CourseBoardAccess::canEnter($user, $course)) {
+                    $query->whereRaw('1 = 0');
+                } elseif (! CourseBoardAccess::isAdmin($user, $course)) {
+                    $query->visibleTo($user);
+                }
             })->latest()->paginate();
 
             return response()->json([
@@ -81,9 +89,10 @@ class CourseActivityController extends Controller implements HasMiddleware
                 'academy' => $course->academy ? new AcademyResource($course->academy) : null,
                 'course' => $coursesResource,
                 'isCourseAdmin' => $isCourseAdmin,
+                'isBoardAdmin' => $isBoardAdmin,
                 'courseMemberOfAuth' => $cma ? new CourseMemberResource($cma) : null,
                 'courseGroups' => CourseGroupResource::collection($courseGroups),
-                'ungroupedMembers' => $ungroupedMembers->map(function ($member) {
+                'ungroupedMembers' => $ungroupedMembers->map(function ($member) use ($isBoardAdmin) {
                     $user = $member->user;
                     $avatarUrl = $user
                         ? ($user->profile_photo_path
@@ -113,7 +122,7 @@ class CourseActivityController extends Controller implements HasMiddleware
                             'id' => $user->id,
                             'name' => $user->name,
                             'avatar' => $avatarUrl,
-                            'email' => $user->email,
+                            ...($isBoardAdmin ? ['email' => $user->email] : []),
                         ] : null,
                         'avatar' => $avatarUrl,
                         'name' => $member->member_name ?? $user?->name ?? 'Unknown User',
@@ -137,6 +146,12 @@ class CourseActivityController extends Controller implements HasMiddleware
     {
         $activities = Activity::whereHasMorph('activityable', [CoursePost::class], function ($query) use ($course) {
             $query->where('course_id', $course->id);
+            $user = auth()->user();
+            if (! CourseBoardAccess::canEnter($user, $course)) {
+                $query->whereRaw('1 = 0');
+            } elseif (! CourseBoardAccess::isAdmin($user, $course)) {
+                $query->visibleTo($user);
+            }
         })->latest()->paginate();
 
         return response()->json([

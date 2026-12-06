@@ -3,8 +3,12 @@
 namespace App\Http\Controllers\Api\Learn\Course\posts;
 
 use App\Http\Controllers\Controller;
+use App\Models\CoursePost;
+use App\Models\CoursePostImage;
 use App\Models\CoursePostImageComment;
 use App\Models\User;
+use App\Services\Feed\CourseBoardAccess;
+use Illuminate\Http\Request;
 
 class CoursePostImageCommentReactionController extends Controller
 {
@@ -15,8 +19,15 @@ class CoursePostImageCommentReactionController extends Controller
         $this->plearndAdmin = User::find(1);
     }
 
-    public function toggleLikeComment(CoursePostImageComment $comment)
+    public function toggleLikeComment(Request $request)
     {
+        $comment = $request->route('comment');
+        $comment = $comment instanceof CoursePostImageComment ? $comment : CoursePostImageComment::find($comment);
+        abort_unless($comment, 404);
+        $image = CoursePostImage::find($comment->course_post_image_id);
+        $post = $image ? CoursePost::find($image->course_post_id) : null;
+        abort_unless($post && CourseBoardAccess::canSeePost(auth()->user(), $post), 404);
+
         try {
             if (auth()->user()->pp > 24) {
                 $userId = auth()->id();
@@ -62,8 +73,15 @@ class CoursePostImageCommentReactionController extends Controller
         }
     }
 
-    public function toggleDislikeComment(CoursePostImageComment $comment)
+    public function toggleDislikeComment(Request $request)
     {
+        $comment = $request->route('comment');
+        $comment = $comment instanceof CoursePostImageComment ? $comment : CoursePostImageComment::find($comment);
+        abort_unless($comment, 404);
+        $image = CoursePostImage::find($comment->course_post_image_id);
+        $post = $image ? CoursePost::find($image->course_post_id) : null;
+        abort_unless($post && CourseBoardAccess::canSeePost(auth()->user(), $post), 404);
+
         try {
             if (auth()->user()->pp > 24) {
                 $userId = auth()->id();

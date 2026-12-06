@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\Learn\Course\posts;
 
 use App\Http\Controllers\Controller;
+use App\Models\CoursePost;
 use App\Models\CoursePostComment;
 use App\Models\User;
+use App\Services\Feed\CourseBoardAccess;
 
 class CoursePostCommentReactionController extends Controller
 {
@@ -17,6 +19,9 @@ class CoursePostCommentReactionController extends Controller
 
     public function toggleLikeComment(CoursePostComment $comment)
     {
+        $post = CoursePost::find($comment->course_post_id);
+        abort_unless($post && CourseBoardAccess::canSeePost(auth()->user(), $post), 404);
+
         $userId = auth()->id();
         $hasLiked = $comment->comment_likes()->where('user_id', $userId)->exists();
         $hasDisliked = $comment->comment_dislikes()->where('user_id', $userId)->exists();
@@ -60,6 +65,9 @@ class CoursePostCommentReactionController extends Controller
 
     public function toggleDislikeComment(CoursePostComment $comment)
     {
+        $post = CoursePost::find($comment->course_post_id);
+        abort_unless($post && CourseBoardAccess::canSeePost(auth()->user(), $post), 404);
+
         $userId = auth()->id();
         $hasLiked = $comment->comment_likes()->where('user_id', $userId)->exists();
         $hasDisliked = $comment->comment_dislikes()->where('user_id', $userId)->exists();
