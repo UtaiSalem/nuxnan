@@ -1,6 +1,12 @@
 <template>
   <div class="space-y-6">
-      <div v-for="(q, index) in questions" :key="q.id" class="p-4 sm:p-6 bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-xl">
+      <div
+          v-for="(q, index) in questions"
+          :key="q.id"
+          :id="`quiz-q-${q.id}`"
+          class="scroll-mt-40 p-4 sm:p-6 bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 rounded-xl"
+          :class="hasUnconfirmedChanges(q.id) ? 'ring-2 ring-amber-400 dark:ring-amber-500' : ''"
+      >
           <div class="flex gap-2 sm:gap-4">
               <span class="font-bold text-lg text-blue-600 dark:text-blue-400 min-w-[24px]">{{ index + 1 }}.</span>
               <div class="flex-grow">
@@ -13,15 +19,23 @@
                       <div class="min-w-0 flex-grow font-medium text-gray-800 dark:text-gray-100 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{{ q.text }}</div>
 
                       <!-- Badges (Flex Item) -->
-                      <div class="flex items-center gap-2 flex-shrink-0">
+                      <div class="flex flex-wrap items-center gap-2 sm:flex-shrink-0">
+                           <span
+                               v-if="hasUnconfirmedChanges(q.id)"
+                               class="whitespace-nowrap rounded-md bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
+                           >ยังไม่บันทึก</span>
+
                            <!-- Question Value -->
-                           <div class="text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 px-2 py-1 rounded-md border border-blue-100 dark:border-blue-800">
+                           <div class="whitespace-nowrap text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 px-2 py-1 rounded-md border border-blue-100 dark:border-blue-800">
                                {{ formatScore(q.points) }} คะแนน
                            </div>
     
                            <!-- PP Fine (แต้มค่าปรับสำหรับแก้ไขคำตอบ) -->
-                           <div class="text-xs font-medium bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 px-2 py-1 rounded-md border border-orange-100 dark:border-orange-800 flex items-center gap-1">
-                               <span>{{ q.pp_fine || 0 }} แต้ม</span>
+                           <div
+                               v-if="(q.pp_fine || 0) > 0 && isAnswered(q.id)"
+                               class="whitespace-nowrap text-xs font-medium bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 px-2 py-1 rounded-md border border-orange-100 dark:border-orange-800 flex items-center gap-1"
+                           >
+                               <span>ค่าแก้คำตอบ {{ q.pp_fine }} แต้ม</span>
                            </div>
                       </div>
                   </div>
@@ -101,7 +115,7 @@
                             >
                                 <Icon icon="heroicons:pencil-square" />
                                 แก้ไขคำตอบ
-                                <span class="text-xs opacity-75">(-{{ q.pp_fine || 0 }} แต้ม)</span>
+                                <span v-if="(q.pp_fine || 0) > 0" class="text-xs opacity-75">(ค่าแก้ {{ q.pp_fine }} แต้ม)</span>
                             </button>
                             
                             <!-- Case 1b: Is Answered but not enough pp to edit -->
@@ -122,7 +136,7 @@
                             >
                                 <Icon v-if="store.isQuestionSubmitting(quizId, q.id)" icon="eos-icons:loading" class="animate-spin" />
                                 <Icon v-else icon="heroicons:check-circle" />
-                                {{ store.isQuestionSubmitting(quizId, q.id) ? 'กำลังบันทึก...' : 'ยืนยันคำตอบ' }}
+                                {{ store.isQuestionSubmitting(quizId, q.id) ? 'กำลังบันทึก...' : 'บันทึกคำตอบ' }}
                             </button>
                             
                              <!-- Cancel Edit Button (Optional, if editing) -->
@@ -324,9 +338,9 @@ const getEarnedPoints = (question) => {
     return null;
 }
 
-const confirmAnswer = async (question) => {
+const confirmAnswer = async (question, { silent = false } = {}) => {
     const selectedOptionId = store.getTemporaryAnswer(props.quizId, question.id);
-    if (!selectedOptionId) return;
+    if (!selectedOptionId) return false;
 
     // ตรวจสอบ pp_fine เฉพาะเมื่อแก้ไขคำตอบ (ตอบครั้งแรกฟรี)
     const isEditingAnswer = isEditing(question.id);
@@ -335,13 +349,15 @@ const confirmAnswer = async (question) => {
         const userPp = Number(user.value?.points) || 0;
         
         if (ppFine > 0 && userPp < ppFine) {
-            await Swal.fire({
-                icon: 'error',
-                title: 'แต้มสะสมไม่เพียงพอ!',
-                text: `คุณมี ${userPp} แต้ม แต่ต้องใช้ ${ppFine} แต้มในการแก้ไขคำตอบ`,
-                confirmButtonText: 'ตกลง'
-            });
-            return;
+            if (!silent) {
+                await Swal.fire({
+                    icon: 'error',
+                    title: 'แต้มสะสมไม่เพียงพอ!',
+                    text: `คุณมี ${userPp} แต้ม แต่ต้องใช้ ${ppFine} แต้มในการแก้ไขคำตอบ`,
+                    confirmButtonText: 'ตกลง'
+                });
+            }
+            return false;
         }
     }
 
@@ -377,7 +393,8 @@ const confirmAnswer = async (question) => {
         }
         
         if (response && response.authAnswerQuestion) {
-            handleSuccess(question.id, selectedOptionId, response.authAnswerQuestion, response.points, response);
+            await handleSuccess(question.id, selectedOptionId, response.authAnswerQuestion, response.points, response, { silent });
+            return true;
         }
 
     } catch (e) {
@@ -391,8 +408,8 @@ const confirmAnswer = async (question) => {
              try {
                  const response = await api.put(`/api/quizs/${props.quizId}/questions/${question.id}/answers/${existingId}`, payload);
                  if (response && response.authAnswerQuestion) {
-                     handleSuccess(question.id, selectedOptionId, response.authAnswerQuestion, response.points, response);
-                     return;
+                     await handleSuccess(question.id, selectedOptionId, response.authAnswerQuestion, response.points, response, { silent });
+                     return true;
                  }
              } catch (retryError) {
                  console.error('Failed to update existing answer', retryError);
@@ -400,17 +417,22 @@ const confirmAnswer = async (question) => {
         }
 
         console.error('Failed to save answer', e)
-        Swal.fire({
-            icon: 'error',
-            title: 'เกิดข้อผิดพลาด',
-            text: e.data?.message || 'ไม่สามารถบันทึกคำตอบได้ กรุณาลองใหม่',
-        });
+        if (!silent) {
+            Swal.fire({
+                icon: 'error',
+                title: 'เกิดข้อผิดพลาด',
+                text: e.data?.message || 'ไม่สามารถบันทึกคำตอบได้ กรุณาลองใหม่',
+            });
+        }
+        return false;
     } finally {
         store.setQuestionSubmitting(props.quizId, question.id, false);
     }
+
+    return false;
 }
 
-const handleSuccess = async (questionId, optionId, userAnswerId, points, responseData = {}) => {
+const handleSuccess = async (questionId, optionId, userAnswerId, points, responseData = {}, { silent = false } = {}) => {
     // Update Store
     store.setAnsweredQuestion(props.quizId, questionId, optionId);
     
@@ -430,13 +452,31 @@ const handleSuccess = async (questionId, optionId, userAnswerId, points, respons
     // Exit Editing Mode
     editingQuestions.value[questionId] = false;
     
-    await Swal.fire({
-        icon: 'success',
-        title: 'บันทึกคำตอบสำเร็จ',
-        toast: true,
-        position: 'top-end',
-        showConfirmButton: false,
-        timer: 1500
-    });
+    if (!silent) {
+        await Swal.fire({
+            icon: 'success',
+            title: 'บันทึกคำตอบสำเร็จ',
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 1500
+        });
+    }
 }
+
+// ใช้ตอนกด "ส่งข้อสอบ" (attempt.vue): บันทึกข้อที่เลือกค้างไว้แต่ยังไม่เคยบันทึก (ตอบครั้งแรก = ฟรี)
+// ข้อที่กำลังแก้ (มีค่าแก้) ไม่แตะเด็ดขาด · บันทึกทีละข้อตามลำดับ (ห้ามยิงพร้อมกัน — แถวผลสร้างด้วย firstOrCreate)
+const savePendingFirstAnswers = async () => {
+    const saved = []
+    const failed = []
+    for (const q of props.questions) {
+        if (store.isQuestionAnswered(props.quizId, q.id)) continue
+        if (!store.getTemporaryAnswer(props.quizId, q.id)) continue
+        const ok = await confirmAnswer(q, { silent: true })
+        ;(ok ? saved : failed).push(q.id)
+    }
+    return { saved, failed }
+}
+
+defineExpose({ savePendingFirstAnswers })
 </script>

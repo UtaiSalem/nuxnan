@@ -55,6 +55,9 @@ class LessonResource extends JsonResource
             'order' => $this->order,
             'display_order' => $this->display_order ?? null,
             'topics_count' => $this->topics_count ?? ($this->relationLoaded('topics') ? $this->topics->count() : 0),
+            // จำนวนข้อของแบบทดสอบท้ายบท — ส่งเสมอแม้ยังไม่ปลดล็อก (ไม่ใช่เนื้อหาคำถาม)
+            'questions_count' => $this->questions_count
+                ?? ($this->relationLoaded('questions') ? $this->questions->count() : $this->questions()->count()),
             'assigned_groups' => $this->assigned_groups,
             'is_liked_by_auth' => $this->likes()->where('user_id', auth()->id())->exists(),
             'is_disliked_by_auth' => $this->dislikes()->where('user_id', auth()->id())->exists(),

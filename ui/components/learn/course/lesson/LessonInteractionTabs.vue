@@ -403,7 +403,11 @@ const handleAssignmentSubmit = (newAssignment: any) => {
 const hasAssignments = computed(() => props.lesson.assignments && props.lesson.assignments.length > 0)
 const hasQuestions = computed(() => props.lesson.questions && props.lesson.questions.length > 0)
 const assignmentCount = computed(() => props.lesson.assignments?.length || 0)
-const questionCount = computed(() => props.lesson.questions?.length || 0)
+// ผู้สร้างเห็นคำถามจริงเสมอ (แก้ไข/เพิ่มได้) · นักเรียนที่ยังล็อกใช้จำนวนจาก backend
+const questionCount = computed(() => isCreator.value
+  ? (props.lesson.questions?.length || 0)
+  : (props.lesson.questions?.length || props.lesson.questions_count || 0))
+const quizLockedWithQuestions = computed(() => quizLocked.value && questionCount.value > 0)
 
 // Comments data - use localComments for reactive updates
 const getCommentAvatar = (comment: any) => getAvatarUrl(comment?.user || comment?.author)
@@ -416,6 +420,7 @@ const tabs = computed(() => [
     icon: 'fluent:emoji-24-regular',
     activeIcon: 'fluent:emoji-24-filled',
     count: likeCount.value + commentCount.value,
+    locked: false,
     color: 'blue',
   },
   {
@@ -424,6 +429,7 @@ const tabs = computed(() => [
     icon: 'fluent:clipboard-task-24-regular',
     activeIcon: 'fluent:clipboard-task-24-filled',
     count: assignmentCount.value,
+    locked: false,
     color: 'green',
   },
   {
@@ -432,6 +438,7 @@ const tabs = computed(() => [
     icon: 'fluent:quiz-new-24-regular',
     activeIcon: 'fluent:quiz-new-24-filled',
     count: questionCount.value,
+    locked: quizLockedWithQuestions.value,
     color: 'orange',
   },
 ])
@@ -839,6 +846,7 @@ const submitReply = async (parentComment: any) => {
         v-for="tab in tabs"
         :key="tab.id"
         @click="selectTab(tab.id)"
+        :aria-label="tab.locked ? `${tab.label} ${tab.count} ข้อ (ล็อกอยู่)` : undefined"
         class="relative flex-1 min-w-0 min-h-[44px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 py-2 sm:py-3 px-1 sm:px-4 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200"
         :class="[
           activeTab === tab.id
@@ -860,6 +868,7 @@ const submitReply = async (parentComment: any) => {
               : 'bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-400',
           ]"
         >
+          <Icon v-if="tab.locked" icon="fluent:lock-closed-12-filled" class="inline-block w-3 h-3 -mt-px mr-0.5" aria-hidden="true" />
           {{ tab.count }}
         </span>
       </button>
@@ -1305,10 +1314,10 @@ const submitReply = async (parentComment: any) => {
       <!-- Quiz Tab -->
       <div v-show="activeTab === 'quiz'">
         <!-- Quiz Locked Banner -->
-        <div v-if="quizLocked" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 sm:p-6 text-center">
+        <div v-if="quizLockedWithQuestions" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 sm:p-6 text-center">
           <Icon icon="fluent:lock-closed-24-filled" class="w-12 h-12 text-amber-500 mx-auto mb-3" />
           <h4 class="text-lg font-bold text-amber-800 dark:text-amber-400 mb-1">แบบทดสอบถูกล็อกอยู่</h4>
-          <p class="text-amber-700 dark:text-amber-500 text-sm mb-4">อ่านเนื้อหาบทเรียนให้ครบก่อน จึงจะเปิดดูและทำแบบทดสอบได้</p>
+          <p class="text-amber-700 dark:text-amber-500 text-sm mb-4">แบบทดสอบท้ายบทนี้มี {{ questionCount }} ข้อ — อ่านเนื้อหาบทเรียนให้ครบก่อน จึงจะเปิดทำได้</p>
           <div class="text-amber-700 dark:text-amber-500 text-sm break-words">
             <p class="font-semibold">{{ markCompleteLockLabel }}</p>
             <p class="mt-1">{{ markCompleteLockHint }}</p>

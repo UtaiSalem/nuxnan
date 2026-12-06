@@ -7,7 +7,9 @@ use App\Models\CourseQuiz;
 use App\Models\Lesson;
 use App\Models\Topic;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 
 class ContentVisibilityService
 {
@@ -94,5 +96,30 @@ class ContentVisibilityService
         if (! $visible) {
             abort($code, 'เนื้อหานี้ยังไม่เปิดให้เข้าใช้งาน');
         }
+    }
+
+    /**
+     * ข้อสอบเปิดให้ทำแล้วหรือยัง (D4.1) — ไม่ตั้งวันเปิด = เปิดทันที
+     * ผู้ดูแลรายวิชาข้ามได้เสมอ: ให้ผู้เรียกเช็ค isAdmin เอง
+     */
+    public function isQuizOpen(CourseQuiz $quiz): bool
+    {
+        if (! $quiz->start_date) {
+            return true;
+        }
+
+        return now()->greaterThanOrEqualTo(Carbon::parse($quiz->start_date));
+    }
+
+    /** คำตอบ 403 รูปแบบเดียวกันทุก endpoint เมื่อยังไม่ถึงวันเปิด */
+    public function quizNotOpenResponse(CourseQuiz $quiz): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'status' => false,
+            'code' => 'QUIZ_NOT_OPEN',
+            'message' => 'ข้อสอบนี้ยังไม่ถึงเวลาเปิดให้ทำ',
+            'opens_at' => $quiz->start_date,
+        ], 403);
     }
 }

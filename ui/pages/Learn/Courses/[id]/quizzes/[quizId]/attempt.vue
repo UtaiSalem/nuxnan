@@ -3,7 +3,9 @@ import { Icon } from '@iconify/vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import Swal from 'sweetalert2'
 import QuestionsListViewer from '@/components/learn/course/questions/QuestionsListViewer.vue'
+import QuizSubmitSheet from '@/components/learn/course/quiz/QuizSubmitSheet.vue'
 import ContentLoader from '@/components/accessories/ContentLoader.vue'
+import { formatScore } from '~/utils/scoreFormat'
 
 import { useQuestionAnswersStore } from '@/stores/questionAnswers'
 
@@ -13,6 +15,8 @@ const quizId = route.params.quizId
 const api = useApi()
 const router = useRouter()
 const answersStore = useQuestionAnswersStore()
+const swal = useSweetAlert()
+const viewerRef = ref<any>(null)
 
 const quiz = ref<any>(null)
 const quizResult = ref<any>(null)
@@ -29,14 +33,23 @@ const normalizedQuestions = computed(() => {
 })
 
 // Progress Tracking
-const answeredCount = computed(() => {
-  return answersStore.answeredQuestionsCount(quizId as string)
-})
+const savedCount = computed(() => answersStore.savedQuestionsCount(quizId as string))
+const pendingCount = computed(() =>
+  answersStore.pendingFirstAnswerIds(quizId as string).length + answersStore.pendingEditIds(quizId as string).length)
+const fullScore = computed(() => normalizedQuestions.value.reduce((s: number, q: any) => s + (Number(q.points) || 0), 0))
 
 // Timer (Count Up)
 const timeElapsed = ref(0)
 const timerInterval = ref<any>(null)
 const durationInterval = ref<any>(null)
+
+// D3 — เวลาเป็นแค่คำแนะนำ
+const suggestedSeconds = computed(() => (Number(quiz.value?.time_limit) || 0) * 60)
+const isOverSuggested = computed(() => suggestedSeconds.value > 0 && timeElapsed.value > suggestedSeconds.value)
+
+const formatThaiDateTime = (d?: string | null) => d
+  ? new Date(d).toLocaleString('th-TH', { day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' })
+  : ''
 
 const formattedTime = computed(() => {
   const hours = Math.floor(timeElapsed.value / 3600)
@@ -54,6 +67,18 @@ const formattedTime = computed(() => {
 const initQuiz = async () => {
       try {
         const res = await api.get(`/api/courses/${courseId}/quizzes/${quizId}`)
+        if (res.is_open === false) {
+          await Swal.fire({
+            icon: 'info',
+            title: 'ยังไม่ถึงเวลาเปิด',
+            text: res.opens_at ? `ข้อสอบนี้เปิดให้ทำ ${formatThaiDateTime(res.opens_at)}` : 'ข้อสอบนี้ยังไม่เปิดให้ทำ',
+            confirmButtonText: 'กลับไปหน้ารายละเอียด',
+          })
+          isLeavingConfirmed.value = true
+          router.replace(`/Learn/Courses/${courseId}/quizzes/${quizId}`)
+          return
+        }
+
         eligibility.value = res.eligibility
         questionsHiddenReason.value = res.questions_hidden_reason
 
@@ -66,10 +91,11 @@ const initQuiz = async () => {
              confirmButtonText: 'กลับไปหน้ารายละเอียด'
            })
            isLeavingConfirmed.value = true
-           router.replace(`/courses/${courseId}/quizzes/${quizId}`)
+           router.replace(`/Learn/Courses/${courseId}/quizzes/${quizId}`)
            return
         }
 
+        answersStore.clearQuizAnswers(quizId as string)
         quiz.value = res.quiz
 
         // Handle existing result
@@ -77,12 +103,12 @@ const initQuiz = async () => {
             // Check if already completed
             if (quiz.value.current_result.completed_at) {
                 const retry = await Swal.fire({
-                    title: 'คุณทำข้อสอบไปแล้ว',
-                    text: 'ต้องการเริ่มทำใหม่หรือไม่?',
+                    title: 'สอบแก้',
+                    html: 'ระบบจะเปิดกระดาษคำตอบเดิมของคุณ<br>• ข้อที่ตอบแล้วยังอยู่ แก้ได้ทีละข้อ (มีค่าแก้ตามที่ครูตั้ง)<br>• ข้อที่ยังว่างตอบได้ฟรี<br>• คะแนนคิดใหม่ทันทีที่บันทึก',
                     icon: 'question',
                     showCancelButton: true,
-                    confirmButtonText: 'เริ่มใหม่',
-                    cancelButtonText: 'ยกเลิก'
+                    confirmButtonText: 'เปิดกระดาษคำตอบ',
+                    cancelButtonText: 'ยกเลิก',
                 })
 
                 if (retry.isConfirmed) {
@@ -90,7 +116,7 @@ const initQuiz = async () => {
                     quizResult.value = resultRes.quizResult
                 } else {
                     isLeavingConfirmed.value = true
-                    router.replace(`/courses/${courseId}/quizzes/${quizId}`)
+                    router.replace(`/Learn/Courses/${courseId}/quizzes/${quizId}`)
                     return
                 }
             } else {
@@ -114,7 +140,18 @@ const initQuiz = async () => {
     
       } catch (err: any) {
         console.error(err)
-        Swal.fire('Error', 'Failed to load quiz: ' + (err.message || err), 'error')
+        if (err?.data?.code === 'QUIZ_NOT_OPEN') {
+          await Swal.fire({
+            icon: 'info',
+            title: 'ยังไม่ถึงเวลาเปิด',
+            text: err.data.opens_at ? `ข้อสอบนี้เปิดให้ทำ ${formatThaiDateTime(err.data.opens_at)}` : 'ข้อสอบนี้ยังไม่เปิดให้ทำ',
+            confirmButtonText: 'กลับไปหน้ารายละเอียด',
+          })
+          isLeavingConfirmed.value = true
+          router.replace(`/Learn/Courses/${courseId}/quizzes/${quizId}`)
+          return
+        }
+        Swal.fire('เกิดข้อผิดพลาด', err?.data?.message || 'โหลดข้อสอบไม่สำเร็จ กรุณาลองใหม่', 'error')
       } finally {
         isLoading.value = false
       }
@@ -194,47 +231,75 @@ onBeforeRouteLeave((to, from, next) => {
     });
 });
 
-const finishAttempt = async () => {
-    isSubmitting.value = true
-    
-    // หยุด timer ทันทีก่อน finalize — ป้องกัน race condition และ timer เดินระหว่าง Swal
-    if (timerInterval.value) {
-        clearInterval(timerInterval.value)
-        timerInterval.value = null
-    }
-    if (durationInterval.value) {
-        clearInterval(durationInterval.value)
-        durationInterval.value = null
-    }
-    
-    try {
-        if (!quizResult.value || !quizResult.value.id) {
-            throw new Error('Result ID not found')
-        }
+const showSubmitSheet = ref(false)
+const sheet = ref<{ unanswered: number[]; pendingFirst: number[]; pendingEdit: number[] }>({ unanswered: [], pendingFirst: [], pendingEdit: [] })
+const submitResult = ref<any>(null)
+const unansweredAtSubmit = ref(0)
 
-        // Call endpoint to finalize result (Heartbeat/Duration update)
-        // We set completed_at to mark it as done
-        await api.put(`/api/courses/${courseId}/quizzes/${quizId}/results/${quizResult.value.id}`, {
-             finalize: true,
-             duration: timeElapsed.value
-        })
-        
-        await Swal.fire({
-            icon: 'success',
-            title: 'สิ้นสุดการทำข้อสอบ',
-            text: 'ระบบบันทึกเวลาเรียบร้อยแล้ว',
-            timer: 1500,
-            showConfirmButton: false
-        })
-        
-        // Use replace to prevent back navigation
-        router.replace(`/courses/${courseId}/quizzes/${quizId}`)
-    } catch (err) {
-        console.error(err)
-        // Even if it fails, allowing exit might be safer, but let's warn
-        Swal.fire('Error', 'เกิดข้อผิดพลาดในการบันทึกเวลา', 'error')
-        isSubmitting.value = false
+const questionNumberOf = (qid: number | string) =>
+  normalizedQuestions.value.findIndex((q: any) => String(q.id) === String(qid)) + 1
+
+const openSubmitSheet = () => {
+  if (isSubmitting.value || submitResult.value) return
+  const qz = quizId as string
+  const toNumbers = (ids: string[]) => ids.map(questionNumberOf).filter((n) => n > 0).sort((a, b) => a - b)
+  sheet.value = {
+    unanswered: normalizedQuestions.value
+      .filter((q: any) => !answersStore.isQuestionAnswered(qz, q.id) && !answersStore.getTemporaryAnswer(qz, q.id))
+      .map((q: any) => questionNumberOf(q.id)),
+    pendingFirst: toNumbers(answersStore.pendingFirstAnswerIds(qz)),
+    pendingEdit: toNumbers(answersStore.pendingEditIds(qz)),
+  }
+  showSubmitSheet.value = true
+}
+
+const goToQuestion = (n: number) => {
+  showSubmitSheet.value = false
+  const q = normalizedQuestions.value[n - 1]
+  if (!q) return
+  nextTick(() => document.getElementById(`quiz-q-${q.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+
+const stopClocks = () => {
+  if (timerInterval.value) { clearInterval(timerInterval.value); timerInterval.value = null }
+  if (durationInterval.value) { clearInterval(durationInterval.value); durationInterval.value = null }
+}
+const resumeClocks = () => {
+  startTimer()
+  if (!durationInterval.value) durationInterval.value = setInterval(updateDuration, 10000)
+}
+
+const submitAttempt = async () => {
+  if (isSubmitting.value) return
+  isSubmitting.value = true
+  try {
+    // 1) ข้อที่เลือกค้างและยังไม่เคยบันทึก = ตอบครั้งแรก (ฟรี) → บันทึกให้ก่อนส่ง · ข้อที่กำลังแก้ไม่แตะ
+    const r = await viewerRef.value?.savePendingFirstAnswers?.()
+    if (r?.failed?.length) {
+      isSubmitting.value = false
+      openSubmitSheet()
+      swal.error(`บันทึกข้อ ${r.failed.map(questionNumberOf).join(', ')} ไม่สำเร็จ — กรุณากด "บันทึกคำตอบ" ที่ข้อนั้นแล้วส่งใหม่`)
+      return
     }
+    unansweredAtSubmit.value = normalizedQuestions.value.length - answersStore.savedQuestionsCount(quizId as string)
+
+    // 2) หยุดเวลาแล้วส่ง
+    stopClocks()
+    if (!quizResult.value?.id) throw new Error('Result ID not found')
+    const res: any = await api.put(`/api/courses/${courseId}/quizzes/${quizId}/results/${quizResult.value.id}`, {
+      finalize: true,
+      duration: timeElapsed.value,
+    })
+    submitResult.value = res?.quizResult ?? { score: null, percentage: null, status: null }
+    showSubmitSheet.value = false
+    isLeavingConfirmed.value = true
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (err: any) {
+    console.error(err)
+    swal.error(err?.data?.message || 'ส่งข้อสอบไม่สำเร็จ กรุณาลองใหม่')
+    isSubmitting.value = false
+    resumeClocks()
+  }
 }
 
 
@@ -247,60 +312,166 @@ const finishAttempt = async () => {
       <ContentLoader v-if="isLoading" />
 
       <div v-else-if="quiz" class="relative">
-          <!-- Sticky Header with Timer & Actions -->
-          <div class="sticky top-[152px] sm:top-40 z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col sm:flex-row items-center justify-between transition-all duration-300 gap-2 sm:gap-4">
-              <div class="flex items-center justify-between w-full sm:flex-1 sm:min-w-0 px-1 sm:px-0">
-                  <div class="flex items-center gap-2 overflow-hidden">
-                      <div class="w-1.5 h-6 bg-blue-600 rounded-full hidden sm:block"></div>
-                      <h1 class="text-sm sm:text-lg font-bold text-gray-800 dark:text-white truncate max-w-[180px] sm:max-w-md">
-                          {{ quiz.title }}
-                      </h1>
+          <!-- Header with Timer & Actions -->
+          <div class="sticky top-[152px] sm:top-40 z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-2 transition-all duration-300">
+              <div class="flex w-full flex-col lg:flex-row items-center justify-between gap-2 lg:gap-4">
+                  <div class="flex items-center justify-between w-full lg:flex-1 lg:min-w-0 gap-2 px-1 sm:px-0">
+                      <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+                          <div class="w-1.5 h-6 bg-blue-600 rounded-full hidden sm:block flex-shrink-0"></div>
+                          <h1 class="text-sm sm:text-lg font-bold text-gray-800 dark:text-white truncate">
+                              {{ quiz.title }}
+                          </h1>
+                      </div>
+                      <!-- Mobile Saved & Pending Count -->
+                      <div class="sm:hidden flex flex-shrink-0 items-center gap-1">
+                          <div class="flex items-center gap-1 whitespace-nowrap text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded-full border border-blue-100 dark:border-blue-800">
+                              <Icon icon="fluent:checkbox-checked-24-filled" class="w-3 h-3 flex-shrink-0" />
+                              <span>บันทึกแล้ว {{ savedCount }}/{{ normalizedQuestions.length }}</span>
+                          </div>
+                          <span
+                              v-if="pendingCount > 0"
+                              class="whitespace-nowrap rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 sm:text-xs"
+                          >
+                              ยังไม่บันทึก {{ pendingCount }}
+                          </span>
+                      </div>
                   </div>
-                  <!-- Mobile Answered Count -->
-                  <div class="sm:hidden flex items-center gap-1 text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded-full border border-blue-100 dark:border-blue-800">
-                      <Icon icon="fluent:checkbox-checked-24-filled" class="w-3 h-3" />
-                      <span>{{ answeredCount }}/{{ normalizedQuestions.length }}</span>
+
+                  <div class="flex items-center justify-between w-full lg:w-auto lg:justify-end lg:shrink-0 gap-2 sm:gap-3 border-t lg:border-t-0 border-gray-100 dark:border-gray-700 pt-2 lg:pt-0">
+                       <!-- Saved & Pending Count (Desktop) -->
+                       <div class="hidden sm:flex items-center gap-1.5 flex-shrink-0">
+                           <div class="flex items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/50 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-600">
+                               <Icon icon="fluent:checkbox-checked-24-filled" class="w-5 h-5 text-green-500 flex-shrink-0" />
+                               <span class="whitespace-nowrap">บันทึกแล้ว <span class="font-bold text-gray-900 dark:text-white">{{ savedCount }}</span> / {{ normalizedQuestions.length }} ข้อ</span>
+                           </div>
+                           <span
+                               v-if="pendingCount > 0"
+                               class="whitespace-nowrap rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 sm:text-xs"
+                           >
+                               ยังไม่บันทึก {{ pendingCount }}
+                           </span>
+                       </div>
+
+                       <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto min-w-0">
+                            <!-- Timer Card -->
+                            <div :class="[
+                                'shrink-0 inline-flex h-10 sm:h-12 w-[136px] sm:w-[156px] items-center justify-center gap-1.5 px-3 rounded-xl font-mono font-bold text-base sm:text-xl tabular-nums whitespace-nowrap text-white shadow-lg ring-2 transition-all duration-300',
+                                isSubmitting
+                                    ? 'bg-gray-500 ring-gray-200 dark:ring-gray-700 opacity-75'
+                                    : isOverSuggested
+                                        ? 'bg-gradient-to-r from-amber-600 to-amber-500 ring-amber-100 dark:ring-amber-900/50'
+                                        : 'bg-gradient-to-r from-blue-700 to-blue-500 shadow-blue-200 dark:shadow-none ring-blue-100 dark:ring-blue-900/50'
+                            ]">
+                                <Icon icon="fluent:timer-24-filled" :class="['w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0', !isSubmitting && 'animate-pulse']" />
+                                {{ formattedTime }}
+                            </div>
+
+                            <!-- Submit Button (Header) -->
+                            <button
+                               type="button"
+                               @click="openSubmitSheet"
+                               :disabled="isSubmitting || !!submitResult"
+                               class="min-h-[44px] sm:min-h-0 shrink-0 px-3 sm:px-5 py-1.5 sm:py-2.5 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed font-bold shadow-lg shadow-indigo-200 dark:shadow-none transition-all active:scale-95 flex items-center justify-center gap-1.5 sm:gap-2 border-b-4 border-indigo-800 hover:border-b-2 hover:translate-y-[2px]"
+                            >
+                                <Icon icon="fluent:send-24-filled" class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0" />
+                                <span class="whitespace-nowrap text-sm sm:text-base">ส่งข้อสอบ</span>
+                            </button>
+                       </div>
                   </div>
               </div>
 
-              <div class="flex items-center justify-between sm:justify-end w-full sm:shrink-0 gap-2 sm:gap-4 border-t sm:border-t-0 border-gray-100 dark:border-gray-700 pt-2 sm:pt-0">
-                   <!-- Answered Count (Desktop) -->
-                   <div class="hidden sm:flex items-center gap-1.5 text-sm font-medium text-gray-600 dark:text-gray-400 bg-gray-50 dark:bg-gray-700/50 px-3 py-1.5 rounded-lg border border-gray-100 dark:border-gray-600">
-                       <Icon icon="fluent:checkbox-checked-24-filled" class="w-5 h-5 text-green-500" />
-                       <span class="whitespace-nowrap">ตอบแล้ว <span class="font-bold text-gray-900 dark:text-white">{{ answeredCount }}</span> / {{ normalizedQuestions.length }} ข้อ</span>
-                   </div>
-
-                   <div class="flex items-center justify-between xs:justify-end gap-2 w-full sm:w-auto min-w-0">
-                        <!-- Timer Card -->
-                        <div :class="[
-                            'shrink-0 inline-flex h-10 sm:h-12 w-[136px] sm:w-[156px] items-center justify-center gap-1.5 px-3 rounded-xl font-mono font-bold text-base sm:text-xl tabular-nums whitespace-nowrap text-white shadow-lg ring-2 transition-all duration-300',
-                            isSubmitting 
-                                ? 'bg-gray-500 ring-gray-200 dark:ring-gray-700 opacity-75' 
-                                : 'bg-gradient-to-r from-blue-700 to-blue-500 shadow-blue-200 dark:shadow-none ring-blue-100 dark:ring-blue-900/50'
-                        ]">
-                            <Icon icon="fluent:timer-24-filled" :class="['w-5 h-5 sm:w-6 sm:h-6', !isSubmitting && 'animate-pulse']" />
-                            {{ formattedTime }}
-                        </div>
-
-                        <!-- Finish Button (Header) -->
-                        <button 
-                           @click="finishAttempt"
-                           :disabled="isSubmitting"
-                           class="min-h-[44px] sm:min-h-0 shrink-0 px-3 sm:px-6 py-1.5 sm:py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 font-bold shadow-lg shadow-red-200 dark:shadow-none transition-all active:scale-95 flex items-center justify-center gap-2 border-b-4 border-red-800 hover:border-b-2 hover:translate-y-[2px]"
-                        >
-                            <span class="text-sm sm:text-base hidden sm:inline">สิ้นสุดการสอบ</span>
-                            <Icon icon="fluent:stop-24-filled" class="w-5 h-5" />
-                        </button>
-                   </div>
-              </div>
+              <!-- D3 Suggested Time Notice -->
+              <p
+                  v-if="suggestedSeconds > 0"
+                  class="w-full text-center text-[11px] sm:text-left sm:text-xs"
+                  :class="isOverSuggested ? 'font-semibold text-amber-700 dark:text-amber-400' : 'text-gray-500 dark:text-gray-400'"
+              >
+                  {{ isOverSuggested ? 'เกินเวลาแนะนำแล้ว ทำต่อได้ ไม่หักคะแนน' : `เวลาแนะนำ ${quiz.time_limit} นาที · ใช้เกินได้ ไม่หักคะแนน` }}
+              </p>
           </div>
 
+          <!-- Rules Banner -->
+          <div
+              v-if="!submitResult"
+              class="mb-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 dark:border-blue-900/50 dark:bg-blue-900/20 dark:text-blue-200 sm:text-sm"
+          >
+              <ul class="list-disc space-y-1 pl-4">
+                  <li>เลือกคำตอบแล้วกด "บันทึกคำตอบ" ทีละข้อ · ข้อที่ยังไม่บันทึกมีกรอบสีส้ม</li>
+                  <li>ตอบครั้งแรกฟรี · แก้คำตอบที่บันทึกแล้วมีค่าแก้ตามที่ครูตั้ง</li>
+                  <li>ทำเสร็จกด "ส่งข้อสอบ" — ข้อที่เลือกค้างไว้ ระบบบันทึกให้ก่อนส่ง</li>
+              </ul>
+          </div>
+
+          <!-- Post-Submit Result Screen -->
+          <section
+              v-if="submitResult"
+              class="rounded-2xl border border-gray-200 bg-white p-4 text-center shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:p-8"
+              aria-live="polite"
+          >
+              <Icon icon="fluent:checkmark-circle-24-filled" class="mx-auto h-12 w-12 text-emerald-500 dark:text-emerald-400" />
+              <h2 class="mt-3 text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">
+                  ส่งข้อสอบแล้ว
+              </h2>
+
+              <p
+                  v-if="submitResult.score !== null && submitResult.score !== undefined"
+                  class="mt-3 text-3xl font-black text-gray-900 dark:text-white sm:text-4xl"
+              >
+                  {{ formatScore(submitResult.score) }}
+                  <span class="text-base font-medium text-gray-500 dark:text-gray-400">/ {{ formatScore(fullScore) }} คะแนน</span>
+              </p>
+
+              <p
+                  v-if="submitResult.percentage !== null && submitResult.percentage !== undefined"
+                  class="mt-2 flex flex-wrap items-center justify-center gap-2 text-sm text-gray-700 dark:text-gray-300"
+              >
+                  <span class="font-bold">{{ Math.round(Number(submitResult.percentage) || 0) }}%</span>
+                  <span
+                      v-if="submitResult.status !== null && submitResult.status !== undefined"
+                      :class="[
+                          'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold',
+                          Number(submitResult.status) === 3
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                              : 'bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300'
+                      ]"
+                  >
+                      {{ Number(submitResult.status) === 3 ? 'ผ่านเกณฑ์' : 'ยังไม่ผ่านเกณฑ์' }}
+                  </span>
+                  <span v-if="quiz?.passing_score !== null && quiz?.passing_score !== undefined" class="text-gray-500 dark:text-gray-400">
+                      (เกณฑ์ผ่าน {{ quiz.passing_score }}%)
+                  </span>
+              </p>
+
+              <p class="mt-3 text-sm text-gray-600 dark:text-gray-300">
+                  คะแนนนี้นับเข้าคะแนนรายวิชาแล้ว
+              </p>
+
+              <p v-if="unansweredAtSubmit > 0" class="mt-1 text-sm text-amber-700 dark:text-amber-400">
+                  ไม่ได้ตอบ {{ unansweredAtSubmit }} ข้อ (ข้อนั้นได้ 0 คะแนน)
+              </p>
+
+              <div class="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                  <button
+                      type="button"
+                      class="min-h-[44px] rounded-xl bg-indigo-600 px-5 font-bold text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+                      @click="router.replace(`/Learn/Courses/${courseId}/quizzes/${quizId}`)"
+                  >
+                      ดูรายละเอียดข้อสอบ
+                  </button>
+                  <button
+                      type="button"
+                      class="min-h-[44px] rounded-xl border border-gray-300 px-5 font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+                      @click="router.replace(`/Learn/Courses/${courseId}/quizzes`)"
+                  >
+                      กลับหน้ารวมข้อสอบ
+                  </button>
+              </div>
+          </section>
 
           <!-- Main Question Runner -->
-          <!-- We pass quizResult.started_at to resume correct timer -->
-          <!-- Main Question List (Legacy) -->
-          <div v-if="normalizedQuestions.length > 0">
-             <QuestionsListViewer 
+          <div v-else-if="normalizedQuestions.length > 0">
+             <QuestionsListViewer
+                ref="viewerRef"
                 v-model="quizResult"
                 :questions="normalizedQuestions"
                 :quizId="parseInt(quizId as string)"
@@ -311,16 +482,19 @@ const finishAttempt = async () => {
             />
             
             <div class="mt-8 flex justify-center pb-10">
-                 <button 
-                    @click="finishAttempt" 
-                    :disabled="isSubmitting"
+                 <button
+                    type="button"
+                    @click="openSubmitSheet"
+                    :disabled="isSubmitting || !!submitResult"
                     :class="[
-                        'px-8 py-3 text-white rounded-full font-bold shadow-lg transition flex items-center gap-2',
-                        isSubmitting ? 'bg-gray-500 opacity-75 cursor-not-allowed' : 'bg-red-600 hover:bg-red-700'
+                        'min-h-[44px] px-8 py-3 text-white rounded-xl font-bold shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2 border-b-4',
+                        isSubmitting || submitResult
+                            ? 'bg-gray-500 border-gray-600 opacity-75 cursor-not-allowed'
+                            : 'bg-indigo-600 hover:bg-indigo-700 border-indigo-800 hover:border-b-2 hover:translate-y-[2px] shadow-indigo-200 dark:shadow-none'
                     ]"
                  >
-                    <Icon icon="fluent:stop-24-filled" class="w-5 h-5" />
-                    สิ้นสุดการทำข้อสอบ (หยุดเวลา)
+                    <Icon icon="fluent:send-24-filled" class="w-5 h-5 flex-shrink-0" />
+                    <span class="whitespace-nowrap">ส่งข้อสอบ</span>
                  </button>
             </div>
           </div>
@@ -331,6 +505,18 @@ const finishAttempt = async () => {
              <p class="text-gray-400 mt-2">โปรดติดต่อผู้สอน</p>
           </div>
       </div>
-       
+
+      <QuizSubmitSheet
+          :open="showSubmitSheet"
+          :total="normalizedQuestions.length"
+          :saved="savedCount"
+          :unanswered="sheet.unanswered"
+          :pending-first="sheet.pendingFirst"
+          :pending-edit="sheet.pendingEdit"
+          :submitting="isSubmitting"
+          @close="showSubmitSheet = false"
+          @confirm="submitAttempt"
+          @go-to="goToQuestion"
+      />
   </div>
 </template>

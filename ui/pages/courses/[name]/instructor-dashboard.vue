@@ -137,7 +137,7 @@ onMounted(() => {
           <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
             <NuxtLink to="/courses" class="hover:text-primary-500">รายวิชา</NuxtLink>
             <Icon icon="heroicons:chevron-right" class="w-4 h-4" />
-            <NuxtLink :to="`/courses/${courseId}`" class="hover:text-primary-500">{{ course?.name }}</NuxtLink>
+            <NuxtLink :to="`/Learn/Courses/${courseId}`" class="hover:text-primary-500">{{ course?.name }}</NuxtLink>
             <Icon icon="heroicons:chevron-right" class="w-4 h-4" />
             <span>แดชบอร์ดผู้สอน</span>
           </div>

@@ -337,26 +337,24 @@ class CourseMemberController extends Controller
                 ? ($result->score / $maxScore) * 100
                 : 0;
 
-            $passed = $result !== null
+            $completed = $result !== null && $result->completed_at !== null;
+            $inProgress = $result !== null && $result->completed_at === null;
+            $passed = $completed
                 ? ($quiz->passing_score ? round($percentage, 2) >= $quiz->passing_score : true)
                 : null;
-
-            $statusLabel = 'ยังไม่ทำ';
-            if ($result) {
-                $statusLabel = $passed ? 'ผ่าน' : 'ไม่ผ่าน';
-            }
 
             return [
                 'id' => $quiz->id,
                 'title' => $quiz->title ?? $quiz->name ?? 'แบบทดสอบที่ '.$quiz->id,
                 'max_score' => $maxScore,
                 'score' => $result ? $result->score : null,
-                'completed' => $result !== null,
+                'completed' => $completed,
+                'in_progress' => $inProgress,
                 'attempt_count' => $attemptCount,
-                'completed_at' => $result ? $result->created_at : null,
+                'completed_at' => $completed ? $result->completed_at : null,
                 'passed' => $passed,
-                'progress_percentage' => $result ? ($passed ? 100 : 50) : 0,
-                'status_label' => $statusLabel,
+                'progress_percentage' => $completed ? ($passed ? 100 : 50) : ($inProgress ? 50 : 0),
+                'status_label' => $completed ? ($passed ? 'ผ่าน' : 'ไม่ผ่าน') : ($inProgress ? 'ทำค้าง' : 'ยังไม่ทำ'),
             ];
         })->values();
 
@@ -1035,19 +1033,24 @@ class CourseMemberController extends Controller
             $attemptCount = $userResults->count();
             $maxScore = $quiz->total_score ?: $quiz->questions->sum('points') ?: ($quiz->questions->count() ?: 10);
             $percentage = $result && $maxScore > 0 ? ($result->score / $maxScore) * 100 : 0;
-            $passed = $result !== null ? ($quiz->passing_score ? round($percentage, 2) >= $quiz->passing_score : true) : null;
+            $completed = $result !== null && $result->completed_at !== null;
+            $inProgress = $result !== null && $result->completed_at === null;
+            $passed = $completed
+                ? ($quiz->passing_score ? round($percentage, 2) >= $quiz->passing_score : true)
+                : null;
 
             return [
                 'id' => $quiz->id,
                 'title' => $quiz->title ?? 'แบบทดสอบที่ '.$quiz->id,
                 'max_score' => $maxScore,
                 'score' => $result ? $result->score : null,
-                'completed' => $result !== null,
+                'completed' => $completed,
+                'in_progress' => $inProgress,
                 'attempt_count' => $attemptCount,
-                'completed_at' => $result ? $result->created_at : null,
+                'completed_at' => $completed ? $result->completed_at : null,
                 'passed' => $passed,
-                'progress_percentage' => $result ? ($passed ? 100 : 50) : 0,
-                'status_label' => $result ? ($passed ? 'ผ่าน' : 'ไม่ผ่าน') : 'ยังไม่ทำ',
+                'progress_percentage' => $completed ? ($passed ? 100 : 50) : ($inProgress ? 50 : 0),
+                'status_label' => $completed ? ($passed ? 'ผ่าน' : 'ไม่ผ่าน') : ($inProgress ? 'ทำค้าง' : 'ยังไม่ทำ'),
             ];
         })->values();
 
