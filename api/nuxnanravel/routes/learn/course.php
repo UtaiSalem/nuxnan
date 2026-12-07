@@ -408,7 +408,7 @@ Route::middleware(['auth:api', 'verified'])->group(function () {
     Route::post('/courses/posts/images/comments/{comment}/dislike', [CoursePostImageCommentReactionController::class, 'toggleDislikeComment'])->name('toggle.dislike.course_post_image_comment');
 });
 
-Route::middleware(['auth:api', 'verified'])->prefix('/courses/{course}/posts')->group(function () {
+Route::middleware(['auth:api', 'verified', 'course.board'])->prefix('/courses/{course}/posts')->group(function () {
 
     Route::get('/', [CoursePostController::class, 'index'])->name('course.posts.index');
     Route::post('/', [CoursePostController::class, 'store'])->name('course.posts.store');
@@ -438,8 +438,8 @@ Route::middleware(['auth:api', 'verified'])->prefix('/courses/{course}/posts')->
     Route::delete('/{course_post}/images/{image}/comments/{comment}', [CoursePostImageCommentController::class, 'destroy'])->name('course.post.images.comment.destroy');
     Route::put('/{course_post}/images/{image}/comments/{comment}', [CoursePostImageCommentController::class, 'update'])->name('course.post.images.comment.update');
 
-    Route::post('/{course_post}/images/{image}/comments/{comment}/like', [CoursePostImageCommentReactionController::class, 'toggleLike'])->name('course.post.images.comment.toggle-like');
-    Route::post('/{course_post}/images/{image}/comments/{comment}/dislike', [CoursePostImageCommentReactionController::class, 'toggleDislike'])->name('course.post.images.comment.toggle-dislike');
+    Route::post('/{course_post}/images/{image}/comments/{comment}/like', [CoursePostImageCommentReactionController::class, 'toggleLikeComment'])->name('course.post.images.comment.toggle-like');
+    Route::post('/{course_post}/images/{image}/comments/{comment}/dislike', [CoursePostImageCommentReactionController::class, 'toggleDislikeComment'])->name('course.post.images.comment.toggle-dislike');
 
     // Route::get('/{course_post}/images', [PostImageController::class, 'index'])->name('course.post.images.index');
     // Route::post('/{course_post}/images', [PostImageController::class, 'store'])->name('course.post.images.store');

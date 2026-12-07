@@ -29,6 +29,7 @@ class CoursePostCommentsPaginationTest extends TestCase
             'course_id' => $this->course->id,
             'user_id' => $this->user->id,
             'role' => 1,
+            'course_member_status' => 1,
             'status' => 1,
         ]);
         $this->post = CoursePost::create([

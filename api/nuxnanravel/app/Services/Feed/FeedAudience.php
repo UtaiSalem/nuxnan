@@ -59,7 +59,9 @@ final class FeedAudience
     {
         return DB::table('academy_members')->select('user_id')->whereIn('academy_id', $this->academyIds)->where('status', 2)
             ->union(DB::table('academies')->select('user_id')->whereIn('id', $this->academyIds))
-            ->union(DB::table('course_members')->select('user_id')->whereIn('course_id', $this->courseIds)->where('course_member_status', 1))
+            ->union(DB::table('course_members')->select('user_id')->whereIn('course_id', $this->courseIds)
+                ->where(fn ($q) => $q->where('course_member_status', 1)
+                    ->orWhere(fn ($admin) => $admin->where('role', 4)->where('status', 1))))
             ->union(DB::table('courses')->select('user_id')->whereIn('id', $this->courseIds))
             ->union(DB::table('courses')->select('instructor_id as user_id')->whereIn('id', $this->courseIds));
     }
