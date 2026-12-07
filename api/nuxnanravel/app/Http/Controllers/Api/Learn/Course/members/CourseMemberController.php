@@ -65,7 +65,7 @@ class CourseMemberController extends Controller
     {
         $query = $course->courseMembers()->with(['user' => fn ($q) => $q->withCardCounts(), 'group', 'course']);
         if (! CourseMemberPrivacy::for($request, (int) $course->id)->canEnter) {
-            // noop
+            $query->whereRaw('1 = 0');
         }
 
         // Apply filters for V2
