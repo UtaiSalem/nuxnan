@@ -78,7 +78,8 @@ const loadingReplies = ref<Record<number, boolean>>({})
 // Check if current user is author
 const isAuthor = computed(() => {
   const currentUser = user.value
-  return props.post.user?.id === props.currentUserId || (currentUser && props.post.user?.id === currentUser.id)
+  const authorId = (props.post.author || props.post.user)?.id
+  return authorId != null && (authorId === props.currentUserId || (currentUser && authorId === currentUser.id))
 })
 
 // Post author info

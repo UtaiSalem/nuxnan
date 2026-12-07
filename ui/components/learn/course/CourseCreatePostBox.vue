@@ -15,6 +15,14 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: null
+  },
+  isBoardAdmin: {
+    type: Boolean,
+    default: false
+  },
+  defaultPostType: {
+    type: String,
+    default: 'discussions'
   }
 })
 
@@ -86,6 +94,8 @@ const handlePostCreated = (post) => {
       :show="showModal"
       :course-id="courseId"
       :group-id="groupId"
+      :is-board-admin="isBoardAdmin"
+      :default-post-type="defaultPostType"
       @close="closeModal" 
       @post-created="handlePostCreated" 
     />

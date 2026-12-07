@@ -18,6 +18,14 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: null
+  },
+  isBoardAdmin: {
+    type: Boolean,
+    default: false
+  },
+  defaultPostType: {
+    type: String,
+    default: 'discussions'
   }
 })
 
@@ -53,6 +61,15 @@ const maxVotes = ref(100) // Default max voters
 
 // Privacy (for course posts, this might be limited)
 const selectedPrivacy = ref('course') // 'course' = visible to course members only
+
+// Post type (board category)
+const postType = ref(props.defaultPostType)
+const postTypeOptions = computed(() => [
+  { id: 'discussions', label: 'พูดคุย', icon: 'fluent:chat-multiple-24-regular' },
+  { id: 'questions', label: 'คำถาม', icon: 'fluent:question-circle-24-regular' },
+  { id: 'materials', label: 'เอกสาร', icon: 'fluent:document-24-regular' },
+  ...(props.isBoardAdmin ? [{ id: 'announcements', label: 'ประกาศ', icon: 'fluent:megaphone-24-regular' }] : []),
+])
 
 // Image preview URLs
 const imagePreviews = computed(() => {
@@ -93,6 +110,8 @@ const createPost = async () => {
     formData.append('content', postText.value)
     formData.append('privacy', selectedPrivacy.value)
     if (props.groupId) formData.append('group_id', props.groupId)
+    // Post type only for status posts (poll posts are forced to 'poll' by the backend)
+    if (activeTab.value === 'status') formData.append('post_type', postType.value)
     
     // Add images
     selectedImages.value.forEach((file, index) => {
@@ -150,6 +169,7 @@ const clearFormState = () => {
   selectedImages.value = []
   selectedFiles.value = []
   activeTab.value = 'status'
+  postType.value = 'discussions'
   pollQuestion.value = ''
   pollOptions.value = ['', '']
   pollDuration.value = 24
@@ -167,6 +187,9 @@ const resetForm = () => {
 watch(() => props.show, (newVal) => {
   if (!newVal) {
     clearFormState()
+  }
+  if (newVal === true) {
+    postType.value = (props.defaultPostType === 'announcements' && !props.isBoardAdmin) ? 'discussions' : props.defaultPostType
   }
 })
 
@@ -286,6 +309,21 @@ const formatFileSize = (bytes) => {
 
               <!-- Status Tab -->
               <div v-show="activeTab === 'status'">
+                <!-- Post Type -->
+                <div class="mb-3">
+                  <p class="text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-300 mb-2">ประเภทโพสต์</p>
+                  <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="ประเภทโพสต์">
+                    <button v-for="opt in postTypeOptions" :key="opt.id" type="button" role="radio" :aria-checked="postType === opt.id"
+                      @click="postType = opt.id"
+                      class="min-h-[44px] sm:min-h-[36px] inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium border whitespace-nowrap transition-colors"
+                      :class="postType === opt.id
+                        ? 'bg-blue-600 border-blue-600 text-white dark:bg-blue-500 dark:border-blue-500'
+                        : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50 dark:bg-vikinger-dark-100 dark:border-vikinger-dark-50/30 dark:text-gray-300 dark:hover:bg-vikinger-dark-50/20'">
+                      <Icon :icon="opt.icon" class="w-4 h-4 flex-shrink-0" />{{ opt.label }}
+                    </button>
+                  </div>
+                </div>
+
                 <!-- Post Input -->
                 <div class="rounded-lg mb-4 min-h-[120px] p-4 bg-gray-50 dark:bg-vikinger-dark-200">
                   <textarea 
