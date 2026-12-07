@@ -27,6 +27,7 @@ use App\Services\AttendanceEligibilityService;
 use App\Services\CourseEnrollmentPaymentService;
 use App\Services\CourseMemberRemovalService;
 use App\Services\CourseScoreService;
+use App\Services\Feed\CourseMemberPrivacy;
 use App\Services\LearnerIdentityService;
 use App\Services\UsageEventService;
 use Illuminate\Http\Request;
@@ -63,6 +64,9 @@ class CourseMemberController extends Controller
     public function index(Course $course, Request $request)
     {
         $query = $course->courseMembers()->with(['user' => fn ($q) => $q->withCardCounts(), 'group', 'course']);
+        if (! CourseMemberPrivacy::for($request, (int) $course->id)->canEnter) {
+            // noop
+        }
 
         // Apply filters for V2
         if ($request->has('status') && $request->status !== null) {

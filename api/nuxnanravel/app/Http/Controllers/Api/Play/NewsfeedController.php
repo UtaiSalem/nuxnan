@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api\Play;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Earn\DonateResource;
 use App\Http\Resources\Play\FriendshipResource;
+use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\Shared\AdvertResource;
-use App\Http\Resources\UserResource;
 use App\Models\Advert;
 use App\Models\Donate;
 use App\Models\User;
@@ -31,9 +31,9 @@ class NewsfeedController extends Controller
         $pendingFriends = auth()->user()->getFriendRequests();
 
         return response()->json([
-            'peopleMayKnow' => UserResource::collection($peopleMayKnow),
+            'peopleMayKnow' => PublicUserResource::collection($peopleMayKnow),
             'pendingFriends' => FriendshipResource::collection($pendingFriends),
-            'donates' => DonateResource::collection(Donate::where('status', 1)->orderBy('remaining_points', 'DESC')->latest()->paginate(5)),
+            'donates' => DonateResource::collection(Donate::with('donor')->where('status', 1)->orderBy('remaining_points', 'DESC')->latest()->paginate(5)),
             'advertises' => AdvertResource::collection(Advert::where('status', 1)->where('remaining_views', '>', 0)->orderBy('remaining_views', 'DESC')->latest()->paginate(5)),
         ]);
     }

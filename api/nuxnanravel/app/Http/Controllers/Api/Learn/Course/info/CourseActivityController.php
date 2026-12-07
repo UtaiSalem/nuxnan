@@ -14,6 +14,7 @@ use App\Models\CourseGroup;
 use App\Models\CoursePost;
 use App\Models\RecentlyViewedCourse;
 use App\Services\Feed\CourseBoardAccess;
+use App\Services\Feed\CourseMemberPrivacy;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Storage;
@@ -40,7 +41,8 @@ class CourseActivityController extends Controller implements HasMiddleware
                 );
             }
 
-            $isBoardAdmin = CourseBoardAccess::isAdmin(auth()->user(), $course);
+            $privacy = CourseMemberPrivacy::for(request(), (int) $course->id);
+            $isBoardAdmin = $privacy->isAdmin;
             $isCourseAdmin = $course->isAdmin(auth()->user());
             $cma = $course->courseMembers()->where('user_id', auth()->id())->first();
             $course->loadMissing(['user', 'academy', 'courseSettings', 'courseLessons' => function ($query) {
@@ -92,8 +94,9 @@ class CourseActivityController extends Controller implements HasMiddleware
                 'isBoardAdmin' => $isBoardAdmin,
                 'courseMemberOfAuth' => $cma ? new CourseMemberResource($cma) : null,
                 'courseGroups' => CourseGroupResource::collection($courseGroups),
-                'ungroupedMembers' => $ungroupedMembers->map(function ($member) use ($isBoardAdmin) {
+                'ungroupedMembers' => $privacy->canEnter ? $ungroupedMembers->map(function ($member) use ($privacy) {
                     $user = $member->user;
+                    $canSeePrivate = $privacy->canSeePrivate($member->user_id);
                     $avatarUrl = $user
                         ? ($user->profile_photo_path
                             ? (filter_var($user->profile_photo_path, FILTER_VALIDATE_URL)
@@ -117,18 +120,18 @@ class CourseActivityController extends Controller implements HasMiddleware
                         'enrollment_date' => $member->enrollment_date,
                         'last_activity_at' => $member->last_accessed_at,
                         'lessons_completed' => $member->lessons_completed ?? 0,
-                        'attendance_rate' => $member->attendance_rate ?? 0,
+                        'attendance_rate' => $canSeePrivate ? ($member->attendance_rate ?? 0) : null,
                         'user' => $user ? [
                             'id' => $user->id,
                             'name' => $user->name,
                             'avatar' => $avatarUrl,
-                            ...($isBoardAdmin ? ['email' => $user->email] : []),
+                            ...($canSeePrivate ? ['email' => $user->email] : []),
                         ] : null,
                         'avatar' => $avatarUrl,
                         'name' => $member->member_name ?? $user?->name ?? 'Unknown User',
                         'group' => null,
                     ];
-                }),
+                }) : [],
                 'activities' => ActivityResource::collection($activities),
             ]);
         } catch (\Exception $e) {
