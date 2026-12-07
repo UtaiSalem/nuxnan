@@ -7,10 +7,12 @@ interface Props {
   courseId: string | number
   groupId: string | number
   isCourseAdmin?: boolean
+  isBoardAdmin?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  isCourseAdmin: false
+  isCourseAdmin: false,
+  isBoardAdmin: false
 })
 </script>
 
@@ -34,6 +36,7 @@ const props = withDefaults(defineProps<Props>(), {
       :course-id="props.courseId"
       :group-id="props.groupId"
       :is-course-admin="props.isCourseAdmin"
+      :is-board-admin="props.isBoardAdmin"
       initial-tab="materials"
     />
   </div>

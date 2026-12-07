@@ -7,6 +7,7 @@ import SyncClassroomModal from '~/components/learn/course/groups/SyncClassroomMo
 // Inject course data
 const course = inject<Ref<any>>('course')
 const isCourseAdmin = inject<Ref<boolean>>('isCourseAdmin')
+const isBoardAdmin = inject<Ref<boolean>>('isBoardAdmin', ref(false))
 
 // Routes and API
 const route = useRoute()
@@ -432,6 +433,8 @@ onMounted(() => {
                :course-id="course.id"
                :group-id="groupId"
                :is-course-admin="isCourseAdmin"
+               :is-board-admin="isBoardAdmin"
+               :can-post="isMember"
             />
        </div>
 
@@ -441,6 +444,7 @@ onMounted(() => {
                :course-id="course.id"
                :group-id="groupId"
                :is-course-admin="isCourseAdmin"
+               :is-board-admin="isBoardAdmin"
             />
        </div>
 

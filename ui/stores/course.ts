@@ -5,6 +5,7 @@ export const useCourseStore = defineStore('course', () => {
   const currentCourse = ref<any>(null)
   const academy = ref<any>(null)
   const isCourseAdmin = ref(false)
+  const isBoardAdmin = ref(false)
   const courseMemberOfAuth = ref<any>(null)
   const courseGroups = ref<any[]>([])
   const lessons = ref<any[]>([])
@@ -36,6 +37,10 @@ export const useCourseStore = defineStore('course', () => {
     isCourseAdmin.value = isAdmin
   }
 
+  const setIsBoardAdmin = (v: boolean) => {
+    isBoardAdmin.value = v
+  }
+
   const setCourseMemberOfAuth = (member: any) => {
     courseMemberOfAuth.value = member
   }
@@ -62,6 +67,7 @@ export const useCourseStore = defineStore('course', () => {
     currentCourse.value = null
     academy.value = null
     isCourseAdmin.value = false
+    isBoardAdmin.value = false
     courseMemberOfAuth.value = null
     courseGroups.value = []
     lessons.value = []
@@ -79,6 +85,7 @@ export const useCourseStore = defineStore('course', () => {
         course: currentCourse.value, 
         academy: academy.value, 
         isCourseAdmin: isCourseAdmin.value,
+        isBoardAdmin: isBoardAdmin.value,
         courseMemberOfAuth: courseMemberOfAuth.value,
         courseMember: courseMemberOfAuth.value,
         courseGroups: courseGroups.value
@@ -101,6 +108,7 @@ export const useCourseStore = defineStore('course', () => {
         setCourse(response.course)
         setAcademy(response.academy)
         setIsCourseAdmin(response.isCourseAdmin || false)
+        setIsBoardAdmin(response.isBoardAdmin || false)
         setCourseMemberOfAuth(response.courseMemberOfAuth || response.courseMember || null)
         setCourseGroups(response.courseGroups || [])
         
@@ -192,6 +200,7 @@ export const useCourseStore = defineStore('course', () => {
     currentCourse,
     academy,
     isCourseAdmin,
+    isBoardAdmin,
     courseMemberOfAuth,
     courseGroups,
     lessons,
@@ -206,6 +215,7 @@ export const useCourseStore = defineStore('course', () => {
     setLessons,
     setAcademy,
     setIsCourseAdmin,
+    setIsBoardAdmin,
     setCourseMemberOfAuth,
     setCourseGroups,
     updateCourse,

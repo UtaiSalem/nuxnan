@@ -6,6 +6,7 @@ definePageMeta({})
 
 const injectedCourse = inject<Ref<any>>('course')
 const injectedIsCourseAdmin = inject<Ref<boolean>>('isCourseAdmin')
+const isBoardAdmin = inject<Ref<boolean>>('isBoardAdmin', ref(false))
 
 const course = computed(() => injectedCourse?.value)
 const isCourseAdmin = computed(() => injectedIsCourseAdmin?.value)
@@ -21,6 +22,7 @@ useHead({
       v-if="course?.id"
       :course-id="course.id"
       :is-course-admin="isCourseAdmin"
+      :is-board-admin="isBoardAdmin"
     />
 
     <div v-else class="bg-white dark:bg-vikinger-dark-200 rounded-xl px-0 py-8 sm:px-8 text-center border border-gray-100 dark:border-vikinger-dark-100 shadow-sm">

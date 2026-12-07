@@ -26,6 +26,7 @@ const courseMemberStore = useCourseMemberStore()
 const course = ref<any>(null)
 const academy = ref<any>(null)
 const isCourseAdmin = ref(false)
+const isBoardAdmin = ref(false)
 const courseMemberOfAuth = ref<any>(null)
 const isLoading = ref(true)
 const isCheckingMembership = ref(true)
@@ -85,6 +86,7 @@ const fetchCourse = async (forceRefresh = false) => {
       course.value = response.course
       academy.value = response.academy
       isCourseAdmin.value = response.isCourseAdmin
+      isBoardAdmin.value = !!(response.isBoardAdmin || response.isCourseAdmin)
       courseMemberOfAuth.value = response.courseMemberOfAuth || response.courseMember
       isWishlisted.value = course.value.is_favorited || false
 
@@ -188,6 +190,9 @@ provide('isCourseAdmin', isCourseAdmin)
 provide('courseMemberOfAuth', courseMemberOfAuth)
 provide('isLoading', isLoading)
 provide('refreshCourse', fetchCourse)
+provide('isBoardAdmin', isBoardAdmin)
+provide('requestCourseMember', handleRequestMember)
+provide('isEnrolling', isEnrolling)
 
 const authStore = useAuthStore()
 

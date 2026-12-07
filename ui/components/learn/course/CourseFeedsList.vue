@@ -4,7 +4,7 @@
  * Features: Create/View/Edit posts, Comments, Replies, Like/Dislike, Share, Infinite Scroll
  */
 import { Icon } from '@iconify/vue'
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, inject, type Ref } from 'vue'
 import CourseCreatePostBox from './CourseCreatePostBox.vue'
 import CourseFeedPost from './CourseFeedPost.vue'
 import CourseEditPostModal from './CourseEditPostModal.vue'
@@ -14,10 +14,14 @@ interface Props {
   isCourseAdmin?: boolean
   groupId?: string | number
   initialTab?: string
+  isBoardAdmin?: boolean
+  canPost?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isCourseAdmin: false,
+  isBoardAdmin: false,
+  canPost: true,
   initialTab: 'all'
 })
 
@@ -35,6 +39,19 @@ const hasMore = ref(true)
 const page = ref(1)
 const perPage = ref(10)
 const error = ref<string | null>(null)
+
+// Board access (members-only course board)
+const canModerate = computed(() => props.isCourseAdmin || props.isBoardAdmin)
+const accessDenied = ref(false)
+const recheckingAccess = ref(false)
+const courseMemberOfAuth = inject<Ref<any>>('courseMemberOfAuth', ref(null))
+const requestCourseMember = inject<(() => void) | null>('requestCourseMember', null)
+const isEnrolling = inject<Ref<boolean>>('isEnrolling', ref(false))
+const refreshCourse = inject<((forceRefresh?: boolean) => Promise<void>) | null>('refreshCourse', null)
+const course = inject<Ref<any>>('course', ref(null))
+// Has a member row that is not approved (pending request OR deactivated — both stored as 0)
+const isPendingMember = computed(() => !!courseMemberOfAuth.value && Number(courseMemberOfAuth.value.course_member_status) !== 1)
+const isEnrollmentClosed = computed(() => !!course.value && course.value.is_enrollment_open === false)
 
 // Edit modal state
 const showEditModal = ref(false)
@@ -80,6 +97,7 @@ const fetchPosts = async (reset = false) => {
     }
     
     const response = await api.get(`/api/courses/${props.courseId}/posts`, { params }) as any
+    accessDenied.value = false
     
     // Handle different response formats
     const data = response.data?.data || response.data || response.posts || []
@@ -101,6 +119,13 @@ const fetchPosts = async (reset = false) => {
       hasMore.value = Array.isArray(data) && data.length === perPage.value
     }
   } catch (err: any) {
+    if (err?.data?.code === 'course_members_only') {
+      accessDenied.value = true
+      posts.value = []
+      hasMore.value = false
+      error.value = null
+      return
+    }
     console.error('Error fetching posts:', err)
     error.value = 'ไม่สามารถโหลดโพสต์ได้'
     if (!reset) {
@@ -127,7 +152,7 @@ const refreshFeed = async () => {
 
 // Handle new post created
 const handlePostCreated = (newPost: any) => {
-  if (newPost) {
+  if (newPost && (activeTab.value === 'all' || newPost.post_type === activeTab.value)) {
     posts.value.unshift(newPost)
   }
 }
@@ -137,6 +162,11 @@ const handlePostUpdated = (updatedPost: any) => {
   const index = posts.value.findIndex(p => p.id === updatedPost.id)
   if (index !== -1) {
     posts.value[index] = { ...posts.value[index], ...updatedPost }
+    // Type changed while viewing a filtered tab -> it no longer belongs here
+    const merged = posts.value[index]
+    if (activeTab.value !== 'all' && merged.post_type && merged.post_type !== activeTab.value) {
+      posts.value.splice(index, 1)
+    }
   }
   showEditModal.value = false
   editingPost.value = null
@@ -153,6 +183,28 @@ const openEditModal = (post: any) => {
   editingPost.value = { ...post }
   showEditModal.value = true
 }
+
+// Re-check board access after the member status may have changed on the server
+const recheckAccess = async () => {
+  if (recheckingAccess.value) return
+  recheckingAccess.value = true
+  try {
+    await refreshCourse?.(true)
+    await fetchPosts(true)
+  } finally {
+    recheckingAccess.value = false
+  }
+}
+
+// Reload the board after joining / being approved
+watch(() => courseMemberOfAuth.value?.course_member_status, (n, o) => {
+  if (n !== o && accessDenied.value && !recheckingAccess.value) fetchPosts(true)
+})
+
+// Reload the board if the viewer becomes a course/board admin
+watch(() => [props.isBoardAdmin, props.isCourseAdmin], ([board, admin], [oldBoard, oldAdmin]) => {
+  if (accessDenied.value && ((board && !oldBoard) || (admin && !oldAdmin))) fetchPosts(true)
+})
 
 // Handle tab change
 const changeTab = (tabId: string) => {
@@ -207,13 +259,85 @@ onUnmounted(() => {
 
 <template>
   <div class="space-y-4">
+    <!-- Members-only board (403 course_members_only) -->
+    <div
+      v-if="accessDenied"
+      class="bg-white dark:bg-vikinger-dark-200 rounded-xl border border-gray-100 dark:border-vikinger-dark-100 shadow-sm p-4 sm:p-8 text-center"
+    >
+      <div class="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-4 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center">
+        <Icon icon="fluent:lock-closed-24-regular" class="w-7 h-7 sm:w-8 sm:h-8 text-blue-600 dark:text-blue-400" />
+      </div>
+      <h3 class="text-base sm:text-lg font-semibold text-gray-800 dark:text-gray-100 mb-2 break-words">กระดานนี้เฉพาะสมาชิกรายวิชา</h3>
+
+      <!-- Has a member row that is not approved (pending or deactivated) -->
+      <template v-if="isPendingMember">
+        <p class="text-sm sm:text-base text-gray-500 dark:text-gray-400 mb-5 break-words">
+          คุณยังไม่ได้รับอนุมัติให้เข้ากระดานนี้ หากส่งคำขอแล้ว กรุณารอผู้สอนอนุมัติ หรือติดต่อผู้สอน
+        </p>
+        <div class="flex flex-col items-center gap-3">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+            ยังไม่ได้รับอนุมัติ
+          </span>
+          <button
+            type="button"
+            @click="recheckAccess"
+            :disabled="recheckingAccess"
+            class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full border border-gray-200 dark:border-vikinger-dark-100 text-sm sm:text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-vikinger-dark-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            <Icon icon="fluent:arrow-sync-24-regular" class="w-5 h-5 flex-shrink-0" :class="{ 'animate-spin': recheckingAccess }" />
+            ตรวจสอบสถานะอีกครั้ง
+          </button>
+        </div>
+      </template>
+
+      <!-- Not a member, enrollment closed -->
+      <template v-else-if="isEnrollmentClosed">
+        <p class="text-sm sm:text-base text-gray-500 dark:text-gray-400 mb-5 break-words">
+          รายวิชานี้ไม่เปิดรับสมัครในขณะนี้
+        </p>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-600 dark:bg-vikinger-dark-100 dark:text-gray-300">
+          ปิดรับสมัครแล้ว
+        </span>
+      </template>
+
+      <!-- Not a member -->
+      <template v-else>
+        <p class="text-sm sm:text-base text-gray-500 dark:text-gray-400 mb-5 break-words">
+          เข้าร่วมรายวิชาเพื่ออ่านและพูดคุยกับเพื่อนร่วมชั้น
+        </p>
+        <button
+          v-if="requestCourseMember"
+          type="button"
+          @click="requestCourseMember?.()"
+          :disabled="isEnrolling"
+          class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+        >
+          <Icon v-if="isEnrolling" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 flex-shrink-0 animate-spin" />
+          <Icon v-else icon="fluent:person-add-24-regular" class="w-5 h-5 flex-shrink-0" />
+          {{ isEnrolling ? 'กำลังส่งคำขอ...' : 'ขอเข้าร่วม' }}
+        </button>
+      </template>
+    </div>
+
+    <template v-else>
     <!-- Create Post Box -->
     <CourseCreatePostBox 
+      v-if="canPost || canModerate"
       :course-id="courseId" 
       :group-id="groupId"
+      :is-board-admin="canModerate"
+      :default-post-type="activeTab === 'all' ? 'discussions' : (activeTab === 'announcements' && !canModerate ? 'discussions' : activeTab)"
       @post-created="handlePostCreated" 
     />
-    
+    <!-- Group composer gated: not in this group -->
+    <div
+      v-else
+      class="flex items-start gap-2 p-3 sm:p-4 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-sm text-blue-700 dark:text-blue-300"
+    >
+      <Icon icon="fluent:info-24-regular" class="w-5 h-5 flex-shrink-0" />
+      <span class="min-w-0 flex-1 break-words">เข้าร่วมกลุ่มนี้ก่อนจึงจะโพสต์ได้</span>
+    </div>
+
     <!-- Feed Tabs -->
     <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
       <button
@@ -292,7 +416,7 @@ onUnmounted(() => {
           :post="post"
           :course-id="courseId"
           :current-user-id="user?.id"
-          :is-course-admin="isCourseAdmin"
+          :is-course-admin="canModerate"
           @edit="openEditModal"
           @delete="handlePostDeleted"
           @post-updated="handlePostUpdated"
@@ -338,6 +462,7 @@ onUnmounted(() => {
         <p>คุณได้ดูโพสต์ทั้งหมดแล้ว!</p>
       </div>
     </template>
+    </template>
     
     <!-- Edit Post Modal -->
     <CourseEditPostModal
@@ -345,6 +470,7 @@ onUnmounted(() => {
       :show="showEditModal"
       :post="editingPost"
       :course-id="courseId"
+      :is-board-admin="canModerate"
       @close="showEditModal = false; editingPost = null"
       @post-updated="handlePostUpdated"
     />

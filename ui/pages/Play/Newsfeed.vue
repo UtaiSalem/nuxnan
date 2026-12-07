@@ -353,13 +353,29 @@ onUnmounted(() => {
           v-if="activities.length === 0 && !error"
           class="bg-white dark:bg-vikinger-dark-200 rounded-xl p-4 sm:p-8 text-center"
         >
-          <Icon icon="fluent:document-text-24-regular" class="w-16 h-16 mx-auto mb-4 text-gray-400" />
-          <h3 class="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
-            ยังไม่มีโพสต์
+          <Icon icon="fluent:people-community-24-regular" class="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-4 text-gray-400 dark:text-gray-500" />
+          <h3 class="text-base sm:text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2 break-words">
+            ฟีดของคุณยังว่างอยู่
           </h3>
-          <p class="text-gray-500 dark:text-gray-400">
-            เริ่มต้นแชร์สิ่งดีๆ กับเพื่อนๆ ของคุณวันนี้!
+          <p class="text-sm sm:text-base text-gray-500 dark:text-gray-400 break-words">
+            ฟีดจะแสดงโพสต์ของคุณ เพื่อน และคนในโรงเรียนหรือรายวิชาเดียวกัน ลองเพิ่มเพื่อนหรือเข้าร่วมรายวิชาเพื่อเริ่มต้น
           </p>
+          <div class="flex flex-col sm:flex-row gap-3 justify-center mt-5">
+            <NuxtLink
+              to="/Play/Friends"
+              class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-medium whitespace-nowrap transition-colors bg-vikinger-purple text-white hover:bg-vikinger-purple/90 dark:bg-vikinger-purple dark:text-white dark:hover:bg-vikinger-purple/80"
+            >
+              <Icon icon="fluent:person-add-24-regular" class="w-5 h-5 flex-shrink-0" />
+              ค้นหาเพื่อน
+            </NuxtLink>
+            <NuxtLink
+              to="/Learn/Courses"
+              class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-medium whitespace-nowrap transition-colors border border-gray-200 dark:border-vikinger-dark-100 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-vikinger-dark-100"
+            >
+              <Icon icon="fluent:book-24-regular" class="w-5 h-5 flex-shrink-0" />
+              ดูรายวิชา
+            </NuxtLink>
+          </div>
         </div>
       </div>
     </div>
