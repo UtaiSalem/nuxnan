@@ -48,24 +48,37 @@ const courseId = computed(() => route.params.id as string)
 const courseGroups = computed(() => courseGroupStore.groups || [])
 
 // Tab persistence redirect logic
+// Restore the member's last tab once per entry into a course, not on every
+// refetch: child tabs call refreshCourse() (the info tab does on mount), and
+// re-running this bounced members off "ข้อมูล" back to their saved tab.
+let lastTabRestored = false
+
 const handleRedirect = () => {
+  if (lastTabRestored) return
   const isBaseUrl = route.path === `/Learn/Courses/${courseId.value}` || route.path === `/Learn/Courses/${courseId.value}/`
-  if (isBaseUrl && courseMemberOfAuth.value) {
-    const lastTab = courseMemberOfAuth.value.last_accessed_tab || 11
-    const tabRoutes: Record<number, string> = { 
+  // Entered on a specific tab: the user chose where to be, never restore later.
+  if (!isBaseUrl) {
+    lastTabRestored = true
+    return
+  }
+  // Membership not known yet (or not a member): decide on a later fetch.
+  if (!courseMemberOfAuth.value) return
+  lastTabRestored = true
+
+  const lastTab = courseMemberOfAuth.value.last_accessed_tab || 11
+  const tabRoutes: Record<number, string> = { 
       1: 'lessons', 2: 'assignments', 3: 'quizzes', 4: 'members',
       5: 'groups', 7: 'attendances', 8: 'settings', 9: 'my-progress',
       10: 'progress', 11: 'feeds', 12: '', 13: 'admin', 14: 'external-scores',
       15: 'gradebook'
-    }
-    const targetRoute = tabRoutes[lastTab]
-    const adminOnlyTabs = [8, 10, 13, 14]
+  }
+  const targetRoute = tabRoutes[lastTab]
+  const adminOnlyTabs = [8, 10, 13, 14]
     
-    if (adminOnlyTabs.includes(lastTab) && !isCourseAdmin.value) {
-      navigateTo(`/Learn/Courses/${courseId.value}/feeds`)
-    } else if (targetRoute && targetRoute !== '') {
-      navigateTo(`/Learn/Courses/${courseId.value}/${targetRoute}`)
-    }
+  if (adminOnlyTabs.includes(lastTab) && !isCourseAdmin.value) {
+    navigateTo(`/Learn/Courses/${courseId.value}/feeds`)
+  } else if (targetRoute && targetRoute !== '') {
+    navigateTo(`/Learn/Courses/${courseId.value}/${targetRoute}`)
   }
 }
 
@@ -227,6 +240,7 @@ watch(course, (newCourse) => {
 // Watch courseId to refetch when navigating between courses
 watch(courseId, (newId) => {
   if (newId) {
+    lastTabRestored = false
     fetchCourse(true)
   }
 })
