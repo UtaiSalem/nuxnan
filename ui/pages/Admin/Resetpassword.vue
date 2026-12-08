@@ -15,6 +15,7 @@ definePageMeta({
 const REQUIRED_POINTS = 4800;
 const POINTS_PER_BAHT = 1080;
 const MAX_TOPUP_BAHT = 100;
+const MAX_WALLET_TOPUP_BAHT = 1000;
 
 const searchQuery = ref('');
 const usersResult = shallowRef([]);
@@ -278,7 +279,7 @@ async function handleTopUpPoints(user) {
     const userPoints = getUserPoints(user);
     const userWallet = getUserWallet(user);
     const neededPts = getNeededPoints(user);
-    const suggestedMoney = Math.min(getNeededMoney(user), MAX_TOPUP_BAHT);
+    const suggestedMoney = Math.min(Math.max(getNeededMoney(user), 1), MAX_TOPUP_BAHT);
     
     const result = await Swal.fire({
         title: `เติมแต้มให้ ${user.name}`,
@@ -295,7 +296,7 @@ async function handleTopUpPoints(user) {
                     </div>
                     <div class="flex items-center justify-between border-t ${isDark ? 'border-gray-600' : 'border-amber-200'} mt-2 pt-2">
                         <span class="text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}">ขาดอีก:</span>
-                        <span class="font-bold text-orange-500">${neededPts.toLocaleString()} แต้ม</span>
+                        ${neededPts === 0 ? '<span class="font-bold text-green-500">เพียงพอแล้ว</span>' : `<span class="font-bold text-orange-500">${neededPts.toLocaleString()} แต้ม</span>`}
                     </div>
                 </div>
                 
@@ -377,6 +378,113 @@ async function handleTopUpPoints(user) {
         await Swal.fire({
             title: 'เกิดข้อผิดพลาด',
             text: error.data?.message || error.message || 'ไม่สามารถเติมแต้มได้',
+            icon: 'error',
+            confirmButtonText: 'ตกลง',
+            customClass: {
+                popup: isDark ? 'rounded-xl !bg-gray-800 !text-white' : 'rounded-xl',
+                confirmButton: '!bg-teal-500 hover:!bg-teal-600'
+            }
+        });
+    }
+}
+
+// เติมเงินเข้า Wallet ให้สมาชิก (บาท — ไม่แปลงเป็นแต้ม)
+async function handleTopUpWallet(user) {
+    const isDark = document.documentElement.classList.contains('dark');
+    const userPoints = getUserPoints(user);
+    const userWallet = getUserWallet(user);
+    const suggestedMoney = Math.min(Math.max(getNeededMoney(user), 1), MAX_WALLET_TOPUP_BAHT);
+
+    const result = await Swal.fire({
+        title: `เติมเงินเข้า Wallet ให้ ${user.name}`,
+        html: `
+            <div class="text-left space-y-4">
+                <div class="p-4 ${isDark ? 'bg-gray-700' : 'bg-emerald-50'} rounded-lg border ${isDark ? 'border-gray-600' : 'border-emerald-200'}">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}">แต้มปัจจุบัน:</span>
+                        <span class="font-bold text-amber-500">${userPoints.toLocaleString()} แต้ม</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm ${isDark ? 'text-gray-300' : 'text-gray-600'}">Wallet ปัจจุบัน:</span>
+                        <span class="font-bold text-green-500">฿${userWallet.toLocaleString()}</span>
+                    </div>
+                </div>
+
+                <div class="p-3 ${isDark ? 'bg-blue-900/30' : 'bg-blue-50'} rounded-lg border ${isDark ? 'border-blue-800' : 'border-blue-200'}">
+                    <p class="text-sm ${isDark ? 'text-blue-300' : 'text-blue-700'}">
+                        เติมได้สูงสุด 1,000 บาทต่อครั้ง · เงินเข้า Wallet โดยตรง (ไม่แปลงเป็นแต้ม)
+                    </p>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-2">จำนวนเงินที่ต้องการเติมเข้า Wallet (บาท):</label>
+                    <input 
+                        type="number" 
+                        id="swal-wallet-topup-amount" 
+                        class="w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-lg font-bold text-center ${isDark ? 'bg-gray-700 border-gray-600 text-white' : 'bg-white border-gray-300'}" 
+                        value="${suggestedMoney}" 
+                        min="1"
+                        max="${MAX_WALLET_TOPUP_BAHT}"
+                        placeholder="จำนวนเงิน">
+                </div>
+            </div>
+        `,
+        icon: 'info',
+        showCancelButton: true,
+        confirmButtonText: 'เติมเงิน',
+        cancelButtonText: 'ยกเลิก',
+        customClass: {
+            popup: isDark ? 'rounded-xl !bg-gray-800 !text-white' : 'rounded-xl',
+            confirmButton: '!bg-emerald-600 hover:!bg-emerald-700',
+            cancelButton: '!bg-gray-300 hover:!bg-gray-400 !text-gray-800'
+        },
+        preConfirm: () => {
+            const amount = parseFloat(document.getElementById('swal-wallet-topup-amount').value);
+            if (Number.isNaN(amount) || amount < 1) {
+                Swal.showValidationMessage('กรุณากรอกจำนวนเงินที่ถูกต้อง');
+                return false;
+            }
+            if (amount > MAX_WALLET_TOPUP_BAHT) {
+                Swal.showValidationMessage(`เติมได้สูงสุด ${MAX_WALLET_TOPUP_BAHT} บาทต่อครั้ง`);
+                return false;
+            }
+            return amount;
+        }
+    });
+
+    if (!result.isConfirmed) return;
+
+    try {
+        const amount = result.value;
+        const response = await api.post(`/api/forgot-password/wallet/${user.id}`, { money: amount });
+
+        if (response.success) {
+            // Refresh search results
+            await handleSearchUsers();
+
+            await Swal.fire({
+                title: 'เติมเงินสำเร็จ!',
+                html: `
+                    <div class="space-y-2">
+                        <p>เติมเงินเข้า Wallet ให้ <strong>${user.name}</strong></p>
+                        <p>จำนวน <strong class="text-emerald-500">฿${amount.toLocaleString()}</strong></p>
+                        <p class="text-lg font-bold text-green-500">Wallet ปัจจุบัน: ฿${Number(response.wallet ?? 0).toLocaleString()}</p>
+                    </div>
+                `,
+                icon: 'success',
+                confirmButtonText: 'ตกลง',
+                customClass: {
+                    popup: isDark ? 'rounded-xl !bg-gray-800 !text-white' : 'rounded-xl',
+                    confirmButton: '!bg-teal-500 hover:!bg-teal-600'
+                }
+            });
+        } else {
+            throw new Error(response.message || 'เกิดข้อผิดพลาด');
+        }
+    } catch (error) {
+        await Swal.fire({
+            title: 'เกิดข้อผิดพลาด',
+            text: error.data?.message || error.message || 'ไม่สามารถเติมเงินเข้า Wallet ได้',
             icon: 'error',
             confirmButtonText: 'ตกลง',
             customClass: {
@@ -579,7 +687,7 @@ function highlightMatch(text, query) {
                         </div>
 
                         <!-- Status & Actions -->
-                        <div class="space-y-2">
+                        <div class="space-y-3">
                             <!-- สามารถรีเซ็ตได้ (แต้มพอ หรือ รวมกับ Wallet พอ) -->
                             <div v-if="canResetPassword(user)">
                                 <!-- มีแต้มพอ (ไม่ต้องใช้ Wallet) -->
@@ -614,17 +722,33 @@ function highlightMatch(text, query) {
 
                             <!-- แต้มและ Wallet รวมกันไม่พอ -->
                             <div v-else>
-                                <div class="flex items-center gap-2 text-red-600 dark:text-red-400 text-sm mb-2">
-                                    <Icon icon="mdi:alert-circle" class="w-4 h-4" />
-                                    <span>แต้มและเงินใน Wallet ไม่เพียงพอ (ขาดอีก {{ (REQUIRED_POINTS - getTotalAvailablePoints(user)).toLocaleString() }} แต้ม)</span>
+                                <div class="flex items-start gap-2 text-red-600 dark:text-red-400 text-sm">
+                                    <Icon icon="mdi:alert-circle" class="w-4 h-4 flex-shrink-0 mt-0.5" />
+                                    <span class="min-w-0 flex-1 break-words">แต้มและเงินใน Wallet ไม่เพียงพอ (ขาดอีก {{ (REQUIRED_POINTS - getTotalAvailablePoints(user)).toLocaleString() }} แต้ม)</span>
                                 </div>
-                                <button
-                                    @click="handleTopUpPoints(user)"
-                                    class="min-h-[44px] sm:min-h-0 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition-colors font-medium"
-                                >
-                                    <Icon icon="mdi:plus-circle" class="w-5 h-5" />
-                                    เติมแต้มให้สมาชิก
-                                </button>
+                            </div>
+
+                            <!-- เติมแต้ม / เติมเงิน — แสดงเสมอ แม้สมาชิกจะมีแต้มหรือเงินพออยู่แล้ว -->
+                            <div class="pt-3 border-t border-gray-100 dark:border-gray-700 space-y-2">
+                                <p class="text-xs text-gray-500 dark:text-gray-400 break-words">
+                                    แอดมินรับเงินสดแล้วเติมให้สมาชิก (เติมได้ทุกเมื่อ)
+                                </p>
+                                <div class="flex flex-col gap-2 sm:flex-row">
+                                    <button
+                                        @click="handleTopUpPoints(user)"
+                                        class="min-h-[44px] sm:min-h-0 w-full sm:flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition-colors font-medium whitespace-nowrap"
+                                    >
+                                        <Icon icon="mdi:star-plus" class="w-5 h-5 flex-shrink-0" />
+                                        เติมแต้ม
+                                    </button>
+                                    <button
+                                        @click="handleTopUpWallet(user)"
+                                        class="min-h-[44px] sm:min-h-0 w-full sm:flex-1 flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition-colors font-medium whitespace-nowrap"
+                                    >
+                                        <Icon icon="mdi:wallet-plus" class="w-5 h-5 flex-shrink-0" />
+                                        เติมเงิน Wallet
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>

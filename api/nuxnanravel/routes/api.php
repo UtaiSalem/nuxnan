@@ -133,6 +133,7 @@ Route::middleware(['auth:api'])->group(function () {
     Route::post('/forgot-password/getuser', [ForgotPasswordController::class, 'getUser'])->name('forgot-pasword.get-user');
     Route::post('/forgot-password/reset/{user}', [ForgotPasswordController::class, 'resetPassword'])->name('forgot-pasword.reset');
     Route::post('/forgot-password/exchange/{user}', [ForgotPasswordController::class, 'exchangeMoney'])->name('forgot-pasword.exchange');
+    Route::post('/forgot-password/wallet/{user}', [ForgotPasswordController::class, 'topUpWallet'])->name('forgot-pasword.wallet-topup');
     Route::delete('/forgot-password/users/{user}', [ForgotPasswordController::class, 'destroy']);
 
     // Cart Routes

@@ -8,6 +8,7 @@ use App\Models\AcademyMember;
 use App\Models\Course;
 use App\Models\User;
 use App\Services\PointsService;
+use App\Services\WalletService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -251,6 +252,51 @@ class ForgotPasswordController extends Controller
             'success' => true,
             'message' => 'เพิ่มแต้มเสร็จสมบูรณ์',
             'pp' => $transaction->balance_after,
+        ], 200);
+    }
+
+    /**
+     * Admin รับเงินสดจากสมาชิกแล้วเติมเข้า Wallet (บาท) — สูงสุด 1,000 บาทต่อครั้ง
+     * เติมได้เสมอแม้สมาชิกจะมีเงิน/แต้มสะสมพออยู่แล้ว
+     * ต้องเป็น Plearnd admin และต้องลง ledger ผ่าน WalletService::adminAdjust
+     */
+    public function topUpWallet(User $user, Request $request, WalletService $walletService)
+    {
+        $admin = auth()->user();
+
+        if (! $admin || ! $admin->isPlearndAdmin()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ไม่มีสิทธิ์ในการเติมเงินเข้า Wallet',
+            ], 403);
+        }
+
+        $validated = $request->validate([
+            'money' => 'required|numeric|min:0.01|max:1000',
+        ], [
+            'money.max' => 'เติมได้สูงสุด 1,000 บาทต่อครั้ง',
+        ]);
+
+        $money = round((float) $validated['money'], 2);
+
+        $transaction = $walletService->adminAdjust(
+            $user,
+            $money,
+            'add',
+            "รับเงินสด {$money} บาท เติมเข้า Wallet โดยแอดมิน #{$admin->id}"
+        );
+
+        Log::info('Admin topped up user wallet', [
+            'admin_id' => $admin->id,
+            'user_id' => $user->id,
+            'money' => $money,
+            'transaction_id' => $transaction->id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'เติมเงินเข้า Wallet เสร็จสมบูรณ์',
+            'wallet' => (float) $transaction->balance_after,
         ], 200);
     }
 
