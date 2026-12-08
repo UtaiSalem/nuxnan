@@ -377,8 +377,8 @@ const goToNextLesson = () => {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
     return
   }
-  // บทเรียนถัดไปไม่ได้อยู่ในหน้านี้ (เช่นเปิดจากหน้าอื่น) → ไปหน้ารายการบทเรียนพร้อม anchor
-  router.push(`/Learn/Courses/${props.lesson.course_id}/lessons#lesson-${target.id}`)
+  // บทเรียนถัดไปไม่ได้อยู่ในหน้านี้ (เช่นอยู่ในหน้าบทเรียนเดี่ยว) → เปิดหน้าบทเรียนถัดไปโดยตรง
+  router.push(`/Learn/Courses/${props.lesson.course_id}/lessons/${target.id}`)
 }
 
 const goToMyProgress = () => {
