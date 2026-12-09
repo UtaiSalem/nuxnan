@@ -43,8 +43,8 @@ export function useMyLearning(courseId: Ref<number | undefined>, memberId: Ref<n
 ```
 - `data` = คำตอบ API ทั้งก้อน (type ตามสเปค P1-a — เขียน interface ไว้ในไฟล์นี้: `MyLearning`, `MyLearningLesson`, `MyLearningQuiz`, `MyLearningAssignment`, `MyLearningNextStep`)
 - URL: `/api/courses/${courseId}/my-learning` + `?member_id=${memberId}` เมื่อมี memberId
-- เก็บสถานะด้วย `useState(\`my-learning:${courseId}:${memberId ?? 'me'}\`)` เพื่อให้หน้าอื่น (P1-d, P1-l) ใช้ก้อนเดียวกัน
-- `refresh()` ยิงใหม่ทุกครั้ง · เรียกอัตโนมัติเมื่อ `courseId`/`memberId` เปลี่ยน (watch immediate) และฝั่ง client เท่านั้น (`if (import.meta.server) return`)
+- เก็บสถานะด้วย `useState` ที่ key คิดจาก**ค่า** (unwrap แล้ว) `` `my-learning:${unref(courseId)}:${unref(memberId) ?? 'me'}` `` — ห้ามใส่ Ref ลงใน template string · ใช้ `computed` ของ key แล้วสลับก้อนสถานะเมื่อ key เปลี่ยน (เช่นเก็บ map ของ key → ก้อน หรือ `useState` ใหม่ต่อ key) เพื่อให้หน้าอื่น (P1-d, P1-l) ใช้ก้อนเดียวกัน
+- `refresh()` ยิงใหม่ทุกครั้ง · **ทิ้งคำตอบเก่า**: จำเลขคำขอล่าสุด ถ้าคำตอบที่กลับมาไม่ใช่คำขอล่าสุด (key เปลี่ยนไปแล้ว) ห้ามเขียนทับ · เรียกอัตโนมัติเมื่อ key เปลี่ยน (watch immediate) และฝั่ง client เท่านั้น (`if (import.meta.server) return`)
 - `errorCode`: `'NOT_MEMBER' | 'FORBIDDEN' | 'MEMBER_NOT_FOUND' | 'UNKNOWN' | null` จาก `err.data?.code`
 - helper ที่ export ด้วย (ใช้ทั้งในหน้านี้และหน้าต่อไป):
   - `formatScore(n: number): string` — ทศนิยมสูงสุด 2 ตำแหน่ง ตัด 0 ท้าย (54.50 → "54.5", 18 → "18")
@@ -80,14 +80,14 @@ export function useMyLearning(courseId: Ref<number | undefined>, memberId: Ref<n
   | `waiting_open` | (ไม่มีปุ่ม) | ข้อความเทา |
   | `awaiting_approval` | (ไม่มีปุ่ม) | |
   | `done` | (ไม่มีปุ่ม) | ไอคอนถ้วย/เช็ค สีเขียว "เรียนครบทุกอย่างแล้ว" |
-- ถ้า `backlog_count >= 2`: บรรทัดใต้ปุ่ม "ค้างอยู่ {n} ชิ้น · ยังทำได้ทั้งหมด" + ลิงก์ "ดูรายการ" เลื่อนไปส่วน 2.5 (สีส้มอ่อน/เทา ไม่ใช่แดง)
+- ถ้า `backlog_count >= 2`: บรรทัดใต้ปุ่ม "เลยกำหนดส่งแล้ว {n} ชิ้น" (**ไม่เขียน "ยังทำได้ทั้งหมด"** — บางชิ้นอาจล็อกอยู่) + ลิงก์ "ดูรายการ" เลื่อนไปการ์ดที่มีชิ้น overdue ชิ้นแรก (ข้อสอบ → `#my-learning-quizzes` · งานรายวิชา → `#my-learning-assignments` · งานของบท → `#my-learning-lessons`) · สีส้มอ่อน/เทา ไม่ใช่แดง
 
 ### 2.3 การ์ดสรุป
-- "เรียนไปแล้ว {progress.done} จาก {progress.total} ขั้น" + แถบ progress (`h-2 rounded-full`, ความกว้าง = done/total)
+- "เรียนไปแล้ว {progress.done} จาก {progress.total} ขั้น" + แถบ progress (`h-2 rounded-full`, ความกว้าง = `total > 0 ? done/total*100 : 0` %) · `total === 0` → เขียน "ยังไม่มีเนื้อหาให้เรียน" แทนตัวเลข
 - "คะแนนสะสม {formatScore(score.earned)} / {formatScore(score.max)}" + "({score.percentage}%)" + ถ้ามี `grade_name` แสดงเป็นป้ายเล็ก
 - บนจอ ≥ sm สองส่วนนี้วางคู่กันได้ (`flex-col sm:flex-row`)
 
-### 2.4 การ์ด "บทเรียน"
+### 2.4 การ์ด "บทเรียน" (`id="my-learning-lessons"`)
 แถวละบท เป็น `NuxtLink` ไป `lesson.url` (`min-h-[44px]`, ทั้งแถวกดได้):
 - บรรทัด 1: "บทที่ {order}" + `title` (`min-w-0 flex-1 break-words`) + ไอคอนสถานะบท (ขวา `flex-shrink-0`)
 - บรรทัด 2 (ป้ายเล็ก `flex flex-wrap gap-x-3 gap-y-1 text-xs`):
@@ -101,15 +101,15 @@ export function useMyLearning(courseId: Ref<number | undefined>, memberId: Ref<n
 - ซ่อนการ์ดที่ไม่มีรายการ
 - แถวละชิ้น `NuxtLink` ไป `url` · ชื่อซ้าย (`min-w-0 flex-1 break-words`) · ป้ายสถานะขวา/ล่าง (บน 375px ป้ายลงบรรทัดใหม่ได้ แต่ห้ามบีบชื่อ)
 - ป้ายข้อสอบ (เช็คตามลำดับ):
-  1. `state === 'submitted'` → ✅ "{score}/{max}" + "· ผ่าน" ถ้า `passed === true` / "· ไม่ผ่าน" ถ้า `false`
-  2. `state === 'in_progress'` → ⏳ "ทำค้าง" · ถ้า `counted_score > 0` ต่อท้าย "· สอบแก้อยู่ คะแนนที่นับตอนนี้ {counted_score}"
-  3. `!actionable` → 🔒 `not_open_yet`: "เปิดให้ทำ {formatThaiDateTime(opens_at)}" · `not_eligible`: "ยังไม่มีสิทธิ์สอบ" · `not_approved`: "รออนุมัติ"
+  1. `state === 'submitted'` → ✅ "{score}/{max}" + "· ผ่าน" ถ้า `passed === true` / "· ไม่ผ่าน" ถ้า `false` · ถ้า `counted_score !== score` ต่อท้าย "· คะแนนที่นับเกรด {counted_score}"
+  2. `state === 'in_progress'` → ⏳ "ทำค้าง" · ถ้า `counted_score > 0` ต่อท้าย "· สอบแก้อยู่ คะแนนที่นับตอนนี้ {counted_score}" · **ถ้า `!actionable` ต่อท้ายเหตุผลล็อกตามข้อ 3 ด้วย** (เช่น "ทำค้าง · รออนุมัติ") — ห้ามให้ดูเหมือนกดทำต่อได้
+  3. `!actionable` (และยังไม่ส่ง/ไม่ทำค้าง) → 🔒 `not_open_yet`: "เปิดให้ทำ {formatThaiDateTime(opens_at)}" · `not_eligible`: "ยังไม่มีสิทธิ์สอบ" · `not_approved`: "รออนุมัติ"
   4. `overdue` → ⚠️ ส้ม "เลยกำหนดส่ง {daysOverdue} วัน · ยังทำได้" (0 วัน → "เลยกำหนดส่งวันนี้ · ยังทำได้")
   5. มี `due_at` → ▶️ "กำหนดส่ง {formatThaiDate(due_at)} (อีก {daysUntil} วัน)" (0/1 → "กำหนดส่งวันนี้")
   6. นอกนั้น → ▶️ "ทำได้"
   + ถ้ามี `suggested_minutes` แสดง "แนะนำ {n} นาที" เป็นข้อความเทาเล็ก
-- ป้ายงาน: `graded` → ✅ "{score}/{max}" · `submitted` → ⏳ "ส่งแล้ว · รอตรวจ" · `not_submitted` + `overdue` → ⚠️ เหมือนข้อสอบ · มี `due_at` → ▶️ กำหนดส่ง… · นอกนั้น ▶️ "ยังไม่ส่ง"
-- กล่องสิทธิ์สอบบนหัวการ์ดข้อสอบ: `exam_eligibility.status === 'ineligible'` และ `!can_take_exam` → กล่องส้ม "ยังไม่มีสิทธิ์สอบ · ขาดเรียน {absence_percent}%" + ปุ่ม "ดูวิธีปลดล็อก" (เปิด 2.8) · `at_risk` → กล่องเหลืองอ่อน "ใกล้หมดสิทธิ์สอบ · ขาดเรียน {absence_percent}%"
+- ป้ายงาน (เช็คตามลำดับ): `graded` → ✅ "{score}/{max}" · `submitted` → ⏳ "ส่งแล้ว · รอตรวจ" · **ล็อก** → 🔒: งานของบทใช้ `locked`/`lock_reason` (`read_first` → "อ่านบทให้จบก่อน" · `not_approved` → "รออนุมัติ") · งานรายวิชาเมื่อ `can_answer === false` → "รออนุมัติ" · `not_submitted` + `overdue` → ⚠️ เหมือนข้อสอบ · มี `due_at` → ▶️ กำหนดส่ง… · นอกนั้น ▶️ "ยังไม่ส่ง"
+- กล่องสิทธิ์สอบบนหัวการ์ดข้อสอบ: `exam_eligibility.status === 'ineligible'` และ `!can_take_exam` → กล่องส้ม "ยังไม่มีสิทธิ์สอบ · ขาดเรียน {absence_percent}%" + ปุ่ม "ดูวิธีปลดล็อก" (เปิด 2.8) — **ปุ่มนี้แสดงเฉพาะเมื่อดูของตัวเอง** (ไม่มี `memberId` prop) · ครูดูของนักเรียนเห็นแค่ข้อความ (ข้อมูลปลดล็อกใน `MyProgressDetails` เป็นของผู้ล็อกอิน ไม่ใช่ของนักเรียน) · `at_risk` → กล่องเหลืองอ่อน "ใกล้หมดสิทธิ์สอบ · ขาดเรียน {absence_percent}%"
 
 ### 2.6 การ์ด "คะแนนของฉัน แยกตามที่มา"
 - แถวละที่มา `ชื่อ ……… earned / max` (formatScore): แบบทดสอบท้ายบท (`lesson_quiz`) · งาน (`assignment`) · ข้อสอบรายวิชา (`course_quiz`) · คะแนนที่ครูกรอก (`external`) — **ซ่อนแถวที่ max = 0** · โบนัส แสดงเมื่อ ≠ 0 (มีเครื่องหมาย +/−)
@@ -127,11 +127,14 @@ export function useMyLearning(courseId: Ref<number | undefined>, memberId: Ref<n
 | ⚠️ เลยกำหนด ยังทำได้ | `fluent:warning-24-regular` | ส้ม `text-orange-600 dark:text-orange-400` — **ห้าม red** |
 
 ### 2.8 ส่วน "รายละเอียดเพิ่มเติม · ข้อมูลของฉันในรายวิชา" (พับไว้)
-- ปุ่มหัวส่วน (`min-h-[44px]` เต็มกว้าง มีลูกศร) เปิด/ปิด · ข้างในคือ `<MyProgressDetails :courseId :memberId />` **ตัวเดิม ไม่แก้**
+- ปุ่มหัวส่วน (`min-h-[44px]` เต็มกว้าง มีลูกศร) เปิด/ปิด · ข้างในคือ `<MyProgressDetails :key="`${courseId}:${data.member_id}`" :courseId="courseId" :memberId="data.member_id" />` **ตัวเดิม ไม่แก้**
+  - `memberId` ต้องเป็น **`data.member_id` จากคำตอบ API** (นักเรียนทั่วไปไม่มี `targetMemberId` — ส่ง null ไปจะยิง URL พัง) · render เฉพาะเมื่อมี `data`
+  - `:key` บังคับ mount ใหม่เมื่อเปลี่ยนนักเรียน (ตัวเดิมไม่มี watcher ของ props)
+  - **ให้ภาพรวมโหลดใหม่ (`refresh()`) ทุกครั้งที่พับส่วนนี้** และเมื่อแท็บเบราว์เซอร์กลับมา focus (`visibilitychange` → visible) — เพราะการกดในส่วนนี้ (ให้คะแนน ยืนยันผล ปลดล็อก) ไม่แจ้งออกมา
   (ข้างในมี: ฟอร์มข้อมูลส่วนตัว · ยืนยันรับผล/อุทธรณ์เกรด · ปลดล็อกสิทธิ์สอบ · รายการเดิม · เครื่องมือให้คะแนนของครู — ยังต้องใช้ จนกว่า shard หลังจะย้ายทีละส่วน)
 - mount `MyProgressDetails` ครั้งแรกเมื่อเปิด (`v-if` ด้วยตัวแปร "เคยเปิดแล้ว") แล้วใช้ `v-show` ตอนพับ (ไม่ยิง API ซ้ำทุกครั้ง)
 - **เปิดอัตโนมัติ** เมื่อ: `courseMemberOfAuth?.completion_status === 'pending_acceptance'` (นักเรียนต้องยืนยันรับผล) หรือ ครูเปิดดูของนักเรียน (`isCourseAdmin && member_id`)
-- ปุ่ม "ดูวิธีปลดล็อก..." (2.2 / 2.5) → เปิดส่วนนี้แล้ว `scrollIntoView({ behavior: 'smooth' })` ไปที่ `id="my-learning-details"`
+- ปุ่ม "ดูวิธีปลดล็อก..." (2.2 / 2.5 · เฉพาะดูของตัวเอง — ครูเห็นปุ่ม `exam_locked` เป็นข้อความเฉย ๆ) → เปิดส่วนนี้แล้ว `scrollIntoView({ behavior: 'smooth' })` ไปที่ `id="my-learning-details"`
 
 ## 3. `pages/Learn/Courses/[id]/my-progress.vue`
 - คง inject `course`, `courseMemberOfAuth`, `isCourseAdmin` และตรรกะ `targetMemberId` เดิม
