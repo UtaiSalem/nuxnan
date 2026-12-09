@@ -4,7 +4,8 @@ import QuizPost from '~/components/learn/course/quiz/QuizPost.vue'
 import QuizDuplicateModal from '~/components/learn/course/quiz/QuizDuplicateModal.vue'
 import QuizCreateModal from '~/components/learn/course/quiz/QuizCreateModal.vue'
 import ContentLoader from '@/components/accessories/ContentLoader.vue'
-import { useMyLearning, type MyLearningQuiz } from '~/composables/useMyLearning'
+import CourseStepTrack from '~/components/learn/course/progress/CourseStepTrack.vue'
+import { useMyLearning, quizSteps, quizSummary, type MyLearningQuiz } from '~/composables/useMyLearning'
 
 // Inject course data from parent
 const course = inject<Ref<any>>('course')
@@ -24,6 +25,7 @@ const learningCourseId = computed<number | undefined>(() => {
 const {
   data: myLearning,
   loading: learningLoading,
+  error: learningError,
   refresh: refreshMyLearning,
 } = useMyLearning(learningCourseId, ref(null))
 
@@ -37,6 +39,16 @@ const memberStatus = computed<'none' | 'pending' | 'approved'>(() =>
 
 const learningQuizById = computed<Map<number, MyLearningQuiz>>(() =>
   new Map((myLearning.value?.quizzes ?? []).map((q) => [Number(q.id), q]))
+)
+
+// แถบข้อสอบรายวิชา (P1-m) — หน้ารายการไม่มีวงเน้น
+const quizTrack = computed(() => quizSteps(myLearning.value?.quizzes ?? []))
+const quizTrackSummary = computed(() => myLearning.value ? quizSummary(myLearning.value.quizzes) : null)
+const showQuizTrack = computed(() =>
+  !!learningCourseId.value && !learningError.value && (myLearning.value?.quizzes.length ?? 0) > 0
+)
+const showQuizTrackSkeleton = computed(() =>
+  !!learningCourseId.value && !learningError.value && !myLearning.value && learningLoading.value
 )
 
 // State
@@ -211,6 +223,29 @@ watch(isRoot, (nowRoot) => {
             </button>
           </div>
         </div>
+
+        <!-- แถบข้อสอบรายวิชา (P1-m) — เฉพาะสมาชิกที่ไม่ใช่ครู -->
+        <div
+          v-if="showQuizTrackSkeleton"
+          class="mb-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 sm:p-6 animate-pulse"
+          aria-hidden="true"
+        >
+          <div class="h-4 w-24 rounded bg-gray-200 dark:bg-gray-700" />
+          <div class="mt-4 flex gap-6 overflow-hidden">
+            <div v-for="n in 4" :key="n" class="flex-shrink-0 flex flex-col items-center gap-2">
+              <div class="w-11 h-11 rounded-full bg-gray-200 dark:bg-gray-700" />
+              <div class="h-3 w-14 rounded bg-gray-200 dark:bg-gray-700" />
+            </div>
+          </div>
+        </div>
+        <CourseStepTrack
+          v-else-if="showQuizTrack"
+          class="mb-4"
+          title="ข้อสอบรายวิชา"
+          :steps="quizTrack"
+          :summary="quizTrackSummary"
+          empty-text="ยังไม่มีข้อสอบ"
+        />
 
         <!-- Empty State -->
         <div
