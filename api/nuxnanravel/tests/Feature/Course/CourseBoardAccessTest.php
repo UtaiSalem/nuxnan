@@ -263,7 +263,7 @@ class CourseBoardAccessTest extends TestCase
                 if ($suffix === '') {
                     $r->assertJsonPath('course.id', $this->k->id)->assertJsonPath('isBoardAdmin', $n === 'O');
                     foreach ($r->json('ungroupedMembers') as $member) {
-                        $this->assertSame($n === 'O', array_key_exists('email', $member['user']));
+                        $this->assertSame($n === 'O' || $member['user_id'] === $this->u[$n]->id, array_key_exists('email', $member['user']));
                     }
                 }
             }

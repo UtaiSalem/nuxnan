@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\Learn\Course\lessons\topics\TopicReadProgressContro
 use App\Http\Controllers\Api\Learn\Course\LessonScoreResetController;
 use App\Http\Controllers\Api\Learn\Course\members\CourseMemberController;
 use App\Http\Controllers\Api\Learn\Course\members\CourseMemberGradeProgressController;
+use App\Http\Controllers\Api\Learn\Course\members\MyLearningController;
 use App\Http\Controllers\Api\Learn\Course\points\CoursePointAccountController;
 use App\Http\Controllers\Api\Learn\Course\points\CoursePointCampaignController;
 use App\Http\Controllers\Api\Learn\Course\points\LessonRewardCampaignController;
@@ -285,6 +286,7 @@ Route::middleware(['auth:api', 'verified'])->group(function () {
 });
 
 Route::middleware(['auth:api', 'verified'])->prefix('/courses/{course}')->group(function () {
+    Route::get('/my-learning', [MyLearningController::class, 'show'])->name('course.my-learning');
     Route::resource('/assignments', CourseAssignmentController::class, [
         'names' => [
             'index' => 'course.assignments.index',

@@ -123,4 +123,69 @@ class ForgotPasswordExchangeMoneyTest extends TestCase
             ->assertStatus(200)
             ->assertJson(['success' => true]);
     }
+
+    public function test_non_admin_cannot_top_up_wallet()
+    {
+        $actor = $this->makeUser();
+        $target = $this->makeUser(['wallet' => 0]);
+
+        $this->actingWithJwt($actor)
+            ->postJson("/api/forgot-password/wallet/{$target->id}", ['money' => 50])
+            ->assertStatus(403);
+
+        $this->assertEquals(0, (float) $target->fresh()->wallet);
+        $this->assertDatabaseMissing('wallet_transactions', ['user_id' => $target->id]);
+    }
+
+    public function test_admin_can_top_up_wallet()
+    {
+        $admin = $this->makeAdmin();
+        $target = $this->makeUser(['wallet' => 0]);
+
+        $this->actingWithJwt($admin)
+            ->postJson("/api/forgot-password/wallet/{$target->id}", ['money' => 250])
+            ->assertStatus(200)
+            ->assertJson(['success' => true, 'wallet' => 250]);
+
+        $this->assertEquals(250, (float) $target->fresh()->wallet);
+        $this->assertDatabaseHas('wallet_transactions', [
+            'user_id' => $target->id,
+            'transaction_type' => 'admin_adjust',
+            'amount' => 250,
+        ]);
+    }
+
+    public function test_admin_can_top_up_wallet_even_when_balance_is_already_enough()
+    {
+        $admin = $this->makeAdmin();
+        $target = $this->makeUser(['wallet' => 5000, 'pp' => 100000]);
+
+        $this->actingWithJwt($admin)
+            ->postJson("/api/forgot-password/wallet/{$target->id}", ['money' => 100])
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertEquals(5100, (float) $target->fresh()->wallet);
+    }
+
+    public function test_admin_cannot_top_up_wallet_over_limit_or_below_minimum()
+    {
+        $admin = $this->makeAdmin();
+        $target = $this->makeUser(['wallet' => 0]);
+
+        $this->actingWithJwt($admin)
+            ->postJson("/api/forgot-password/wallet/{$target->id}", ['money' => 1000.01])
+            ->assertStatus(422);
+
+        $this->actingWithJwt($admin)
+            ->postJson("/api/forgot-password/wallet/{$target->id}", ['money' => 0])
+            ->assertStatus(422);
+
+        $this->actingWithJwt($admin)
+            ->postJson("/api/forgot-password/wallet/{$target->id}", ['money' => -10])
+            ->assertStatus(422);
+
+        $this->assertEquals(0, (float) $target->fresh()->wallet);
+        $this->assertDatabaseMissing('wallet_transactions', ['user_id' => $target->id]);
+    }
 }

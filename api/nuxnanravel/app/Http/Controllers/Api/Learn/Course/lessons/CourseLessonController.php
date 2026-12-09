@@ -97,34 +97,16 @@ class CourseLessonController extends Controller
 
             $displayOrderMap = $publishedIds->values()->flip()->map(fn ($i) => $i + 1);
 
-            if ($isCourseAdmin) {
-                // Admin: ดึงทุก lesson ไม่มี pagination
-                $lessonCollection = $lessonsQuery->get();
-                $lessonCollection->each(function ($lesson) use ($displayOrderMap) {
-                    $lesson->display_order = $displayOrderMap->get($lesson->id);
-                });
-
-                return response()->json([
-                    'course' => new CourseResource($course),
-                    'lessons' => LessonResource::collection($lessonCollection)
-                        ->additional(['access_service' => $this->accessService]),
-                    'isCourseAdmin' => $isCourseAdmin,
-                    'courseMemberOfAuth' => $course->courseMembers()->where('user_id', auth()->id())->first(),
-                    'groups' => $course->courseGroups()->get(['id', 'name']),
-                ], 200);
-            }
-
-            // Student: paginate + ใส่ display_order ใน collection
-            $paginated = $lessonsQuery->paginate();
-            $items = $paginated->getCollection();
-            $items->each(function ($lesson) use ($displayOrderMap) {
+            // ทุกคนได้ทุก lesson ในครั้งเดียว (ไม่ paginate) — ถ้า paginate แล้วห่อใน
+            // response()->json([...]) Laravel จะทิ้ง meta/links ไป ทำให้นักเรียนเห็นแค่ 15 บทแรก
+            $lessonCollection = $lessonsQuery->get();
+            $lessonCollection->each(function ($lesson) use ($displayOrderMap) {
                 $lesson->display_order = $displayOrderMap->get($lesson->id);
             });
-            $paginated->setCollection($items);
 
             return response()->json([
                 'course' => new CourseResource($course),
-                'lessons' => LessonResource::collection($paginated)
+                'lessons' => LessonResource::collection($lessonCollection)
                     ->additional(['access_service' => $this->accessService]),
                 'isCourseAdmin' => $isCourseAdmin,
                 'courseMemberOfAuth' => $course->courseMembers()->where('user_id', auth()->id())->first(),

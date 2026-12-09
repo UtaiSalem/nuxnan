@@ -47,38 +47,35 @@ const { fetchCourseDonations } = useCourseDonations()
 const courseId = computed(() => route.params.id as string)
 const courseGroups = computed(() => courseGroupStore.groups || [])
 
-// Tab persistence redirect logic
-// Restore the member's last tab once per entry into a course, not on every
-// refetch: child tabs call refreshCourse() (the info tab does on mount), and
-// re-running this bounced members off "ข้อมูล" back to their saved tab.
-let lastTabRestored = false
+const redirectedCourseId = ref<string | null>(null)
 
+// Tab persistence redirect logic
 const handleRedirect = () => {
-  if (lastTabRestored) return
-  const isBaseUrl = route.path === `/Learn/Courses/${courseId.value}` || route.path === `/Learn/Courses/${courseId.value}/`
-  // Entered on a specific tab: the user chose where to be, never restore later.
-  if (!isBaseUrl) {
-    lastTabRestored = true
+  if (!courseMemberOfAuth.value) {
+    redirectedCourseId.value = null
     return
   }
-  // Membership not known yet (or not a member): decide on a later fetch.
-  if (!courseMemberOfAuth.value) return
-  lastTabRestored = true
+  if (redirectedCourseId.value === courseId.value) return
+  redirectedCourseId.value = courseId.value
 
-  const lastTab = courseMemberOfAuth.value.last_accessed_tab || 11
-  const tabRoutes: Record<number, string> = { 
-      1: 'lessons', 2: 'assignments', 3: 'quizzes', 4: 'members',
-      5: 'groups', 7: 'attendances', 8: 'settings', 9: 'my-progress',
-      10: 'progress', 11: 'feeds', 12: '', 13: 'admin', 14: 'external-scores',
-      15: 'gradebook'
+  const isBaseUrl = route.path === `/Learn/Courses/${courseId.value}` || route.path === `/Learn/Courses/${courseId.value}/`
+  if (!isBaseUrl) return
+
+  const defaultTab = isCourseAdmin.value ? 11 : 9
+  const lastTab = Number(courseMemberOfAuth.value.last_accessed_tab) || defaultTab
+  const tabRoutes: Record<number, string> = {
+    1: 'lessons', 2: 'assignments', 3: 'quizzes', 4: 'members',
+    5: 'groups', 7: 'attendances', 8: 'settings', 9: 'my-progress',
+    10: 'progress', 11: 'feeds', 12: '', 13: 'admin', 14: 'external-scores',
+    15: 'gradebook', 16: 'support'
   }
   const targetRoute = tabRoutes[lastTab]
-  const adminOnlyTabs = [8, 10, 13, 14]
-    
+  const adminOnlyTabs = [8, 10, 13, 14, 15]
+
   if (adminOnlyTabs.includes(lastTab) && !isCourseAdmin.value) {
-    navigateTo(`/Learn/Courses/${courseId.value}/feeds`)
+    navigateTo(`/Learn/Courses/${courseId.value}/my-progress`, { replace: true })
   } else if (targetRoute && targetRoute !== '') {
-    navigateTo(`/Learn/Courses/${courseId.value}/${targetRoute}`)
+    navigateTo(`/Learn/Courses/${courseId.value}/${targetRoute}`, { replace: true })
   }
 }
 
@@ -240,7 +237,6 @@ watch(course, (newCourse) => {
 // Watch courseId to refetch when navigating between courses
 watch(courseId, (newId) => {
   if (newId) {
-    lastTabRestored = false
     fetchCourse(true)
   }
 })

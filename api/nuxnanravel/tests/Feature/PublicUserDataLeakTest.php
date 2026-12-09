@@ -129,7 +129,7 @@ class PublicUserDataLeakTest extends TestCase
         $this->assertMissingKeys($res->json('suggester'), ['email', 'phone', 'phone_number', 'wallet'], 'suggester.check.suggester');
     }
 
-    public function test_signed_in_donation_views_keep_full_donor_details(): void
+    public function test_signed_in_stranger_gets_public_donor_details(): void
     {
         $donate = $this->donate->load('donor');
 
@@ -138,8 +138,15 @@ class PublicUserDataLeakTest extends TestCase
 
         $data = (new DonateResource($donate))->toArray($request);
 
-        $this->assertInstanceOf(UserResource::class, $data['donor']);
-        $this->assertSame('TX-SECRET-1', $data['transaction_id']);
+        $this->assertInstanceOf(PublicLeaderboardUserResource::class, $data['donor']);
+        $this->assertMissingKeys($data['donor']->resolve($request), ['email', 'phone', 'phone_number', 'wallet'], 'stranger.donor');
+        $this->assertInstanceOf(MissingValue::class, $data['transaction_id']);
+
+        $request->setUserResolver(fn () => $this->donor);
+        $ownData = (new DonateResource($donate))->toArray($request);
+        $this->assertInstanceOf(UserResource::class, $ownData['donor']);
+        $this->assertSame($this->donor->email, $ownData['donor']->resolve($request)['email']);
+        $this->assertSame('TX-SECRET-1', $ownData['transaction_id']);
 
         $guestRequest = Request::create('/');
 

@@ -6,7 +6,7 @@ use App\Enums\ActivityType;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Earn\DonateResource;
 use App\Http\Resources\Play\ActivityResource;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicLeaderboardUserResource;
 use App\Models\Activity;
 use App\Models\Donate;
 use App\Models\User;
@@ -245,7 +245,7 @@ class DonateController extends Controller
     {
         return response()->json([
             'success' => true,
-            'donor' => new UserResource($user),
+            'donor' => new PublicLeaderboardUserResource($user),
         ]);
     }
 
@@ -448,6 +448,7 @@ class DonateController extends Controller
     public function widget()
     {
         $donates = Donate::query()
+            ->with('donor')
             ->select([
                 'id',
                 'donor_id',
@@ -479,6 +480,7 @@ class DonateController extends Controller
     public function history()
     {
         $donates = Donate::where('donor_id', auth()->id())
+            ->with('donor')
             ->latest()
             ->paginate(12);
 

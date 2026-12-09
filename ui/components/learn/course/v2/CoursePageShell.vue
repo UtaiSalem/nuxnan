@@ -23,6 +23,7 @@ import CourseSupportCtaWidget from '~/components/learn/course/v2/CourseSupportCt
 // Feed-specific sidebars
 import CourseFeedLeftSidebar from '~/components/learn/course/v2/CourseFeedLeftSidebar.vue'
 import CourseFeedRightSidebar from '~/components/learn/course/v2/CourseFeedRightSidebar.vue'
+import { useMyLearning, type MyLearningAssignment } from '~/composables/useMyLearning'
 
 const props = defineProps<{
   course: any
@@ -49,19 +50,36 @@ const emit = defineEmits<{
 const route = useRoute()
 const courseId = computed(() => route.params.id as string)
 
-// Single Source of Truth for Progress
-const { 
-  lessons, 
-  assignments, 
-  quizzes, 
-  overallProgress, 
-  isLoading: isProgressLoading, 
-  error: progressError 
-} = useCourseLearningProgress(courseId.value, props.courseMemberOfAuth?.id, props.isCourseAdmin)
+// Kept for CourseLessonsMenu (progressByLessonId)
+const { lessons } = useCourseLearningProgress(courseId.value, props.courseMemberOfAuth?.id, props.isCourseAdmin)
 
 const progressByLessonId = computed(() => {
   if (!lessons.value) return {}
   return Object.fromEntries(lessons.value.map(lp => [lp.id, lp]))
+})
+
+// เปิดเฉพาะเมื่อ course ที่โหลดอยู่ตรงกับ route แล้ว (ตอนเปลี่ยนรายวิชา parent ยังถือ course/สิทธิ์ของรายวิชาเก่าระหว่างโหลด)
+const learningCourseId = computed(() => {
+  const id = Number(courseId.value)
+  if (!props.course || Number(props.course.id) !== id) return undefined
+  return props.courseMemberOfAuth && !props.isCourseAdmin ? id : undefined
+})
+const { data: myLearning, loading: myLearningLoading, errorCode: myLearningError } =
+  useMyLearning(learningCourseId, ref(null))
+const widgetsLoading = computed(() => myLearningLoading.value && !myLearning.value)
+const widgetError = computed(() => (myLearningError.value ? 'โหลดข้อมูลไม่สำเร็จ' : null))
+
+const allAssignments = computed<Array<{ assignment: MyLearningAssignment; lessonTitle: string | null }>>(() => {
+  const d = myLearning.value
+  if (!d) return []
+  const items: Array<{ assignment: MyLearningAssignment; lessonTitle: string | null }> =
+    d.assignments.map(assignment => ({ assignment, lessonTitle: null }))
+  for (const lesson of d.lessons) {
+    for (const assignment of lesson.assignments) {
+      items.push({ assignment, lessonTitle: `บทที่ ${lesson.order}` })
+    }
+  }
+  return items
 })
 
 const TABLE_ROUTES = [
@@ -99,6 +117,13 @@ const isCourseInfoRoute = computed(() => {
   return path === basePath || path === `${basePath}/`
 })
 
+const isActiveStudent = computed(() => {
+  const member = props.courseMemberOfAuth
+  if (props.isCourseAdmin || !member) return false
+  const awaitingPayment = member.status === 0 && Number(props.course?.tuition_fees ?? 0) > 0
+  return member.course_member_status === 1 && !awaitingPayment
+})
+
 const isCourseBoardRoute = computed(() => {
   const path = route.path
   const basePath = `/Learn/Courses/${courseId.value}`
@@ -131,6 +156,7 @@ usePageLayoutWidgets({
         :course-member-of-auth="courseMemberOfAuth"
         :is-checking-membership="isCheckingMembership"
         :hide-cover="!isCourseInfoRoute"
+        :compact="isActiveStudent && !isCourseInfoRoute"
         @edit-name="$emit('edit-name')"
         @refresh="$emit('refresh')"
         @request-member="$emit('request-member')"
@@ -197,15 +223,16 @@ usePageLayoutWidgets({
             class="lg:sticky lg:top-40 space-y-4"
           >
             <CourseProgressWidget
-              :progress="overallProgress"
+              :data="myLearning"
               :course-id="courseId"
-              :is-loading="isProgressLoading"
+              :is-loading="widgetsLoading"
+              :error="widgetError"
             />
 
             <CourseLessonProgressWidget
-              :lessons="lessons"
-              :is-loading="isProgressLoading"
-              :error="progressError"
+              :lessons="myLearning?.lessons ?? []"
+              :is-loading="widgetsLoading"
+              :error="widgetError"
             />
 
             <CourseLessonsMenu
@@ -262,30 +289,32 @@ usePageLayoutWidgets({
         <template v-if="courseMemberOfAuth && !isCourseInfoRoute && !isCourseAdmin">
           <CourseProgressWidget
             v-if="!isCourseLessonsIndexRoute"
-            :progress="overallProgress"
+            :data="myLearning"
             :course-id="courseId"
-            :is-loading="isProgressLoading"
+            :is-loading="widgetsLoading"
+            :error="widgetError"
           />
 
           <CourseLessonProgressWidget
             v-if="!isCourseLessonsIndexRoute"
-            :lessons="lessons"
-            :is-loading="isProgressLoading"
-            :error="progressError"
+            :lessons="myLearning?.lessons ?? []"
+            :is-loading="widgetsLoading"
+            :error="widgetError"
           />
 
           <CourseAssignmentProgressWidget
-            v-if="assignments.length > 0 || isProgressLoading"
-            :assignments="assignments"
-            :is-loading="isProgressLoading"
-            :error="progressError"
+            v-if="widgetsLoading || !!myLearningError || allAssignments.length > 0"
+            :items="allAssignments"
+            :can-answer="myLearning?.can_answer !== false"
+            :is-loading="widgetsLoading"
+            :error="widgetError"
           />
 
           <CourseQuizProgressWidget
-            v-if="quizzes.length > 0 || isProgressLoading"
-            :quizzes="quizzes"
-            :is-loading="isProgressLoading"
-            :error="progressError"
+            v-if="widgetsLoading || !!myLearningError || (myLearning?.quizzes.length ?? 0) > 0"
+            :quizzes="myLearning?.quizzes ?? []"
+            :is-loading="widgetsLoading"
+            :error="widgetError"
           />
         </template>
 

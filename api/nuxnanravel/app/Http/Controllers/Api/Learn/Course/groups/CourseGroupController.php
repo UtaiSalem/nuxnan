@@ -9,6 +9,7 @@ use App\Models\Course;
 use App\Models\CourseGroup;
 use App\Models\CourseMember;
 use App\Services\AttendanceEligibilityService;
+use App\Services\Feed\CourseMemberPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +23,8 @@ class CourseGroupController extends Controller
      */
     public function index(Course $course, AttendanceEligibilityService $eligibilityService)
     {
+        $privacy = CourseMemberPrivacy::for(request(), (int) $course->id);
+
         // Get ungrouped members (group_id is NULL, exclude admins role=4)
         $ungroupedMembers = $course->courseMembers()
             ->whereNull('group_id')
@@ -44,9 +47,10 @@ class CourseGroupController extends Controller
             'isCourseAdmin' => $course->isAdmin(auth()->user()),
             'course' => new CourseResource($course),
             'groups' => CourseGroupResource::collection($courseGroups),
-            'ungrouped_members' => $ungroupedMembers->map(function ($member) {
+            'ungrouped_members' => $privacy->canEnter ? $ungroupedMembers->map(function ($member) use ($privacy) {
                 $user = $member->user;
                 $avatarUrl = $this->getAvatarUrl($user);
+                $canSeePrivate = $privacy->canSeePrivate($member->user_id);
 
                 return [
                     'id' => $member->id,
@@ -64,20 +68,20 @@ class CourseGroupController extends Controller
                     'enrollment_date' => $member->enrollment_date,
                     'last_activity_at' => $member->last_accessed_at,
                     'lessons_completed' => $member->lessons_completed ?? 0,
-                    'attendance_rate' => $member->attendance_rate ?? 0,
-                    'eligibility_status' => $member->live_eligibility_status,
-                    'absence_percent' => $member->live_absence_percent,
+                    'attendance_rate' => $canSeePrivate ? ($member->attendance_rate ?? 0) : null,
+                    'eligibility_status' => $canSeePrivate ? $member->live_eligibility_status : null,
+                    'absence_percent' => $canSeePrivate ? $member->live_absence_percent : null,
                     'user' => $user ? [
                         'id' => $user->id,
                         'name' => $user->name,
                         'avatar' => $avatarUrl,
-                        'email' => $user->email,
+                        ...($canSeePrivate ? ['email' => $user->email] : []),
                     ] : null,
                     'avatar' => $avatarUrl,
                     'name' => $member->member_name ?? $user?->name ?? 'Unknown User',
                     'group' => null,
                 ];
-            }),
+            }) : [],
             'courseMemberOfAuth' => $course->courseMembers()->where('user_id', auth()->id())->first(),
         ]);
     }

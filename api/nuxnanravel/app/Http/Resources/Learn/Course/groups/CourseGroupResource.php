@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Learn\Course\groups;
 
+use App\Services\Feed\CourseMemberPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Storage;
@@ -40,6 +41,7 @@ class CourseGroupResource extends JsonResource
     {
         // Use 'members' relationship which points to CourseMember model
         $groupMembers = $this->members;
+        $privacy = CourseMemberPrivacy::for($request, (int) $this->course_id);
 
         return [
             'id' => $this->id,
@@ -54,9 +56,10 @@ class CourseGroupResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'members_count' => $groupMembers->count(),
-            'members' => $groupMembers->map(function ($member) {
+            'members' => $privacy->canEnter ? $groupMembers->map(function ($member) use ($privacy) {
                 $user = $member->user;
                 $avatarUrl = $this->getAvatarUrl($user);
+                $canSeePrivate = $privacy->canSeePrivate($member->user_id);
 
                 return [
                     'id' => $member->id,  // course_member_id
@@ -72,13 +75,13 @@ class CourseGroupResource extends JsonResource
                     'status' => $member->status,
                     'course_member_status' => $member->course_member_status,
                     // สถานะสิทธิ์สอบที่คำนวณสด — แปะมาจาก CourseGroupController::attachLiveEligibility()
-                    'eligibility_status' => $member->live_eligibility_status,
-                    'absence_percent' => $member->live_absence_percent,
+                    'eligibility_status' => $canSeePrivate ? $member->live_eligibility_status : null,
+                    'absence_percent' => $canSeePrivate ? $member->live_absence_percent : null,
                     'user' => $user ? [
                         'id' => $user->id,
                         'name' => $user->name,
                         'avatar' => $avatarUrl,
-                        'email' => $user->email,
+                        ...($canSeePrivate ? ['email' => $user->email] : []),
                     ] : null,
                     'avatar' => $avatarUrl,
                     'name' => $member->member_name ?? $user?->name ?? 'Unknown User',
@@ -87,7 +90,7 @@ class CourseGroupResource extends JsonResource
                         'name' => $this->name,
                     ],
                 ];
-            }),
+            }) : [],
             'groupMemberOfAuth' => $groupMembers->where('user_id', auth()->id())->first(),
         ];
     }

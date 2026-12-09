@@ -1,102 +1,99 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
+import {
+  STATUS_STYLE,
+  assignmentBadge,
+  type MyLearningAssignment,
+} from '~/composables/useMyLearning'
 
 interface Props {
-  assignments: any[]
+  items: Array<{ assignment: MyLearningAssignment; lessonTitle: string | null }>
+  canAnswer: boolean
   isLoading?: boolean
   error?: string | null
 }
 
 const props = defineProps<Props>()
 
-const gradedAssignments = computed(() => props.assignments.filter(a => a.status === 'graded').length)
-const totalAssignments = computed(() => props.assignments.length)
-const progressPercentage = computed(() => {
-  if (totalAssignments.value === 0) return 0
-  return Math.round((gradedAssignments.value / totalAssignments.value) * 100)
-})
+const rows = computed(() =>
+  props.items.map((item) => {
+    const badge = assignmentBadge(item.assignment, item.lessonTitle !== null, props.canAnswer)
+    const style = STATUS_STYLE[badge.kind]
+    const subtitle = item.lessonTitle ? `${item.lessonTitle} · ${badge.text}` : badge.text
+    return {
+      assignment: item.assignment,
+      style,
+      subtitle,
+    }
+  }),
+)
 
-const getStatusColor = (assignment: any) => {
-  switch (assignment.status) {
-    case 'graded': return 'text-emerald-500'
-    case 'in_review': return 'text-blue-500'
-    case 'submitted': return 'text-amber-500'
-    default: return 'text-gray-300'
-  }
-}
-
-const getStatusIcon = (assignment: any) => {
-  switch (assignment.status) {
-    case 'graded': return 'fluent:document-checkmark-24-filled'
-    case 'in_review': return 'fluent:document-search-24-filled'
-    case 'submitted': return 'fluent:document-arrow-up-24-filled'
-    default: return 'fluent:document-24-regular'
-  }
-}
+const submittedAssignments = computed(() =>
+  props.items.filter(i => i.assignment.state !== 'not_submitted').length,
+)
+const totalAssignments = computed(() => props.items.length)
+const progressPercentage = computed(() =>
+  totalAssignments.value > 0 ? Math.round((submittedAssignments.value / totalAssignments.value) * 100) : 0,
+)
 </script>
 
 <template>
   <div class="rounded-2xl border border-gray-100 bg-white shadow-xl dark:border-vikinger-dark-100 dark:bg-vikinger-dark-200 overflow-hidden">
     <!-- Header -->
-    <div class="px-5 py-4 border-b border-gray-100 dark:border-vikinger-dark-100 flex items-center justify-between bg-gray-50/50 dark:bg-vikinger-dark-100/30">
-      <h3 class="font-black text-[10px] uppercase tracking-widest text-gray-400 dark:text-gray-500 flex items-center gap-2">
-        <Icon icon="fluent:assignment-24-filled" class="w-4 h-4 text-purple-500" />
-        ภาระงาน
+    <div class="px-4 py-3.5 sm:px-5 sm:py-4 border-b border-gray-100 dark:border-vikinger-dark-100 flex items-center justify-between gap-2 bg-gray-50/50 dark:bg-vikinger-dark-100/30">
+      <h3 class="min-w-0 flex-1 font-bold text-xs text-gray-600 dark:text-gray-300 flex items-center gap-2">
+        <Icon icon="fluent:assignment-24-filled" class="w-4 h-4 flex-shrink-0 text-purple-500" />
+        <span class="min-w-0 flex-1 break-words">งาน</span>
       </h3>
-      <div v-if="totalAssignments > 0" class="flex items-center gap-1.5">
-        <span class="text-[10px] font-black text-gray-400">{{ gradedAssignments }}/{{ totalAssignments }}</span>
-        <div class="w-10 h-1 rounded-full bg-gray-100 dark:bg-vikinger-dark-100 overflow-hidden">
-          <div 
+      <div v-if="totalAssignments > 0" class="flex-shrink-0 whitespace-nowrap flex items-center gap-1.5">
+        <span class="text-xs font-bold text-gray-500 dark:text-gray-400">{{ submittedAssignments }}/{{ totalAssignments }}</span>
+        <div class="w-10 h-1.5 rounded-full bg-gray-100 dark:bg-vikinger-dark-100 overflow-hidden">
+          <div
             class="h-full bg-purple-500 transition-all duration-1000"
             :style="{ width: `${progressPercentage}%` }"
-          ></div>
+          />
         </div>
       </div>
     </div>
 
     <!-- Content -->
-    <div class="p-4">
-      <div v-if="isLoading" class="space-y-3">
-        <div v-for="i in 3" :key="i" class="h-10 bg-gray-50 dark:bg-vikinger-dark-100/50 rounded-xl animate-pulse" />
-      </div>
-      
-      <div v-else-if="error" class="py-4 text-center">
-        <Icon icon="fluent:error-circle-24-regular" class="w-8 h-8 text-red-500 mx-auto mb-2" />
-        <p class="text-xs font-bold text-gray-500">{{ error }}</p>
+    <div class="p-3 sm:p-4">
+      <div v-if="isLoading" class="space-y-2.5">
+        <div v-for="i in 3" :key="i" class="h-11 bg-gray-100 dark:bg-vikinger-dark-100/50 rounded-xl animate-pulse" />
       </div>
 
-      <div v-else-if="assignments.length === 0" class="py-6 text-center">
-        <Icon icon="fluent:document-question-mark-24-regular" class="w-10 h-10 text-gray-300 mx-auto mb-2" />
-        <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">ไม่มีภาระงานในวิชานี้</p>
+      <div v-else-if="error" class="py-4 text-center">
+        <Icon icon="fluent:error-circle-24-regular" class="w-8 h-8 text-orange-500 dark:text-orange-400 mx-auto mb-2" />
+        <p class="text-xs font-bold text-gray-500 dark:text-gray-400 break-words">{{ error }}</p>
+      </div>
+
+      <div v-else-if="items.length === 0" class="py-6 text-center">
+        <Icon icon="fluent:document-question-mark-24-regular" class="w-10 h-10 text-gray-300 dark:text-gray-600 mx-auto mb-2" />
+        <p class="text-xs font-medium text-gray-500 dark:text-gray-400 break-words">ยังไม่มีงานในรายวิชานี้</p>
       </div>
 
       <div v-else class="space-y-2 max-h-[300px] overflow-y-auto custom-scrollbar pr-1">
-        <div 
-          v-for="assignment in assignments" 
-          :key="assignment.id"
-          class="flex items-center gap-3 p-2.5 rounded-xl bg-gray-50 dark:bg-vikinger-dark-100/50 border border-transparent hover:border-purple-200 dark:hover:border-purple-900/30 transition-all group"
+        <NuxtLink
+          v-for="row in rows"
+          :key="row.assignment.id"
+          :to="row.assignment.url"
+          class="flex items-start gap-2.5 min-h-[44px] p-2.5 rounded-xl bg-gray-50 dark:bg-vikinger-dark-100/50 border border-transparent hover:border-purple-200 dark:hover:border-purple-900/30 transition-all group"
         >
-          <div class="shrink-0">
-            <Icon 
-              :icon="getStatusIcon(assignment)" 
-              class="w-5 h-5 transition-transform group-hover:scale-110"
-              :class="getStatusColor(assignment)"
-            />
-          </div>
+          <Icon
+            :icon="row.style.icon"
+            class="w-5 h-5 flex-shrink-0 mt-0.5 transition-transform group-hover:scale-110"
+            :class="row.style.color"
+          />
           <div class="min-w-0 flex-1">
-            <h4 class="text-[11px] font-black text-gray-700 dark:text-gray-300 truncate leading-none mb-1">
-              {{ assignment.title }}
+            <h4 class="text-xs font-bold text-gray-800 dark:text-gray-200 line-clamp-2 break-words leading-snug">
+              {{ row.assignment.title }}
             </h4>
-            <div class="flex items-center gap-2">
-              <span class="text-[9px] font-bold uppercase tracking-tighter" :class="getStatusColor(assignment)">
-                {{ assignment.status_label }}
-              </span>
-              <span v-if="assignment.score !== null" class="text-[9px] font-black text-gray-400">
-                คะแนน: {{ assignment.score }}/{{ assignment.max_score }}
-              </span>
-            </div>
+            <p class="mt-0.5 text-[11px] font-medium break-words" :class="row.style.color">
+              {{ row.subtitle }}
+            </p>
           </div>
-        </div>
+        </NuxtLink>
       </div>
     </div>
   </div>

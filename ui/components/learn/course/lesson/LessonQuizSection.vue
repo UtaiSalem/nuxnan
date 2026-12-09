@@ -52,6 +52,7 @@ const emit = defineEmits<{
   'go-assignments': []
   'go-next-lesson': []
   'go-progress': []
+  'progress': [payload: { answered: number; total: number }]
 }>()
 
 const api = useApi()
@@ -105,6 +106,11 @@ const revealing = ref<Record<number, boolean>>({})
 
 /** แต้มที่ใช้ทั้งตอนแก้คำตอบและตอนดูเฉลย (ผู้สอนตั้งต่อข้อ, 0 = ฟรี) */
 const questionFee = (question: any) => Math.max(0, Math.floor(Number(question?.pp_fine) || 0))
+
+/** มีคำถามอย่างน้อย 1 ข้อที่ตั้งค่าแต้มแก้คำตอบไว้ */
+const hasAnyQuestionFee = computed(() =>
+    props.questions?.some(q => questionFee(q) > 0) || false
+)
 
 const closeReveal = (questionId: number) => {
     delete revealedKeys.value[questionId]
@@ -191,6 +197,13 @@ const isQuestionCorrect = (q: any) =>
 const isQuestionAnswered = (q: any) =>
     !!answerResults.value[q.id] || !!q.user_answer
 
+/** เงื่อนไขเดียวกับการหักแต้มใน submitAnswer: มีค่าแก้ + เคยตอบแล้ว + เลือกตัวเลือกใหม่ที่ต่างจากเดิม */
+const willChargeFee = (q: any) =>
+    questionFee(q) > 0
+    && isQuestionAnswered(q)
+    && !!selectedAnswers.value[q.id]
+    && Number(selectedAnswers.value[q.id]) !== Number(q.user_answer?.answer_id ?? 0)
+
 /** นับจาก props.questions เท่านั้น เพื่อไม่ให้ค่าจากคำถามที่ถูกลบไปแล้วทำให้ตัวเลขทะลุ */
 const answeredCount = computed(() =>
     props.questions?.filter(q => isQuestionAnswered(q)).length || 0
@@ -211,8 +224,14 @@ const totalPoints = computed(() => {
     return props.questions?.reduce((sum, q) => sum + questionPoints(q), 0) || 0
 })
 
+/** ทุกข้อตั้งคะแนน > 0 จึงนับรวมในคะแนนรายวิชาตรงตามตัวเลขที่แสดง (ข้อคะแนน 0 ฝั่ง client แปลงเป็น 1 แต่รายวิชานับ 0 จริง) */
+const allQuestionsScored = computed(() =>
+    (props.questions?.length ?? 0) > 0 && props.questions.every(q => Number(q?.points) > 0)
+)
+
 // --- Completion state ---
 const totalQuestions = computed(() => props.questions?.length || 0)
+watch([answeredCount, totalQuestions], ([a, t]) => emit('progress', { answered: a, total: t }), { immediate: true })
 const remainingCount = computed(() => Math.max(0, totalQuestions.value - answeredCount.value))
 
 // Progress Value
@@ -339,10 +358,7 @@ const submitAnswer = async (question: any) => {
 
     // นโยบาย: เปลี่ยนคำตอบที่ส่งไปแล้วต้องจ่ายแต้มตามที่ผู้สอนตั้ง (pp_fine) — ถามยืนยันก่อน
     const fee = questionFee(question)
-    const previousAnswerId = question.user_answer?.answer_id ?? null
-    const alreadyAnswered = isQuestionAnswered(question)
-    const isChange = alreadyAnswered && Number(previousAnswerId) !== Number(answerId)
-    if (fee > 0 && isChange) {
+    if (willChargeFee(question)) {
         const ok = await swal.confirm(
             `ระบบจะหัก <b>${fee}</b> แต้ม เพื่อแก้คำตอบข้อนี้<br><small>หักทุกครั้งที่แก้คำตอบ</small>`,
             'ยืนยันการแก้คำตอบ',
@@ -575,22 +591,38 @@ onUnmounted(() => {
         <p class="text-sm text-gray-600 dark:text-gray-400 break-words">คุณอ่านเนื้อหาบทเรียนได้ฟรี หากต้องการทำแบบทดสอบ กรุณาสมัครเข้าเป็นสมาชิกรายวิชานี้</p>
     </div>
 
+    <!-- แถบกติกา (Student Only) -->
+    <div
+        v-if="!isCreator && canAnswer && hasQuestions"
+        class="mb-4 flex items-start gap-2.5 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-900/20 text-sky-900 dark:text-sky-200 px-3 py-2 sm:px-4 text-xs sm:text-sm"
+    >
+        <Icon icon="fluent:info-24-regular" class="w-4 h-4 sm:w-5 sm:h-5 flex-shrink-0 mt-0.5 text-sky-600 dark:text-sky-400" />
+        <div class="min-w-0 flex-1 break-words">
+            <p>
+                รู้ผลทันที · ผิดลองใหม่ได้ · <strong class="font-semibold">ทำให้ถูกครบทุกข้อ = ได้คะแนนเต็มของบทนี้</strong>
+            </p>
+            <p v-if="hasAnyQuestionFee" class="mt-0.5 text-[11px] sm:text-xs text-sky-800/80 dark:text-sky-300/80 break-words">
+                บางข้อมีค่าแก้คำตอบเป็นแต้ม — ดูที่ปุ่มของแต่ละข้อ
+            </p>
+        </div>
+    </div>
+
     <!-- Sticky Progress Header (Student Only) -->
     <div
         v-if="!isCreator && hasQuestions"
-        class="sticky top-[152px] sm:top-40 z-20 mb-6 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700
+        class="sticky top-[var(--lesson-sticky-offset,152px)] z-10 mb-6 px-3 py-2.5 sm:px-4 sm:py-3 rounded-xl border border-gray-200 dark:border-gray-700
                bg-white/90 dark:bg-gray-800/90 backdrop-blur shadow-sm"
       >
-        <div class="flex items-center justify-between gap-3 mb-2">
-          <p class="text-sm font-semibold text-gray-900 dark:text-white">
+        <div class="flex items-center justify-between gap-2 sm:gap-3 mb-2">
+          <p class="flex-shrink-0 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-white">
             ข้อ {{ answeredCount }}<span class="text-gray-400 dark:text-gray-500">/{{ totalQuestions }}</span>
           </p>
-          <p class="text-xs sm:text-sm font-medium">
+          <p class="min-w-0 flex-1 text-right text-xs sm:text-sm font-medium break-words">
             <span v-if="remainingCount > 0" class="text-orange-600 dark:text-orange-400">
               เหลืออีก {{ remainingCount }} ข้อ
             </span>
-            <span v-else-if="allCorrect" class="text-green-600 dark:text-green-400 flex items-center gap-1">
-              <Icon icon="fluent:checkmark-circle-24-filled" class="w-4 h-4" />
+            <span v-else-if="allCorrect" class="text-green-600 dark:text-green-400 inline-flex items-center gap-1">
+              <Icon icon="fluent:checkmark-circle-24-filled" class="w-4 h-4 flex-shrink-0" />
               ทำครบแล้ว
             </span>
             <span v-else class="text-amber-600 dark:text-amber-400">
@@ -610,21 +642,26 @@ onUnmounted(() => {
     <!-- Score Summary (Student Only, showing when there's progress) -->
     <div v-if="!isCreator && hasQuestions && answeredCount > 0 && !allCorrect"
          class="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-900/20 dark:to-amber-900/20 
-                rounded-xl p-4 border border-orange-200 dark:border-orange-800 mb-6">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <Icon icon="fluent:trophy-24-filled" class="w-8 h-8 text-orange-500" />
-          <div>
-            <p class="text-sm text-gray-600 dark:text-gray-400">คะแนนที่ได้</p>
-            <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">
-              {{ earnedPoints }} <span class="text-sm font-normal text-gray-500">/ {{ totalPoints }}</span>
+                rounded-xl p-3 sm:p-4 border border-orange-200 dark:border-orange-800 mb-6">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          <Icon icon="fluent:trophy-24-filled" class="w-7 h-7 sm:w-8 sm:h-8 text-orange-500 flex-shrink-0" />
+          <div class="min-w-0 flex-1">
+            <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400 break-words">
+              {{ allQuestionsScored ? 'คะแนนท้ายบทนี้' : 'ผลการตอบท้ายบท' }}
+            </p>
+            <p class="text-xl sm:text-2xl font-bold text-orange-600 dark:text-orange-400">
+              {{ formatScore(earnedPoints) }} <span class="text-xs sm:text-sm font-normal text-gray-500 dark:text-gray-400">/ {{ formatScore(totalPoints) }}</span>
+            </p>
+            <p v-if="allQuestionsScored" class="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 break-words">
+              นับรวมในคะแนนรายวิชา
             </p>
           </div>
         </div>
-        <div class="text-right">
-          <p class="text-sm text-gray-600 dark:text-gray-400">ตอบแล้ว</p>
-          <p class="text-lg font-bold text-gray-900 dark:text-white">
-            {{ answeredCount }} <span class="text-sm font-normal text-gray-500">/ {{ questions.length }} ข้อ</span>
+        <div class="text-right flex-shrink-0 whitespace-nowrap">
+          <p class="text-xs sm:text-sm text-gray-600 dark:text-gray-400">ตอบแล้ว</p>
+          <p class="text-base sm:text-lg font-bold text-gray-900 dark:text-white">
+            {{ answeredCount }} <span class="text-xs sm:text-sm font-normal text-gray-500 dark:text-gray-400">/ {{ questions.length }} ข้อ</span>
           </p>
         </div>
       </div>
@@ -636,17 +673,17 @@ onUnmounted(() => {
           v-for="(question, index) in localQuestions"
           :key="question.id"
           :id="`quiz-question-${question.id}`"
-          class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm transition-all hover:shadow-md scroll-mt-40"
+          class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm transition-all hover:shadow-md scroll-mt-[calc(var(--lesson-sticky-offset,10rem)+4.5rem)]"
         >
-            <div class="flex items-start gap-5">
+            <div class="flex items-start gap-3 sm:gap-5">
                 <!-- Question Number -->
-                <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-lg font-bold text-lg">
+                <div class="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 rounded-lg font-bold text-base sm:text-lg">
                     {{ index + 1 }}
                 </div>
                 
                 <div class="flex-1 w-full min-w-0">
                     <!-- Question Text -->
-                    <p class="font-medium text-lg text-gray-900 dark:text-white mb-4 leading-relaxed whitespace-pre-wrap">{{ question.text }}</p>
+                    <p class="font-medium text-base sm:text-lg text-gray-900 dark:text-white mb-4 leading-relaxed whitespace-pre-wrap break-words">{{ question.text }}</p>
                     
                     <!-- Question Images -->
                     <div v-if="question.images?.length" class="flex gap-3 overflow-x-auto pb-4 scrollbar-hide">
@@ -667,7 +704,7 @@ onUnmounted(() => {
                                 :key="option.id"
                                 @click="selectOption(question.id, option.id)"
                                 :disabled="submitting[question.id] || answerResults[question.id]?.is_correct"
-                                class="w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left group relative overflow-hidden"
+                                class="w-full min-h-[44px] flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl border-2 transition-all text-left group relative overflow-hidden"
                                 :class="[
                                     selectedAnswers[question.id] === option.id
                                         ? 'border-orange-500 bg-orange-50 dark:bg-orange-900/10'
@@ -726,52 +763,74 @@ onUnmounted(() => {
                         <p v-if="revealedKeys[question.id].explanation" class="mt-2 break-words">
                             <span class="font-semibold">คำอธิบาย:</span> {{ revealedKeys[question.id].explanation }}
                         </p>
-                        <p class="mt-2 text-xs opacity-80 break-words">เลือกคำตอบด้วยตัวเองแล้วกด "ส่งคำตอบ" · ปิดแล้วเปิดดูใหม่ต้องใช้แต้มอีกครั้ง</p>
+                        <p class="mt-2 text-xs opacity-80 break-words">
+                            {{ questionFee(question) > 0
+                                ? `เลือกคำตอบด้วยตัวเองแล้วกด "ตรวจคำตอบ" · ปิดแล้วเปิดดูใหม่ใช้อีก ${questionFee(question)} แต้ม`
+                                : 'เลือกคำตอบด้วยตัวเองแล้วกด "ตรวจคำตอบ" · เปิดดูเฉลยได้ฟรี'
+                            }}
+                        </p>
                     </div>
 
                     <!-- Actions & Feedback Area -->
-                    <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-4 border-t border-gray-100 dark:border-gray-700/50">
-                        <div class="min-w-0 flex-1 min-h-[40px] flex items-center">
+                    <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between pt-4 border-t border-gray-100 dark:border-gray-700/50">
+                        <div class="min-w-0 flex-1 sm:min-h-[40px] flex items-center">
                              <transition
                                 enter-active-class="transition ease-out duration-200"
                                 enter-from-class="opacity-0 translate-y-2"
                                 enter-to-class="opacity-100 translate-y-0"
                              >
-                                 <div v-if="answerResults[question.id]" class="flex items-center gap-3 font-medium px-4 py-2 rounded-lg" 
-                                      :class="answerResults[question.id].is_correct ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400'">
-                                    <Icon :icon="answerResults[question.id].is_correct ? 'fluent:checkmark-circle-24-filled' : 'fluent:dismiss-circle-24-filled'" class="w-6 h-6" />
-                                    <span>{{ answerResults[question.id].message }}</span>
-                                    <span v-if="answerResults[question.id].is_correct" class="text-sm opacity-80 ml-1">
+                                 <div v-if="answerResults[question.id]" class="flex items-center gap-2.5 sm:gap-3 font-medium px-3 sm:px-4 py-2 rounded-lg text-sm sm:text-base min-w-0" 
+                                      :class="answerResults[question.id].is_correct ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400' : 'bg-amber-50 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300'">
+                                    <Icon :icon="answerResults[question.id].is_correct ? 'fluent:checkmark-circle-24-filled' : 'fluent:dismiss-circle-24-filled'" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+                                    <span class="min-w-0 break-words">{{ answerResults[question.id].message }}</span>
+                                    <span v-if="answerResults[question.id].is_correct" class="text-xs sm:text-sm opacity-80 flex-shrink-0 whitespace-nowrap">
                                         (+{{ formatScore(answerResults[question.id].points) }} คะแนน)
                                     </span>
                                  </div>
                              </transition>
                         </div>
 
-                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center flex-shrink-0">
-                            <!-- ดูเฉลย: ใช้ได้หลังตอบครั้งแรก, ใช้แต้มเท่าค่าแก้คำตอบ -->
-                            <button
-                                v-if="isQuestionAnswered(question) && !answerResults[question.id]?.is_correct && !revealedKeys[question.id]"
-                                type="button"
-                                @click="revealAnswer(question)"
-                                :disabled="revealing[question.id]"
-                                class="min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-full border-2 border-green-500 text-green-700 dark:text-green-400 font-medium hover:bg-green-50 dark:hover:bg-green-900/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
-                            >
-                                <Icon icon="fluent:eye-24-regular" class="w-5 h-5" />
-                                <span>{{ revealing[question.id] ? 'กำลังเปิด...' : 'ดูเฉลย' }}</span>
-                                <span v-if="questionFee(question) > 0" class="text-xs opacity-80">({{ questionFee(question) }} แต้ม)</span>
-                            </button>
+                        <div class="flex flex-col sm:items-end gap-1.5 sm:ml-auto max-w-full">
+                            <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
+                                <!-- ดูเฉลย: ใช้ได้หลังตอบครั้งแรก, ใช้แต้มเท่าค่าแก้คำตอบ -->
+                                <button
+                                    v-if="isQuestionAnswered(question) && !answerResults[question.id]?.is_correct && !revealedKeys[question.id]"
+                                    type="button"
+                                    @click="revealAnswer(question)"
+                                    :disabled="revealing[question.id]"
+                                    class="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 sm:px-5 py-2.5 rounded-full border-2 border-green-500 text-green-700 dark:text-green-400 text-sm sm:text-base font-medium hover:bg-green-50 dark:hover:bg-green-900/20 disabled:opacity-50 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+                                >
+                                    <Icon icon="fluent:eye-24-regular" class="w-5 h-5 flex-shrink-0" />
+                                    <span>{{ revealing[question.id] ? 'กำลังเปิด...' : 'ดูเฉลย' }}</span>
+                                    <span v-if="questionFee(question) > 0" class="text-xs opacity-80">({{ questionFee(question) }} แต้ม)</span>
+                                </button>
 
-                            <button
-                                v-if="!answerResults[question.id]?.is_correct"
-                                @click="submitAnswer(question)"
-                                :disabled="!selectedAnswers[question.id] || submitting[question.id]"
-                                class="min-h-[44px] sm:min-h-0 px-8 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-medium rounded-full shadow-lg shadow-orange-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 transform active:scale-95 whitespace-nowrap"
+                                <button
+                                    v-if="!answerResults[question.id]?.is_correct"
+                                    type="button"
+                                    @click="submitAnswer(question)"
+                                    :disabled="!selectedAnswers[question.id] || submitting[question.id]"
+                                    class="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-6 sm:px-8 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm sm:text-base font-medium rounded-full shadow-lg shadow-orange-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 transform active:scale-95 whitespace-nowrap"
+                                >
+                                    <span v-if="submitting[question.id]" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin flex-shrink-0"></span>
+                                    <Icon v-else icon="fluent:checkmark-24-filled" class="w-5 h-5 flex-shrink-0" />
+                                    <span>
+                                        {{ submitting[question.id]
+                                            ? 'กำลังตรวจ...'
+                                            : (willChargeFee(question) ? `ตรวจคำตอบ · ${questionFee(question)} แต้ม` : 'ตรวจคำตอบ')
+                                        }}
+                                    </span>
+                                </button>
+                            </div>
+                            <p
+                                v-if="questionFee(question) > 0 && !answerResults[question.id]?.is_correct && !willChargeFee(question)"
+                                class="text-xs text-gray-500 dark:text-gray-400 text-center sm:text-right break-words"
                             >
-                                <span v-if="submitting[question.id]" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                                <span>{{ submitting[question.id] ? 'กำลังส่ง...' : 'ส่งคำตอบ' }}</span>
-                                <Icon v-if="!submitting[question.id]" icon="fluent:send-24-filled" class="w-5 h-5" />
-                            </button>
+                                {{ !isQuestionAnswered(question)
+                                    ? `ตอบครั้งแรกฟรี · แก้คำตอบครั้งละ ${questionFee(question)} แต้ม`
+                                    : `เปลี่ยนคำตอบใช้ ${questionFee(question)} แต้ม`
+                                }}
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -786,6 +845,7 @@ onUnmounted(() => {
             :correct-count="displayCorrectCount"
             :total-questions="displayTotalQuestions"
             :percentage="displayPercentage"
+            :counts-toward-grade="allQuestionsScored"
             :lesson-completed="lessonCompleted"
             :has-assignments="hasAssignments"
             :assignment-count="assignmentCount"
@@ -945,6 +1005,7 @@ onUnmounted(() => {
               :correct-count="displayCorrectCount"
               :total-questions="displayTotalQuestions"
               :percentage="displayPercentage"
+              :counts-toward-grade="allQuestionsScored"
               :lesson-completed="lessonCompleted"
               :has-assignments="hasAssignments"
               :assignment-count="assignmentCount"

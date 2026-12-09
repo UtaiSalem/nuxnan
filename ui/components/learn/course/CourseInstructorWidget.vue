@@ -79,7 +79,7 @@ const lessons = computed(() => {
         <NuxtLink 
           v-for="(lesson, index) in lessons" 
           :key="lesson.id" 
-          :to="`/Learn/Courses/${props.course.id}/lessons#lesson-${lesson.id}`"
+          :to="`/Learn/Courses/${props.course.id}/lessons/${lesson.id}`"
           class="flex items-center gap-3 p-4 hover:bg-gray-50 dark:hover:bg-vikinger-dark-100 transition-colors group"
         >
           <div class="w-8 h-8 rounded-lg bg-gray-100 dark:bg-vikinger-dark-100 flex items-center justify-center flex-shrink-0 group-hover:bg-indigo-500 group-hover:text-white transition-colors">

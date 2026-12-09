@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources\Learn\Course\members;
 
+use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserResource;
+use App\Services\Feed\CourseMemberPrivacy;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -15,13 +17,16 @@ class CourseMemberResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $canSeePrivate = CourseMemberPrivacy::for($request, (int) $this->course_id)->canSeePrivate($this->user_id);
+
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
             'course_id' => $this->course_id,
-            'user' => new UserResource($this->user),
+            'user' => $canSeePrivate ? new UserResource($this->user)
+                : ($this->relationLoaded('user') && $this->user ? new PublicUserResource($this->user) : null),
             'member_name' => $this->member_name,
-            'member_email' => $this->member_email,
+            'member_email' => $canSeePrivate ? $this->member_email : null,
             'group' => $this->group,
             'access_expiry_date' => $this->access_expiry_date,
             'completion_date' => $this->completion_date,
@@ -67,11 +72,11 @@ class CourseMemberResource extends JsonResource
             'grade_name' => $this->getGradeName(),
 
             // Eligibility fields — populated by controller batch-compute (no N+1)
-            'can_take_exam' => $this->eligibility_data['can_take_exam'] ?? null,
-            'eligibility_status' => $this->eligibility_data['eligibility_status'] ?? null,
-            'absence_percent' => $this->eligibility_data['attendance_stats']['absence_rate'] ?? null,
-            'eligibility_unlocked_at' => $this->eligibility_unlocked_at ?? null,
-            'unlock_options' => ($this->eligibility_data['can_take_exam'] ?? null) === false
+            'can_take_exam' => $canSeePrivate ? ($this->eligibility_data['can_take_exam'] ?? null) : null,
+            'eligibility_status' => $canSeePrivate ? ($this->eligibility_data['eligibility_status'] ?? null) : null,
+            'absence_percent' => $canSeePrivate ? ($this->eligibility_data['attendance_stats']['absence_rate'] ?? null) : null,
+            'eligibility_unlocked_at' => $canSeePrivate ? ($this->eligibility_unlocked_at ?? null) : null,
+            'unlock_options' => $canSeePrivate && ($this->eligibility_data['can_take_exam'] ?? null) === false
                                             ? ($this->eligibility_data['unlock_options'] ?? null)
                                             : null,
         ];
