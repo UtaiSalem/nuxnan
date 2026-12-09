@@ -73,7 +73,7 @@ const fetchQuizzes = async (options?: { silent?: boolean }) => {
   } catch (err: any) {
     console.error('Error fetching quizzes:', err)
     if (!silent) {
-      error.value = err.message || 'ไม่สามารถโหลดแบบทดสอบได้'
+      error.value = err.message || 'ไม่สามารถโหลดข้อสอบได้'
     }
   } finally {
     if (!silent) {
@@ -198,7 +198,7 @@ watch(isRoot, (nowRoot) => {
                 <Icon icon="healthicons:i-exam-qualification-outline" class="w-7 h-7 text-white" />
               </div>
               <div>
-                <h2 class="text-2xl font-bold text-white mb-1">แบบทดสอบทั้งหมด</h2>
+                <h2 class="text-2xl font-bold text-white mb-1">ข้อสอบทั้งหมด</h2>
                 <p class="text-white/80 text-sm">{{ quizzes.length }} ชุด</p>
               </div>
             </div>
@@ -222,10 +222,10 @@ watch(isRoot, (nowRoot) => {
             class="w-24 h-24 text-gray-300 dark:text-gray-600 mx-auto mb-4"
           />
           <h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-            ยังไม่มีแบบทดสอบในรายวิชานี้
+            ยังไม่มีข้อสอบในรายวิชานี้
           </h3>
           <p class="text-gray-600 dark:text-gray-400">
-            {{ isCourseAdmin ? 'เริ่มสร้างแบบทดสอบแรกของคุณ' : 'อาจารย์กำลังเตรียมแบบทดสอบอยู่' }}
+            {{ isCourseAdmin ? 'เริ่มสร้างแบบทดสอบแรกของคุณ' : 'อาจารย์กำลังเตรียมข้อสอบอยู่' }}
           </p>
         </div>
 

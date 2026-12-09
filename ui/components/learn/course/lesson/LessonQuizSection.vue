@@ -421,7 +421,7 @@ const submitAnswer = async (question: any) => {
     } catch (error: any) {
         console.error('Submit answer failed', error)
         // useApi เก็บ body ของ error ไว้ที่ err.data
-        swal.error(error?.data?.message || 'ส่งคำตอบไม่สำเร็จ')
+        swal.error(error?.data?.message || 'ตรวจคำตอบไม่สำเร็จ')
     } finally {
         submitting.value[question.id] = false
     }
@@ -539,7 +539,7 @@ onUnmounted(() => {
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h3 class="flex flex-wrap items-center gap-2 text-lg sm:text-xl font-bold text-gray-900 dark:text-white">
             <Icon icon="fluent:quiz-new-24-filled" class="w-6 h-6 text-orange-600 flex-shrink-0" />
-            แบบทดสอบ
+            แบบทดสอบท้ายบท
             <span v-if="isCreator || canAnswer" class="px-2 py-0.5 text-sm font-medium bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 rounded-full whitespace-nowrap">
             {{ questions.length }} ข้อ
             </span>

@@ -122,7 +122,7 @@ const runStep = (key: StepKey) => {
         </div>
         <div class="min-w-0 flex-1">
           <h4 :id="titleId" class="text-lg sm:text-xl font-bold text-green-800 dark:text-green-300 break-words">
-            ทำแบบทดสอบครบแล้ว 🎉
+            ทำแบบทดสอบท้ายบทครบแล้ว 🎉
           </h4>
           <p class="mt-1 text-xs sm:text-sm text-green-700/80 dark:text-green-400/80 break-words">
             คุณตอบถูกครบทุกข้อในบทเรียนนี้แล้ว เลือกขั้นตอนถัดไปด้านล่างเพื่อเรียนต่อได้เลย

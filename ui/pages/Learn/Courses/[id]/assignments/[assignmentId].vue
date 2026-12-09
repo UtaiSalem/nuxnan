@@ -51,7 +51,7 @@ const fetchAssignment = async () => {
     // Admin does NOT fetch answers automatically anymore (lazy load)
   } catch (error) {
     console.error('Failed to fetch assignment:', error)
-    swal.toast('ไม่สามารถโหลดข้อมูลภาระงานได้', 'error')
+    swal.toast('ไม่สามารถโหลดข้อมูลงานได้', 'error')
   } finally {
     isLoading.value = false
   }
@@ -226,7 +226,7 @@ onMounted(() => {
       class="mb-6 flex items-center gap-2 text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white transition-colors"
     >
       <Icon icon="fluent:arrow-left-24-regular" class="w-5 h-5" />
-      <span>กลับไปหน้ารวมภาระงาน</span>
+      <span>กลับไปหน้ารวมงาน</span>
     </button>
 
     <div v-if="!isLoading && assignment" class="space-y-8">
@@ -344,7 +344,7 @@ onMounted(() => {
      <!-- Not Found -->
     <div v-else-if="!isLoading" class="text-center py-20 text-gray-500">
        <div class="text-6xl mb-4">😕</div>
-       <h2 class="text-xl font-bold">ไม่พบข้อมูลภาระงาน</h2>
+       <h2 class="text-xl font-bold">ไม่พบข้อมูลงาน</h2>
     </div>
   </div>
 </template>

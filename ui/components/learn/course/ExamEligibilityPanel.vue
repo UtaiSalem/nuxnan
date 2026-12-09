@@ -189,7 +189,7 @@ const getMethodColor = (method: string) => {
         <div class="text-left">
           <h2 class="text-xl font-bold text-red-900 dark:text-red-400 mb-1">สิทธิ์สอบถูกระงับ</h2>
           <p class="text-red-700 dark:text-red-300/80">
-            คุณไม่มีสิทธิ์ทำแบบทดสอบนี้เนื่องจาก:
+            คุณยังไม่มีสิทธิ์สอบชุดนี้ เพราะ:
             <span class="font-bold underline">{{ eligibility?.reason || eligibility?.reasons?.join(', ') }}</span>
           </p>
         </div>

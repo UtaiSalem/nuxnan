@@ -261,7 +261,7 @@ const getProgressBarColor = (score, max) => {
 };
 
 const getActivityLabel = (activity, type) => {
-    if (activity?.status === 'none') return type === 'assignment' ? 'ไม่มีแบบฝึกหัด' : 'ไม่มีแบบทดสอบ';
+    if (activity?.status === 'none') return type === 'assignment' ? 'ไม่มีงาน' : 'ไม่มีข้อสอบ';
     const labels = {
         not_attempted: 'ยังไม่ส่ง',
         submitted: 'รอตรวจ',
@@ -310,7 +310,7 @@ const activeTab = ref('lessons');
 const tabs = [
     { id: 'lessons', label: 'คะแนนจากบทเรียน', shortLabel: 'บทเรียน', icon: 'fluent:book-open-24-filled' },
     { id: 'assignments', label: 'คะแนนจากงานที่มอบหมาย', shortLabel: 'งาน', icon: 'fluent:document-text-24-filled' },
-    { id: 'quizzes', label: 'คะแนนจากแบบทดสอบ', shortLabel: 'ทดสอบ', icon: 'fluent:quiz-new-24-filled' },
+    { id: 'quizzes', label: 'คะแนนจากข้อสอบ', shortLabel: 'ข้อสอบ', icon: 'fluent:quiz-new-24-filled' },
 ];
 
 const getTabCount = (tabId) => {
@@ -905,7 +905,7 @@ const showGradeAcceptance = computed(() => {
                                       </div>
                                       <span class="text-[10px] sm:text-xs px-2 py-1 rounded-full flex-shrink-0 font-medium"
                                           :class="lesson.completed ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400'">
-                                          {{ lesson.completed ? 'เรียนแล้ว' : 'ยังไม่เรียน' }}
+                                          {{ lesson.completed ? 'อ่านจบแล้ว' : 'ยังไม่ได้อ่าน' }}
                                       </span>
                                   </div>
                                   <!-- Reading + Activity progress -->
@@ -929,8 +929,8 @@ const showGradeAcceptance = computed(() => {
 
                                       <!-- Activity scores (assignments / quizzes) -->
                                       <template v-for="activity in [
-                                          { key: 'assignments', label: 'คะแนนแบบฝึกหัด', color: 'bg-purple-500', type: 'assignment' },
-                                          { key: 'quizzes', label: 'คะแนนแบบทดสอบ', color: 'bg-amber-500', type: 'quiz' }
+                                          { key: 'assignments', label: 'คะแนนงาน', color: 'bg-purple-500', type: 'assignment' },
+                                          { key: 'quizzes', label: 'คะแนนข้อสอบ', color: 'bg-amber-500', type: 'quiz' }
                                       ]" :key="activity.key">
                                           <div v-if="lesson.activity_progress?.[activity.key] && lesson.activity_progress[activity.key].status !== 'none'">
                                               <div class="flex items-center justify-between mb-1 text-xs">
@@ -1115,13 +1115,13 @@ const showGradeAcceptance = computed(() => {
                      <div class="px-3 sm:px-4 py-3 sm:py-4 border-b border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 flex justify-between items-center">
                          <h3 class="text-sm sm:text-base font-semibold text-gray-800 dark:text-white flex items-center gap-2">
                              <Icon icon="fluent:quiz-new-24-filled" class="w-4 h-4 sm:w-5 sm:h-5 text-purple-500" />
-                             รายการแบบทดสอบ
+                             รายการข้อสอบ
                          </h3>
                          <span class="text-xs sm:text-sm text-gray-500 bg-gray-100 dark:bg-gray-700 px-2 py-0.5 rounded-full">{{ stats.completedQuizzes }}/{{ stats.totalQuizzes }}</span>
                      </div>
                      <div class="divide-y divide-gray-100 dark:divide-gray-700">
                         <div v-if="data.quizzes && data.quizzes.length === 0" class="p-8 text-center text-gray-500">
-                            ไม่มีแบบทดสอบในรายวิชานี้
+                            ไม่มีข้อสอบในรายวิชานี้
                         </div>
                          <div v-for="quiz in data.quizzes" :key="quiz.id" class="px-3 sm:px-4 py-3 sm:py-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition-colors">
                               <div class="flex flex-col gap-2 sm:gap-3">

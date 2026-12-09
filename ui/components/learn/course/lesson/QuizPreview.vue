@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<Props>(), {
       <div class="flex-1">
         <h4 class="font-semibold text-gray-900 dark:text-white mb-2 flex items-center gap-2">
           <Icon icon="fluent:quiz-new-24-filled" class="w-5 h-5 text-orange-600 dark:text-orange-400" />
-          แบบทดสอบประจำบทเรียน
+          แบบทดสอบท้ายบท
         </h4>
 
         <!-- Meta Info -->
@@ -50,7 +50,7 @@ const props = withDefaults(defineProps<Props>(), {
               : 'bg-orange-500 text-white hover:bg-orange-600'
           ]"
         >
-          {{ bestScore !== undefined ? 'ทำแบบทดสอบอีกครั้ง' : 'เริ่มทำแบบทดสอบ' }}
+          {{ bestScore !== undefined ? 'ทบทวนคำตอบ' : 'เริ่มทำแบบทดสอบท้ายบท' }}
           <Icon icon="fluent:arrow-right-24-regular" class="w-4 h-4 inline ml-1" />
         </button>
       </div>

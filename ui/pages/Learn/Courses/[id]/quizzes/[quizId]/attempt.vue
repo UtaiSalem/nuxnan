@@ -549,7 +549,7 @@ const submitAttempt = async () => {
 
           <div v-else class="flex flex-col items-center justify-center p-20 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700">
              <Icon icon="fluent:document-error-24-regular" class="w-16 h-16 text-gray-300 mb-4" />
-             <h3 class="text-xl font-medium text-gray-600 dark:text-gray-400">ยังไม่มีคำถามในแบบทดสอบนี้</h3>
+             <h3 class="text-xl font-medium text-gray-600 dark:text-gray-400">ยังไม่มีคำถามในข้อสอบชุดนี้</h3>
              <p class="text-gray-400 mt-2">โปรดติดต่อผู้สอน</p>
           </div>
       </div>

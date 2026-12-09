@@ -238,11 +238,11 @@ const handleSubmitAnswer = async (assignmentId: number, answerData: { content: s
             assignment.answers.push(response.newAnswer)
         }
       }
-      swal.toast('ส่งคำตอบเรียบร้อยแล้ว', 'success')
+      swal.toast('ส่งงานเรียบร้อยแล้ว', 'success')
     }
   } catch (error: any) {
     console.error('Failed to submit answer:', error)
-    swal.error(error?.data?.message || 'ไม่สามารถส่งคำตอบได้')
+    swal.error(error?.data?.message || 'ส่งงานไม่สำเร็จ')
   }
 }
 
@@ -1495,7 +1495,7 @@ const submitReply = async (parentComment: any) => {
         <div v-if="exercisesLocked" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 sm:p-6 text-center mb-6">
           <Icon icon="fluent:lock-closed-24-filled" class="w-12 h-12 text-amber-500 mx-auto mb-3" />
           <h4 class="text-lg font-bold text-amber-800 dark:text-amber-400 mb-1">ส่วนนี้ถูกล็อกอยู่</h4>
-          <p class="text-amber-700 dark:text-amber-500 text-sm mb-4">คุณต้องทำเครื่องหมายว่า "อ่านแล้ว" ในหน้าบทเรียนก่อน จึงจะสามารถทำแบบฝึกหัดได้</p>
+          <p class="text-amber-700 dark:text-amber-500 text-sm mb-4">คุณต้องทำเครื่องหมายว่า "อ่านแล้ว" ในหน้าบทเรียนก่อน จึงจะส่งงานได้</p>
           <div v-if="markCompleteLocked" class="text-amber-700 dark:text-amber-500 text-sm break-words">
             <p class="font-semibold">{{ markCompleteLockLabel }}</p>
             <p class="mt-1">{{ markCompleteLockHint }}</p>
@@ -1534,10 +1534,10 @@ const submitReply = async (parentComment: any) => {
               <Icon icon="fluent:clipboard-task-24-regular" class="w-10 h-10 text-green-500 dark:text-green-400" />
             </div>
             <h4 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-              ยังไม่มีแบบฝึกหัด
+              ยังไม่มีงาน
             </h4>
             <p class="text-gray-500 dark:text-gray-400 max-w-sm">
-              บทเรียนนี้ยังไม่มีแบบฝึกหัดให้ทำ {{ isCreator ? 'คุณสามารถเพิ่มแบบฝึกหัดได้โดยคลิกที่ปุ่มด้านบน' : 'กรุณารอผู้สอนเพิ่มแบบฝึกหัด' }}
+              บทเรียนนี้ยังไม่มีงาน {{ isCreator ? 'คุณสามารถเพิ่มงานได้โดยคลิกที่ปุ่มด้านบน' : 'กรุณารอผู้สอนมอบหมายงาน' }}
             </p>
           </div>
         </template>
@@ -1548,7 +1548,7 @@ const submitReply = async (parentComment: any) => {
         <!-- Quiz Locked Banner -->
         <div v-if="quizLockedWithQuestions" class="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 sm:p-6 text-center">
           <Icon icon="fluent:lock-closed-24-filled" class="w-12 h-12 text-amber-500 mx-auto mb-3" />
-          <h4 class="text-lg font-bold text-amber-800 dark:text-amber-400 mb-1">แบบทดสอบถูกล็อกอยู่</h4>
+          <h4 class="text-lg font-bold text-amber-800 dark:text-amber-400 mb-1">แบบทดสอบท้ายบทยังล็อกอยู่</h4>
           <p class="text-amber-700 dark:text-amber-500 text-sm mb-4">แบบทดสอบท้ายบทนี้มี {{ questionCount }} ข้อ — อ่านเนื้อหาบทเรียนให้ครบก่อน จึงจะเปิดทำได้</p>
           <div class="text-amber-700 dark:text-amber-500 text-sm break-words">
             <p class="font-semibold">{{ markCompleteLockLabel }}</p>
