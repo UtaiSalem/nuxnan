@@ -32,7 +32,8 @@
 - agy: `--model gemini-4-neon-high --mode accept-edits` · โควตาโมเดล Claude ของ agy กลับมาราว 2026-12-13
 
 ### Branch / Git State
-- `main` (remote) = `a814a890` (#87) + คอมมิต worklog นี้ · branch `feat/student-learning-p1i2-teacher` ยังอยู่ทั้ง local + remote (ไม่ได้ลบ — squash-merged แล้ว **ห้าม merge ซ้ำ**)
+- `main` (remote) = `a814a890` (#87) + คอมมิต worklog · branch `feat/student-learning-p1i2-teacher` **ลบแล้ว** ทั้ง local + remote (เคยชี้ `4c7d4573` — งานครบใน main แล้ว)
+- `main` local ในโฟลเดอร์หลักอัปเดตเป็น `e4e4de87` ด้วย `git fetch origin main:main` (ไม่ได้ checkout — โฟลเดอร์หลักอยู่ที่ `feat/student-learning-p1k` ของ session อื่น มีไฟล์ uncommitted ของเขา: `MyLearningOverview.vue`, `useMyLearning.ts`, `CourseStepTrack.vue` ใหม่)
 - worktree `sweet-saha-d8ec27` อยู่ที่ detached HEAD บน main · ไม่มี uncommitted
 
 ---
