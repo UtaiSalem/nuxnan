@@ -9,6 +9,7 @@ import TopicAccordion from './TopicAccordion.vue'
 import TopicFormModal from './TopicFormModal.vue'
 import TopicOrderWidget from './TopicOrderWidget.vue'
 import LessonInteractionTabs from './LessonInteractionTabs.vue'
+import type { LessonStepId, LessonStepState } from './LessonStepBar.vue'
 import Swal from 'sweetalert2'
 import ImageGalleryModal from '~/components/ImageGalleryModal.vue'
 import { getYoutubeVideoId, getYoutubeThumbnailUrl, getYoutubeEmbedUrl } from '~/utils/youtube'
@@ -50,12 +51,16 @@ const emit = defineEmits<{
   'topic-updated': [topic: any]
   'topic-deleted': [topicId: number]
   'topics-reordered': [topics: any[]]
+  'step-state': [state: LessonStepState]
 }>()
 
 const api = useApi()
+const authStore = useAuthStore()
 const courseStore = useCourseStore()
 const swal = useSweetAlert()
 const route = useRoute()
+
+const isTeacherView = computed(() => props.isAdmin || authStore.user?.id === props.lesson.creater?.id)
 
 // Permalink to the lesson's own page. The card is reused on that page too, so
 // the title stays plain text there instead of linking to itself.
@@ -140,6 +145,21 @@ onMounted(async () => {
 
 // ref ไปยัง LessonInteractionTabs เพื่อ sync สถานะหลัง auto-complete
 const interactionTabsRef = ref<any>(null)
+const contentSectionRef = ref<HTMLElement | null>(null)
+const topicsSectionRef = ref<HTMLElement | null>(null)
+
+const openStep = (step: LessonStepId) => {
+  if (step === 'read') {
+    const target = hasTopics.value && topicsSectionRef.value
+      ? topicsSectionRef.value
+      : contentSectionRef.value
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    return
+  }
+  interactionTabsRef.value?.openTab?.(step)
+}
+
+defineExpose({ openStep })
 
 // เฟส 2: จับเวลาอ่านเนื้อหาบทเรียน — มีผลเฉพาะบทเรียนที่ไม่มีหัวข้อย่อย
 // (บทเรียนที่มีหัวข้อย่อย: อ่านหัวข้อครบ = ผ่านเลย ตามที่เจ้าของโปรเจคเคาะ)
@@ -528,6 +548,7 @@ const publicationStatusColor = computed(() => {
     <div class="relative">
       <!-- Cover with gradient and icon -->
       <div
+        v-if="isTeacherView"
         class="relative h-32 sm:h-40 bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-blue-900/20 dark:via-purple-900/20 dark:to-pink-900/20 overflow-hidden rounded-t-2xl"
       >
         <!-- Default gradient with animated icon -->
@@ -547,7 +568,11 @@ const publicationStatusColor = computed(() => {
       </div>
 
       <!-- Unified overlay bar: badges left, access + admin right — no overlap possible -->
-      <div class="absolute top-2 left-2 right-2 sm:top-4 sm:left-4 sm:right-4 flex items-start justify-between gap-2 sm:gap-3">
+      <div
+        :class="isTeacherView
+          ? 'absolute top-2 left-2 right-2 sm:top-4 sm:left-4 sm:right-4 flex items-start justify-between gap-2 sm:gap-3'
+          : 'flex flex-wrap gap-1.5 px-4 pt-4 sm:px-6 sm:pt-6 items-start justify-between'"
+      >
 
         <!-- Left group: publication status, order, reading time, position -->
         <div class="flex flex-wrap gap-1.5 sm:gap-2 min-w-0">
@@ -569,8 +594,9 @@ const publicationStatusColor = computed(() => {
             บทที่ {{ displayOrder }}
           </span>
 
-          <!-- Reading Time Badge -->
+          <!-- Reading Time Badge (teacher view only; student sees Quick Stats below) -->
           <span
+            v-if="isTeacherView"
             class="inline-flex items-center gap-1 sm:gap-2 px-2.5 py-1 sm:px-4 sm:py-2 rounded-full whitespace-nowrap bg-purple-500/90 backdrop-blur-md text-white text-[11px] sm:text-sm font-bold shadow-lg ring-1 ring-white/20 transition-transform hover:scale-105"
           >
             <Icon icon="fluent:clock-24-filled" class="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" />
@@ -740,7 +766,7 @@ const publicationStatusColor = computed(() => {
       <!-- Sensitive Content Container -->
       <template v-if="!isLocked">
         <!-- Main Content -->
-        <div class="relative">
+        <div ref="contentSectionRef" class="relative scroll-mt-[var(--lesson-sticky-offset,8rem)]">
           <h3 class="flex flex-wrap items-center gap-2 text-base sm:text-lg font-semibold text-gray-900 dark:text-white mb-4">
             <Icon icon="fluent:document-text-24-filled" class="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
             เนื้อหาบทเรียน
@@ -867,7 +893,7 @@ const publicationStatusColor = computed(() => {
         </div>
 
         <!-- Topics Section -->
-        <div v-if="hasTopics || isAdmin" class="mt-8">
+        <div v-if="hasTopics || isAdmin" ref="topicsSectionRef" class="mt-8 scroll-mt-[var(--lesson-sticky-offset,8rem)]">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 class="flex min-w-0 flex-wrap items-center gap-2 text-base sm:text-lg font-semibold text-gray-900 dark:text-white">
                   <Icon icon="fluent:book-open-24-filled" class="w-6 h-6 text-purple-600 dark:text-purple-400" />
@@ -962,6 +988,7 @@ const publicationStatusColor = computed(() => {
           @bookmark="$emit('bookmark', lesson.id)"
           @share="$emit('share', lesson)"
           @complete="handleComplete"
+          @step-state="$emit('step-state', $event)"
         />
       </template>
 

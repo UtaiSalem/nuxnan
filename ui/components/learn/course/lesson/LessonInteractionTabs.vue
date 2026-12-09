@@ -8,6 +8,7 @@ import AssignmentGradingModal from './AssignmentGradingModal.vue'
 // import QuizPreview from './QuizPreview.vue' // Replaced by LessonQuizSection
 import LessonQuizSection from './LessonQuizSection.vue'
 import QuestionFormModal from './QuestionFormModal.vue'
+import type { LessonStepState } from './LessonStepBar.vue'
 
 interface TopicSummary {
   total_topics: number
@@ -45,6 +46,7 @@ const emit = defineEmits<{
   comment: [content: string]
   'add-comment': [content: string]
   complete: [lessonId: number]
+  'step-state': [state: LessonStepState]
 }>()
 
 // Avatar composable
@@ -58,6 +60,9 @@ const swal = useSweetAlert()
 // Active tab
 type TabType = 'reaction' | 'assignment' | 'quiz'
 const activeTab = ref<TabType>('reaction')
+const userPickedTab = ref(false)
+const initialProgressLoaded = ref(false)
+const tabBarRef = ref<HTMLElement | null>(null)
 
 // State for reactions
 const isLiked = ref(props.lesson.is_liked_by_auth || false)
@@ -88,6 +93,13 @@ const gradingAssignment = ref<any>(null)
 const isCreator = computed(() => {
   return props.isAdmin || authStore.user?.id === props.lesson.creater?.id
 })
+
+const canAnswer = computed(() => props.lesson.can_answer_questions !== false)
+
+const countInitialQuizAnswered = (questions?: any[]) =>
+  (questions || []).filter((q: any) => !!q?.user_answer).length
+
+const quizAnswered = ref(countInitialQuizAnswered(props.lesson.questions))
 
 const quizLocked = computed(() => !isCreator.value && !isCompleted.value && !props.canMarkComplete)
 
@@ -358,15 +370,19 @@ const ensureCourseLessonsLoaded = async () => {
 }
 
 const selectTab = (tab: TabType) => {
+  userPickedTab.value = true
   activeTab.value = tab
   if (tab === 'quiz') ensureCourseLessonsLoaded()
 }
 
+const openTab = async (tab: TabType) => {
+  selectTab(tab)
+  await nextTick()
+  tabBarRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
 const goToAssignments = () => {
-  activeTab.value = 'assignment'
-  nextTick(() => {
-    document.getElementById(`lesson-${props.lesson.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  })
+  openTab('assignment')
 }
 
 const goToNextLesson = () => {
@@ -403,29 +419,105 @@ const handleAssignmentSubmit = (newAssignment: any) => {
 const hasAssignments = computed(() => props.lesson.assignments && props.lesson.assignments.length > 0)
 const hasQuestions = computed(() => props.lesson.questions && props.lesson.questions.length > 0)
 const assignmentCount = computed(() => props.lesson.assignments?.length || 0)
+const submittedAssignmentCount = computed(() =>
+  (props.lesson.assignments || []).filter((a: any) => (a?.answers?.length || 0) > 0).length
+)
 // ผู้สร้างเห็นคำถามจริงเสมอ (แก้ไข/เพิ่มได้) · นักเรียนที่ยังล็อกใช้จำนวนจาก backend
 const questionCount = computed(() => isCreator.value
   ? (props.lesson.questions?.length || 0)
   : (props.lesson.questions?.length || props.lesson.questions_count || 0))
 const quizLockedWithQuestions = computed(() => quizLocked.value && questionCount.value > 0)
 
+const nextAction = computed<LessonStepState['nextAction']>(() => {
+  if (isCreator.value) return null
+  if (!isCompleted.value && markCompleteLocked.value) return 'read'
+  if (!isCompleted.value) return 'mark'
+  if (canAnswer.value && questionCount.value > 0 && quizAnswered.value < questionCount.value) return 'quiz'
+  if (canAnswer.value && submittedAssignmentCount.value < assignmentCount.value) return 'assignment'
+  if (!canAnswer.value) return nextLesson.value ? 'next' : 'done'
+  return nextLesson.value ? 'next' : 'progress'
+})
+
+const stepState = computed<LessonStepState>(() => ({
+  isCreator: isCreator.value,
+  canAnswer: canAnswer.value,
+  read: {
+    done: isCompleted.value,
+    topicsDone: props.topicSummary?.completed_topics || 0,
+    topicsTotal: props.topicSummary?.total_topics || 0,
+    remainingSeconds: Math.max(0, props.readTime?.remaining_seconds || 0),
+    locked: markCompleteLocked.value,
+  },
+  quiz: {
+    total: questionCount.value,
+    answered: quizAnswered.value,
+    locked: quizLockedWithQuestions.value,
+  },
+  assignments: {
+    total: assignmentCount.value,
+    submitted: submittedAssignmentCount.value,
+  },
+  nextAction: nextAction.value,
+}))
+
+watch(stepState, (state) => {
+  emit('step-state', state)
+}, { immediate: true, deep: true })
+
+const studentQuizButtonLabel = computed(() => {
+  const remaining = quizAnswered.value === 0
+    ? questionCount.value
+    : Math.max(0, questionCount.value - quizAnswered.value)
+  return `อ่านจบแล้ว ✓ ไปทำแบบทดสอบท้ายบท (${remaining} ข้อ)`
+})
+
+const studentAssignmentButtonLabel = computed(() => {
+  const remaining = Math.max(0, assignmentCount.value - submittedAssignmentCount.value)
+  return `ไปส่งงาน (${remaining} ชิ้น)`
+})
+
+const nextLessonPrefix = computed(() => {
+  const order = Number(props.lesson?.display_order)
+  return Number.isFinite(order) && order > 0 ? `ไปบทที่ ${order + 1}:` : 'ไปบทถัดไป:'
+})
+
+const handleStudentNextAction = () => {
+  switch (nextAction.value) {
+    case 'mark':
+      toggleProgress()
+      break
+    case 'quiz':
+      openTab('quiz')
+      break
+    case 'assignment':
+      openTab('assignment')
+      break
+    case 'next':
+      goToNextLesson()
+      break
+    case 'progress':
+      goToMyProgress()
+      break
+  }
+}
+
 // Comments data - use localComments for reactive updates
 const getCommentAvatar = (comment: any) => getAvatarUrl(comment?.user || comment?.author)
 
-// Tab configuration
-const tabs = computed(() => [
+// Tab configuration (ลำดับใหม่ทุกคน: quiz · assignment · reaction)
+const allTabs = computed(() => [
   {
-    id: 'reaction' as TabType,
-    label: 'รีแอคชั่น',
-    icon: 'fluent:emoji-24-regular',
-    activeIcon: 'fluent:emoji-24-filled',
-    count: likeCount.value + commentCount.value,
-    locked: false,
-    color: 'blue',
+    id: 'quiz' as TabType,
+    label: 'แบบทดสอบท้ายบท',
+    icon: 'fluent:quiz-new-24-regular',
+    activeIcon: 'fluent:quiz-new-24-filled',
+    count: questionCount.value,
+    locked: quizLockedWithQuestions.value,
+    color: 'orange',
   },
   {
     id: 'assignment' as TabType,
-    label: 'แบบฝึกหัด',
+    label: 'งาน',
     icon: 'fluent:clipboard-task-24-regular',
     activeIcon: 'fluent:clipboard-task-24-filled',
     count: assignmentCount.value,
@@ -433,15 +525,63 @@ const tabs = computed(() => [
     color: 'green',
   },
   {
-    id: 'quiz' as TabType,
-    label: 'แบบทดสอบ',
-    icon: 'fluent:quiz-new-24-regular',
-    activeIcon: 'fluent:quiz-new-24-filled',
-    count: questionCount.value,
-    locked: quizLockedWithQuestions.value,
-    color: 'orange',
+    id: 'reaction' as TabType,
+    label: 'ความคิดเห็น',
+    icon: 'fluent:emoji-24-regular',
+    activeIcon: 'fluent:emoji-24-filled',
+    count: likeCount.value + commentCount.value,
+    locked: false,
+    color: 'blue',
   },
 ])
+
+const tabs = computed(() => {
+  if (isCreator.value) return allTabs.value
+  return allTabs.value.filter((tab) => {
+    if (tab.id === 'quiz') return questionCount.value > 0
+    if (tab.id === 'assignment') return assignmentCount.value > 0
+    return true
+  })
+})
+
+const applyAutoTab = () => {
+  if (userPickedTab.value || !initialProgressLoaded.value) return
+  if (isCreator.value) {
+    activeTab.value = 'reaction'
+    return
+  }
+  let target: TabType = 'reaction'
+  if (questionCount.value > 0 && quizAnswered.value < questionCount.value) {
+    target = 'quiz'
+  } else if (submittedAssignmentCount.value < assignmentCount.value) {
+    target = 'assignment'
+  }
+  activeTab.value = target
+  if (target === 'quiz') {
+    ensureCourseLessonsLoaded()
+  }
+}
+
+watch(
+  [
+    initialProgressLoaded,
+    isCreator,
+    isCompleted,
+    questionCount,
+    quizAnswered,
+    assignmentCount,
+    submittedAssignmentCount,
+  ],
+  () => {
+    applyAutoTab()
+  }
+)
+
+watch(tabs, (visible) => {
+  if (!visible.some((t) => t.id === activeTab.value)) {
+    activeTab.value = 'reaction'
+  }
+})
 
 // Methods
 const handleLike = () => {
@@ -526,22 +666,50 @@ const toggleProgress = async () => {
 
 // Fetch progress on mount
 const fetchProgress = async () => {
+  const currentLessonId = props.lesson.id
   try {
-    const response = await api.get(`/api/lessons/${props.lesson.id}/progress`) as any
-    if (response.success && response.progress) {
+    const response = await api.get(`/api/lessons/${currentLessonId}/progress`) as any
+    if (props.lesson.id === currentLessonId && response.success && response.progress) {
       isCompleted.value = response.progress.is_completed
     }
   } catch (error) {
     console.error('Failed to fetch progress:', error)
+  } finally {
+    if (props.lesson.id === currentLessonId) {
+      initialProgressLoaded.value = true
+    }
   }
 }
 
+watch(() => props.lesson.id, () => {
+  userPickedTab.value = false
+  initialProgressLoaded.value = false
+  activeTab.value = 'reaction'
+  isCompleted.value = props.lesson.progress?.status === 'completed' || false
+  quizAnswered.value = countInitialQuizAnswered(props.lesson.questions)
+  fetchProgress()
+  if (!isCreator.value) {
+    ensureCourseLessonsLoaded()
+  }
+})
+
+watch(() => props.lesson.course_id, () => {
+  lessonsRequested.value = false
+  fetchedLessons.value = []
+  if (!isCreator.value) {
+    ensureCourseLessonsLoaded()
+  }
+})
+
 onMounted(() => {
   fetchProgress()
+  if (!isCreator.value) {
+    ensureCourseLessonsLoaded()
+  }
 })
 
 // ให้ LessonPost สั่ง refetch ได้หลัง backend auto-complete บทเรียนจากการอ่านหัวข้อย่อยครบ
-defineExpose({ syncProgress: fetchProgress })
+defineExpose({ syncProgress: fetchProgress, openTab })
 
 const handleComment = () => {
   emit('comment', '')
@@ -806,45 +974,109 @@ const submitReply = async (parentComment: any) => {
 
 <template>
   <div class="border-t border-gray-200 dark:border-gray-700 pt-4">
-    <!-- Mark as Complete Button -->
+    <!-- Mark as Complete / Next Action Button -->
     <div class="mb-4">
-      <button
-        @click="toggleProgress"
-        :disabled="isTogglingProgress || markCompleteLocked"
-        class="w-full min-h-[44px] flex items-center justify-center gap-2 sm:gap-3 py-3 px-4 sm:px-6 rounded-xl font-semibold text-sm sm:text-base transition-all duration-300"
-        :class="markCompleteLocked
-          ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
-          : isCompleted
-            ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/30 transform hover:scale-[1.02]'
-            : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30 hover:from-blue-600 hover:to-blue-700 transform hover:scale-[1.02]'"
-      >
-        <Icon
-          v-if="isTogglingProgress"
-          icon="eos-icons:bubble-loading"
-          class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
-        />
-        <template v-else-if="markCompleteLocked">
-          <Icon icon="fluent:lock-closed-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
-          <span class="min-w-0 flex-1 text-center break-words">{{ markCompleteLockLabel }}</span>
-        </template>
-        <template v-else>
+      <!-- Creator view: unchanged -->
+      <template v-if="isCreator">
+        <button
+          @click="toggleProgress"
+          :disabled="isTogglingProgress || markCompleteLocked"
+          class="w-full min-h-[44px] flex items-center justify-center gap-2 sm:gap-3 py-3 px-4 sm:px-6 rounded-xl font-semibold text-sm sm:text-base transition-all duration-300"
+          :class="markCompleteLocked
+            ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
+            : isCompleted
+              ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/30 transform hover:scale-[1.02]'
+              : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30 hover:from-blue-600 hover:to-blue-700 transform hover:scale-[1.02]'"
+        >
           <Icon
-            :icon="isCompleted ? 'fluent:checkmark-circle-24-filled' : 'fluent:checkbox-unchecked-24-regular'"
+            v-if="isTogglingProgress"
+            icon="eos-icons:bubble-loading"
             class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
           />
-          <span class="whitespace-nowrap">{{ isCompleted ? '✓ อ่านแล้ว' : 'ทำเครื่องหมายว่าอ่านแล้ว' }}</span>
-        </template>
-      </button>
-      <p v-if="markCompleteLocked" class="mt-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center break-words">
-        {{ markCompleteLockHint }}
-      </p>
+          <template v-else-if="markCompleteLocked">
+            <Icon icon="fluent:lock-closed-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <span class="min-w-0 flex-1 text-center break-words">{{ markCompleteLockLabel }}</span>
+          </template>
+          <template v-else>
+            <Icon
+              :icon="isCompleted ? 'fluent:checkmark-circle-24-filled' : 'fluent:checkbox-unchecked-24-regular'"
+              class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
+            />
+            <span class="whitespace-nowrap">{{ isCompleted ? '✓ อ่านแล้ว' : 'ทำเครื่องหมายว่าอ่านแล้ว' }}</span>
+          </template>
+        </button>
+        <p v-if="markCompleteLocked" class="mt-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center break-words">
+          {{ markCompleteLockHint }}
+        </p>
+      </template>
+
+      <!-- Student view: single next-step action button -->
+      <template v-else>
+        <button
+          type="button"
+          @click="handleStudentNextAction"
+          :disabled="nextAction === 'read' || nextAction === 'done' || (nextAction === 'mark' && isTogglingProgress)"
+          class="w-full min-h-[44px] flex items-center justify-center gap-2 sm:gap-3 py-3 px-4 sm:px-6 rounded-xl font-semibold text-sm sm:text-base transition-all duration-300"
+          :class="nextAction === 'read'
+            ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
+            : nextAction === 'done'
+              ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/30 cursor-default'
+              : nextAction === 'next' || nextAction === 'progress'
+                ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/30 hover:from-green-600 hover:to-emerald-700 transform hover:scale-[1.02]'
+                : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30 hover:from-blue-600 hover:to-blue-700 transform hover:scale-[1.02]'"
+        >
+          <Icon
+            v-if="nextAction === 'mark' && isTogglingProgress"
+            icon="eos-icons:bubble-loading"
+            class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
+          />
+          <template v-else-if="nextAction === 'read'">
+            <Icon icon="fluent:lock-closed-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <span class="min-w-0 flex-1 text-center break-words">{{ markCompleteLockLabel }}</span>
+          </template>
+          <template v-else-if="nextAction === 'mark'">
+            <Icon icon="fluent:checkbox-unchecked-24-regular" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <span class="min-w-0 text-center break-words">ทำเครื่องหมายว่าอ่านแล้ว</span>
+          </template>
+          <template v-else-if="nextAction === 'quiz'">
+            <Icon icon="fluent:quiz-new-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <span class="min-w-0 text-center break-words">{{ studentQuizButtonLabel }}</span>
+          </template>
+          <template v-else-if="nextAction === 'assignment'">
+            <Icon icon="fluent:clipboard-task-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <span class="min-w-0 text-center break-words">{{ studentAssignmentButtonLabel }}</span>
+          </template>
+          <template v-else-if="nextAction === 'next'">
+            <span class="min-w-0 flex items-center justify-center gap-1">
+              <span class="flex-shrink-0 whitespace-nowrap">{{ nextLessonPrefix }}</span>
+              <span class="min-w-0 truncate">{{ nextLesson?.title }}</span>
+            </span>
+            <Icon icon="fluent:arrow-right-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+          </template>
+          <template v-else-if="nextAction === 'progress'">
+            <Icon icon="fluent:checkmark-circle-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <span class="min-w-0 text-center break-words">ทำครบทุกขั้นที่เปิดอยู่แล้ว · ดูภาพรวมการเรียน</span>
+          </template>
+          <template v-else-if="nextAction === 'done'">
+            <Icon icon="fluent:checkmark-circle-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
+            <span class="min-w-0 text-center break-words">✓ อ่านจบแล้ว</span>
+          </template>
+        </button>
+        <p v-if="nextAction === 'read'" class="mt-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400 text-center break-words">
+          {{ markCompleteLockHint }}
+        </p>
+      </template>
     </div>
 
     <!-- Tab Navigation -->
-    <div class="flex items-stretch gap-1 mb-4 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl">
+    <div
+      ref="tabBarRef"
+      class="flex items-stretch gap-1 mb-4 bg-gray-100 dark:bg-gray-700/50 p-1 rounded-xl scroll-mt-[var(--lesson-sticky-offset,8rem)]"
+    >
       <button
         v-for="tab in tabs"
         :key="tab.id"
+        type="button"
         @click="selectTab(tab.id)"
         :aria-label="tab.locked ? `${tab.label} ${tab.count} ข้อ (ล็อกอยู่)` : undefined"
         class="relative flex-1 min-w-0 min-h-[44px] flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 py-2 sm:py-3 px-1 sm:px-4 rounded-lg font-medium text-xs sm:text-sm transition-all duration-200"
@@ -858,7 +1090,7 @@ const submitReply = async (parentComment: any) => {
           :icon="activeTab === tab.id ? tab.activeIcon : tab.icon"
           class="w-5 h-5 flex-shrink-0"
         />
-        <span class="whitespace-nowrap">{{ tab.label }}</span>
+        <span class="min-w-0 max-w-full text-center leading-tight break-words sm:whitespace-nowrap">{{ tab.label }}</span>
         <span
           v-if="tab.count > 0"
           class="absolute top-0.5 right-0.5 sm:static px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-xs font-bold leading-none rounded-full"
@@ -1342,6 +1574,7 @@ const submitReply = async (parentComment: any) => {
             @go-assignments="goToAssignments"
             @go-next-lesson="goToNextLesson"
             @go-progress="goToMyProgress"
+            @progress="(p) => quizAnswered = p.answered"
         />
       </div>
     </div>
