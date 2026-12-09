@@ -47,25 +47,35 @@ const { fetchCourseDonations } = useCourseDonations()
 const courseId = computed(() => route.params.id as string)
 const courseGroups = computed(() => courseGroupStore.groups || [])
 
+const redirectedCourseId = ref<string | null>(null)
+
 // Tab persistence redirect logic
 const handleRedirect = () => {
+  if (!courseMemberOfAuth.value) {
+    redirectedCourseId.value = null
+    return
+  }
+  if (redirectedCourseId.value === courseId.value) return
+  redirectedCourseId.value = courseId.value
+
   const isBaseUrl = route.path === `/Learn/Courses/${courseId.value}` || route.path === `/Learn/Courses/${courseId.value}/`
-  if (isBaseUrl && courseMemberOfAuth.value) {
-    const lastTab = courseMemberOfAuth.value.last_accessed_tab || 11
-    const tabRoutes: Record<number, string> = { 
-      1: 'lessons', 2: 'assignments', 3: 'quizzes', 4: 'members',
-      5: 'groups', 7: 'attendances', 8: 'settings', 9: 'my-progress',
-      10: 'progress', 11: 'feeds', 12: '', 13: 'admin', 14: 'external-scores',
-      15: 'gradebook'
-    }
-    const targetRoute = tabRoutes[lastTab]
-    const adminOnlyTabs = [8, 10, 13, 14]
-    
-    if (adminOnlyTabs.includes(lastTab) && !isCourseAdmin.value) {
-      navigateTo(`/Learn/Courses/${courseId.value}/feeds`)
-    } else if (targetRoute && targetRoute !== '') {
-      navigateTo(`/Learn/Courses/${courseId.value}/${targetRoute}`)
-    }
+  if (!isBaseUrl) return
+
+  const defaultTab = isCourseAdmin.value ? 11 : 9
+  const lastTab = Number(courseMemberOfAuth.value.last_accessed_tab) || defaultTab
+  const tabRoutes: Record<number, string> = {
+    1: 'lessons', 2: 'assignments', 3: 'quizzes', 4: 'members',
+    5: 'groups', 7: 'attendances', 8: 'settings', 9: 'my-progress',
+    10: 'progress', 11: 'feeds', 12: '', 13: 'admin', 14: 'external-scores',
+    15: 'gradebook', 16: 'support'
+  }
+  const targetRoute = tabRoutes[lastTab]
+  const adminOnlyTabs = [8, 10, 13, 14, 15]
+
+  if (adminOnlyTabs.includes(lastTab) && !isCourseAdmin.value) {
+    navigateTo(`/Learn/Courses/${courseId.value}/my-progress`, { replace: true })
+  } else if (targetRoute && targetRoute !== '') {
+    navigateTo(`/Learn/Courses/${courseId.value}/${targetRoute}`, { replace: true })
   }
 }
 
