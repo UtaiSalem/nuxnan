@@ -1334,7 +1334,7 @@ watch(members, () => {
                         : 'bg-gray-100 text-gray-500 dark:bg-gray-600 dark:text-gray-400'
                     ]"
                   >
-                    {{ lesson.completed ? 'เรียนจบแล้ว' : 'ยังไม่เริ่ม' }}
+                    {{ lesson.completed ? 'อ่านจบแล้ว' : 'ยังไม่เริ่ม' }}
                   </span>
                 </div>
 

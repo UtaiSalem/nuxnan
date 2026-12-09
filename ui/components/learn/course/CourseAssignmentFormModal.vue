@@ -287,7 +287,7 @@ watch(() => props.show, (val) => {
             <!-- Dates -->
              <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                วันที่เริ่มต้น (Start Date)
+                เปิดให้ทำ (Start Date)
               </label>
               <div class="relative">
                   <VueDatePicker 

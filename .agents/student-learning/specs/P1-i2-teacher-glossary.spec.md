@@ -6,7 +6,7 @@
 ## ขอบเขต
 - แก้**เฉพาะสตริงในตารางด้านล่าง** — ห้ามแก้ logic, class, โครง template, ชื่อตัวแปร, คอมเมนต์ · ห้ามแตะ api/
 - ทุกการแก้เป็นการแทนข้อความ**ภายในบรรทัดเดิม** → จำนวนบรรทัดเพิ่ม = ลบ ทุกไฟล์
-- คำที่ห้ามแตะ: "ภาระงานสอน" (ตารางสอน), "ปิดรับสมัคร"/"เปิดรับสมัคร" (การสมัครรายวิชา), "เสร็จสิ้น" นอกโดเมนเรียน
+- คำที่ห้ามแตะ: "ภาระงานสอน" (ตารางสอน), "ปิดรับสมัคร"/"เปิดรับสมัคร" (การสมัครรายวิชา), "เสร็จสิ้น" นอกโดเมนเรียน · "เรียนจบแล้ว" ที่ ProgressList.vue บรรทัด 613 (การ์ดสถิติจำนวนคนเรียนจบรายวิชา) ห้ามแตะ — แก้เฉพาะบรรทัด 1337
 - ไฟล์อยู่ใต้ `C:\wamp64\www\nuxnan\.claude\worktrees\sweet-saha-d8ec27\ui\` · เลขบรรทัดคือของ commit `02f0a79a`
 - คอลัมน์ "เดิม" คือ substring ที่ต้องหาในบรรทัดนั้น · ถ้าบรรทัดเดียวมีหลายตำแหน่ง ให้แทน**ทุกตำแหน่งในบรรทัดนั้น** (ระบุด้วย `×2`)
 
@@ -87,6 +87,7 @@
 | components/learn/course/CourseAssignmentFormModal.vue | 217 | `'สร้างแบบฝึกหัดใหม่'` | `'มอบหมายงานใหม่'` |
 | components/learn/course/CourseAssignmentFormModal.vue | 230 | `หัวข้อแบบฝึกหัด` | `หัวข้องาน` |
 | components/learn/course/CourseAssignmentFormModal.vue | 236 | `Ex. แบบฝึกหัดทบทวนบทที่ 1` | `Ex. งานทบทวนบทที่ 1` |
+| components/learn/course/CourseAssignmentFormModal.vue | 290 | `วันที่เริ่มต้น (Start Date)` | `เปิดให้ทำ (Start Date)` |
 | components/learn/course/CourseAssignmentFormModal.vue | 416 | `'สร้างแบบฝึกหัด'` | `'มอบหมายงาน'` |
 | components/learn/course/lesson/AssignmentFormModal.vue | 136 | `กรุณาระบุหัวข้อแบบฝึกหัด` | `กรุณาระบุหัวข้องาน` |
 | components/learn/course/lesson/AssignmentFormModal.vue | 170 | `แก้ไขแบบฝึกหัดสำเร็จ` | `แก้ไขงานสำเร็จ` |
@@ -95,6 +96,7 @@
 | components/learn/course/lesson/AssignmentFormModal.vue | 198 | `'สร้างแบบฝึกหัดใหม่'` | `'มอบหมายงานใหม่'` |
 | components/learn/course/lesson/AssignmentFormModal.vue | 210 | `หัวข้อแบบฝึกหัด` | `หัวข้องาน` |
 | components/learn/course/lesson/AssignmentFormModal.vue | 216 | `Ex. แบบฝึกหัดทบทวนบทที่ 1` | `Ex. งานทบทวนบทที่ 1` |
+| components/learn/course/lesson/AssignmentFormModal.vue | 236 | `วันที่เริ่มต้น (Start Date)` | `เปิดให้ทำ (Start Date)` |
 | components/learn/course/lesson/AssignmentFormModal.vue | 330 | `'สร้างแบบฝึกหัด'` | `'มอบหมายงาน'` |
 | components/learn/course/lesson/LessonForm.vue | 504 | `บังคับอ่านบทเรียนให้จบก่อนทำแบบฝึกหัด` | `บังคับอ่านบทเรียนให้จบก่อนส่งงานหรือทำแบบทดสอบท้ายบท` |
 | components/learn/course/lesson/LessonForm.vue | 507 | `ตอบคำถามท้ายบทได้` | `ทำแบบทดสอบท้ายบทได้` |
@@ -115,6 +117,7 @@
 | components/learn/course/ProgressList.vue | 1259 | `ทดสอบ` | `ข้อสอบ` |
 | components/learn/course/ProgressList.vue | 1288 | `>ทดสอบบทเรียน<` | `>แบบทดสอบท้ายบท<` |
 | components/learn/course/ProgressList.vue | 1300 | `>ทดสอบรายวิชา<` | `>ข้อสอบรายวิชา<` |
+| components/learn/course/ProgressList.vue | 1337 | `'เรียนจบแล้ว'` | `'อ่านจบแล้ว'` |
 | components/learn/course/ProgressList.vue | 1360 | `'คะแนนแบบฝึกหัด'` | `'คะแนนงาน'` |
 | components/learn/course/ProgressList.vue | 1361 | `'คะแนนแบบทดสอบ'` | `'คะแนนแบบทดสอบท้ายบท'` |
 | components/learn/course/ProgressList.vue | 1458 | `แบบทดสอบ` | `ข้อสอบ · แบบทดสอบท้ายบท` |
