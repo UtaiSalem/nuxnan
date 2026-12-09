@@ -52,6 +52,7 @@ const emit = defineEmits<{
   'go-assignments': []
   'go-next-lesson': []
   'go-progress': []
+  'progress': [payload: { answered: number; total: number }]
 }>()
 
 const api = useApi()
@@ -213,6 +214,7 @@ const totalPoints = computed(() => {
 
 // --- Completion state ---
 const totalQuestions = computed(() => props.questions?.length || 0)
+watch([answeredCount, totalQuestions], ([a, t]) => emit('progress', { answered: a, total: t }), { immediate: true })
 const remainingCount = computed(() => Math.max(0, totalQuestions.value - answeredCount.value))
 
 // Progress Value

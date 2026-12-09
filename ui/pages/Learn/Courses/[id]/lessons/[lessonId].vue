@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Icon } from '@iconify/vue'
 import LessonPost from '~/components/learn/course/lesson/LessonPost.vue'
+import LessonStepBar, { type LessonStepState } from '~/components/learn/course/lesson/LessonStepBar.vue'
 
 // Use course store directly instead of inject
 const courseStore = useCourseStore()
@@ -33,6 +34,44 @@ const error = ref<string | null>(null)
 // User balance (from lesson API response for unlock modal)
 const userPP = ref<number>(0)
 const userWallet = ref<number>(0)
+
+// Step bar state & sticky offset
+const lessonPostRef = ref<InstanceType<typeof LessonPost> | null>(null)
+const stepState = ref<LessonStepState | null>(null)
+const stepBarWrapRef = ref<HTMLElement | null>(null)
+const HEADER_HEIGHT = 64
+const stickyTop = ref(HEADER_HEIGHT)
+let tabsSlotObserver: ResizeObserver | null = null
+let stepBarObserver: ResizeObserver | null = null
+
+const updateStickyOffset = () => {
+  if (typeof document === 'undefined') return
+  const tabsHeight = document.getElementById('tabs-slot')?.offsetHeight ?? 0
+  stickyTop.value = HEADER_HEIGHT + tabsHeight
+  const barHeight = stepBarWrapRef.value?.offsetHeight ?? 0
+  document.documentElement.style.setProperty(
+    '--lesson-sticky-offset',
+    `${stickyTop.value + barHeight + 8}px`
+  )
+}
+
+watch(stepBarWrapRef, (el) => {
+  stepBarObserver?.disconnect()
+  stepBarObserver = null
+  if (el && typeof ResizeObserver !== 'undefined') {
+    stepBarObserver = new ResizeObserver(() => {
+      updateStickyOffset()
+    })
+    stepBarObserver.observe(el)
+  }
+  updateStickyOffset()
+})
+
+const lessonStepOrder = computed(() => {
+  if (lesson.value?.display_order) return Number(lesson.value.display_order)
+  if (currentLessonIndex.value >= 0) return currentLessonIndex.value + 1
+  return undefined
+})
 
 // Navigation computed properties
 const currentLessonIndex = computed(() => {
@@ -207,6 +246,16 @@ const handleTopicsReordered = (topics: any[]) => {
 
 // Load data on mount
 onMounted(async () => {
+  if (typeof document !== 'undefined') {
+    updateStickyOffset()
+    const tabsEl = document.getElementById('tabs-slot')
+    if (tabsEl && typeof ResizeObserver !== 'undefined') {
+      tabsSlotObserver = new ResizeObserver(() => {
+        updateStickyOffset()
+      })
+      tabsSlotObserver.observe(tabsEl)
+    }
+  }
   await ensureCourseLoaded()
   await Promise.all([
     fetchLesson(),
@@ -214,8 +263,19 @@ onMounted(async () => {
   ])
 })
 
+onBeforeUnmount(() => {
+  tabsSlotObserver?.disconnect()
+  tabsSlotObserver = null
+  stepBarObserver?.disconnect()
+  stepBarObserver = null
+  if (typeof document !== 'undefined') {
+    document.documentElement.style.removeProperty('--lesson-sticky-offset')
+  }
+})
+
 // Reload lesson when route changes (navigation)
 watch(lessonId, async () => {
+  stepState.value = null
   await fetchLesson()
 })
 
@@ -271,7 +331,21 @@ watch(lesson, (newLesson) => {
 
       <!-- Lesson Content using LessonPost -->
       <div v-else-if="lesson" class="max-w-4xl mx-auto px-4">
-        <LessonPost 
+        <div
+          v-if="!isCourseAdmin && stepState && !stepState.isCreator"
+          ref="stepBarWrapRef"
+          class="sticky z-20 mb-3 empty:hidden"
+          :style="{ top: stickyTop + 'px' }"
+        >
+          <LessonStepBar
+            :state="stepState"
+            :lesson-order="lessonStepOrder"
+            @select="(id) => lessonPostRef?.openStep(id)"
+          />
+        </div>
+
+        <LessonPost
+          ref="lessonPostRef"
           :lesson="lesson" 
           :isAdmin="isCourseAdmin"
           :user-p-p="userPP"
@@ -291,6 +365,7 @@ watch(lesson, (newLesson) => {
           @topic-updated="handleTopicUpdated"
           @topic-deleted="handleTopicDeleted"
           @topics-reordered="handleTopicsReordered"
+          @step-state="(s) => stepState = s"
         />
       </div>
     </template>
