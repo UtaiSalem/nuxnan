@@ -1,5 +1,40 @@
 # Work Log — nuxnan project
 
+## 🟡 2026-12-10 — คำศัพท์กลางมุมครู (P1-i2) · PR #87 เปิดอยู่ รอ merge
+
+> entry นี้บันทึกเฉพาะงานของ session นี้ (worktree `sweet-saha-d8ec27`) — #85 #86 #88 มาจาก session อื่น
+
+### งานที่ทำ
+- เปลี่ยนข้อความไทยในจอครูฝั่งเรียน (`ui/`) ให้ตรงตารางคำศัพท์ `.agents/plans/student-learning-ux.md` §4 — **แก้เฉพาะข้อความ** ไม่แตะ logic/class/โครง template
+  - assignments → "งาน" (เลิกใช้ "ภาระงาน"/"แบบฝึกหัด") · course_quizzes → "ข้อสอบ" · คำถามท้ายบท → "แบบทดสอบท้ายบท"
+  - วันเริ่ม → "เปิดให้ทำ" · วันสิ้นสุด → "กำหนดส่ง" · บทที่อ่านแล้ว → "อ่านจบแล้ว"
+- สเปค = `.agents/student-learning/specs/P1-i2-teacher-glossary.spec.md` (ตาราง old→new **117 แถว** ใน 19 ไฟล์ เลขบรรทัดอิงคอมมิต `02f0a79a`)
+- ผู้ลงมือ = agy (`gemini-4-neon-high` — โควตาโมเดล Claude ของ agy หมด) · Claude ตรวจเองทุกรอบ:
+  ตัวตรวจ apply ตารางกับ `git show 02f0a79a` แล้วเทียบไฟล์จริงทีละบรรทัด + numstat +/- เท่ากัน + `@vue/compiler-sfc` parse ผ่าน
+- คอมมิตใน PR #87 (branch `feat/student-learning-p1i2-teacher`):
+  - `2c47927a` 114 แถวหลัก (quiz modal/หน้า, ฟอร์มงาน 2 ตัว, LessonForm, LessonInteractionTabs, AssignmentsList, ProgressList/Card, MembersProgress, gradebook, members)
+  - `ee64eb51` `MyProgressDetails.vue` 264/933 ฝั่งนักเรียน "ข้อสอบ" → "แบบทดสอบท้ายบท" ให้ตรงฝั่งครู
+  - `8722f115` ป้าย "วันที่เริ่มต้น (Start Date)" → "เปิดให้ทำ (Start Date)" ใน `CourseAssignmentFormModal.vue:290` + `lesson/AssignmentFormModal.vue:236`
+    · ป้ายบทเรียนในแผงรายละเอียดครู `ProgressList.vue:1337` "เรียนจบแล้ว" → "อ่านจบแล้ว"
+- ทดสอบจอ 375px (user 2: ครูรายวิชา 16 / นักเรียนรายวิชา 22) — รายการ/ฟอร์ม/หน้าแก้ไขข้อสอบ, ฟอร์มงาน, ตาราง+การ์ด+แผงผลเรียน, คะแนนรายบทฝั่งนักเรียน → คำใหม่ครบ ไม่มีหน้าเลื่อนแนวนอน
+
+### TODO
+- [ ] merge PR #87 (mergeable ณ 2026-12-10) → deploy ui (`npm run build` เจ้าของรันเอง) · ไม่มี backend/migration
+- [ ] ฟอร์มงานในบทเรียน (`lesson/AssignmentFormModal.vue`) ยังไม่ได้เปิดดูบนจอ — markup ป้ายเหมือนฟอร์มรายวิชาที่ผ่านแล้ว
+- [ ] (เล็ก) ปุ่ม "เพิ่มข้อสอบ" หัวหน้ารายการข้อสอบตัด 2 บรรทัดที่ 375px — อ่านได้ ไม่ใช่ regression
+
+### Context สำคัญ
+- **ห้ามแตะ** "เรียนจบแล้ว" ที่ `ProgressList.vue:613` — เป็นการ์ดสถิติจำนวนคน**เรียนจบรายวิชา** ไม่ใช่บทเรียน · คำที่ห้ามแก้อื่น: "ภาระงานสอน", "ปิด/เปิดรับสมัคร", "เสร็จสิ้น" นอกโดเมนเรียน
+- P2-a (ค่าทำหลังกำหนด) จะแก้ `quizzes/create.vue`, `edit.vue`, `QuizPost.vue`, `quizzes/[quizId]/index.vue` → อาจ conflict กับ #87 ถ้า merge ทีหลัง
+- ⚠️ ชื่อ branch `feat/student-learning-p1j` เป็นของ session อื่น (P1-j = #88) — session นี้เคย push branch local ตัวนั้นขึ้น origin โดยไม่ตั้งใจ (คอมมิตสเปค `1da7e2f8`, `e5ff35b5`) ไม่ได้แก้/ลบอะไร
+- worktree นี้มี `ui/node_modules` เป็น **junction** ไป checkout หลัก + `ui/.env` ที่คัดลอกมา (gitignored ทั้งคู่) — ลบ junction ด้วย `cmd /c rmdir` เท่านั้น ห้าม `rm -rf`
+- agy: `--model gemini-4-neon-high --mode accept-edits` · โควตาโมเดล Claude ของ agy กลับมาราว 2026-12-13
+
+### Branch / Git State
+- Branch `feat/student-learning-p1i2-teacher` = PR #87 · pushed · ไม่มี uncommitted (นอกจาก worklog นี้ที่คอมมิตเข้า branch เดียวกัน)
+
+---
+
 ## 🟡 2026-12-08/09 — แท็บรายวิชา "ข้อมูล" เด้งกลับ · บันทึกแท็บหาย · กลุ่มแอดมินค้างค่าเก่า (PR #73) + merge PR #72 (phase 5) · รอ deploy
 
 > entry นี้บันทึกเฉพาะงานของ session นี้ — PR #74 #75 #77–#84 (นักเรียนเรียนง่ายขึ้น P1-a…P1-g, เติมเงิน Wallet ฯลฯ) มาจาก session อื่น ยังไม่มีใครเขียน worklog ให้
