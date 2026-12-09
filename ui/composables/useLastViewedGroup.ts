@@ -64,6 +64,14 @@ export function useLastViewedGroup(courseId: MaybeRefOrGetter<number | string | 
         if (!cid || !groupId || Number(groupId) <= 0) return false
 
         writeLocal(Number(groupId))
+        // Keep the in-memory member in step with what we just chose. Callers pass
+        // the course page's cached courseMemberOfAuth (shared with the member
+        // store), and resolveLastViewedGroupId() prefers its server value over
+        // localStorage — without this the next view in the same course reopened
+        // the previously saved group until the 5-minute course cache expired.
+        if (courseMemberOfAuth && typeof courseMemberOfAuth === 'object') {
+            courseMemberOfAuth.last_viewed_group_id = Number(groupId)
+        }
 
         // No member row → nothing to persist server-side (endpoint would no-op).
         if (!courseMemberOfAuth?.id) return true

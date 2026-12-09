@@ -136,29 +136,36 @@ watch(() => route.path, () => {
   scrollActiveTabIntoView()
 })
 
-let isSavingTab = false
-let saveTabTimeout: any = null
+let saveTabTimeout: ReturnType<typeof setTimeout> | null = null
+// Saves run one after another so the last tab the member opened is always the
+// one stored. The old `isSavingTab` guard dropped any tab change made while a
+// save was still in flight, so members were later restored to an older tab.
+let saveTabChain: Promise<void> = Promise.resolve()
+
+const saveActiveTab = async (tab: number) => {
+  const memberId = props.courseMemberOfAuth?.id
+  if (!memberId) return
+  try {
+    await api.post(`/api/courses/${props.courseId}/members/${memberId}/set-active-tab`, {
+      tab
+    })
+    if (courseMemberStore.member) {
+      courseMemberStore.member.last_accessed_tab = tab
+    }
+  } catch (error) {
+    console.error('Error saving last accessed tab:', error)
+  }
+}
 
 watch(activeTab, (newTab, oldTab) => {
-  if (!props.courseMemberOfAuth?.id || newTab === oldTab || isSavingTab) return
-  
+  if (!props.courseMemberOfAuth?.id || newTab === oldTab) return
+
   // Debounce the API call
   if (saveTabTimeout) clearTimeout(saveTabTimeout)
-  
-  saveTabTimeout = setTimeout(async () => {
-    isSavingTab = true
-    try {
-      await api.post(`/api/courses/${props.courseId}/members/${props.courseMemberOfAuth.id}/set-active-tab`, {
-        tab: newTab
-      })
-      if (courseMemberStore.member) {
-        courseMemberStore.member.last_accessed_tab = newTab
-      }
-    } catch (error) {
-      console.error('Error saving last accessed tab:', error)
-    } finally {
-      isSavingTab = false
-    }
+
+  saveTabTimeout = setTimeout(() => {
+    saveTabTimeout = null
+    saveTabChain = saveTabChain.then(() => saveActiveTab(newTab))
   }, 1000) // 1 second debounce
 }, { immediate: false })
 </script>
