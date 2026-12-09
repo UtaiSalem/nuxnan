@@ -342,7 +342,6 @@ Route::middleware(['auth:api', 'verified'])->prefix('/courses/{course}/members')
     Route::post('/{member}/lessons/{lesson}/reset', [LessonScoreResetController::class, 'resetMemberLesson'])->name('course.member.lesson.reset');
     Route::post('/lessons/{lesson}/reset-all', [LessonScoreResetController::class, 'resetAllMembersLesson'])->name('course.lesson.reset-all');
 
-    Route::post('/{member}/process-grades', [CourseMemberGradeProgressController::class, 'processGrades']);
     Route::patch('/{member}/edited-grade', [CourseMemberGradeProgressController::class, 'updateEditedGrade'])->name('course.member.edited-grade.update');
     Route::get('/{member}/member-grade-progress', [CourseMemberGradeProgressController::class, 'memberGradeProgress'])->name('course.member.grade-progress.show');
 
