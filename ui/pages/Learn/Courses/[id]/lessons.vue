@@ -7,7 +7,9 @@ import { useApi } from '~/composables/useApi'
 import { useSweetAlert } from '~/composables/useSweetAlert'
 import ContentLoader from '~/components/accessories/ContentLoader.vue'
 import LessonPost from '~/components/learn/course/lesson/LessonPost.vue'
+import LessonListRow from '~/components/learn/course/lesson/LessonListRow.vue'
 import LessonOrderWidget from '~/components/learn/course/lesson/LessonOrderWidget.vue'
+import { useMyLearning, lessonStatus, type MyLearningLesson } from '~/composables/useMyLearning'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,11 +19,41 @@ const swal = useSweetAlert()
 const courseStore = useCourseStore()
 const course = inject<Ref<any>>('course')
 const isCourseAdmin = inject<Ref<boolean>>('isCourseAdmin') as Ref<boolean>
+const courseMemberOfAuth = inject<Ref<any>>('courseMemberOfAuth', ref(null))
 
 const lessons = computed(() => courseStore.lessons)
 const isLoading = ref(true)
 const isDeleting = ref(false)
 const error = ref<string | null>(null)
+
+const learningCourseId = computed<number | undefined>(() => {
+  if (!courseMemberOfAuth?.value || isCourseAdmin?.value) return undefined
+  const id = Number(course?.value?.id)
+  return Number.isFinite(id) && id > 0 ? id : undefined
+})
+
+const {
+  data: myLearning,
+  loading: isLearningLoading,
+  errorCode: learningErrorCode,
+  refresh: refreshMyLearning,
+} = useMyLearning(learningCourseId, ref(null))
+
+const learningById = computed<Map<number, MyLearningLesson>>(() => {
+  return new Map((myLearning.value?.lessons ?? []).map(l => [Number(l.id), l]))
+})
+
+const completedLessonsCount = computed(() => {
+  if (!myLearning.value) return 0
+  let count = 0
+  for (const lesson of lessons.value) {
+    const info = learningById.value.get(Number(lesson.id))
+    if (info && lessonStatus(info) === 'done') {
+      count++
+    }
+  }
+  return count
+})
 
 const isRoot = computed(() => {
   return /\/lessons\/?$/.test(route.path)
@@ -149,6 +181,9 @@ watch(() => route.query.refresh, async (newVal) => {
 // Re-fetch when returning to this page (handles back navigation)
 watch(isRoot, async (newVal) => {
   if (newVal) {
+    if (learningCourseId.value) {
+      refreshMyLearning()
+    }
     await fetchLessons()
   }
 })
@@ -234,8 +269,8 @@ watch(isRoot, async (newVal) => {
           </p>
         </div>
 
-        <!-- Lessons Feed (แสดงทีละบทแบบโพสต์ - Static list) -->
-        <div class="space-y-4">
+        <!-- Lessons Feed (แสดงทีละบทแบบโพสต์ - Admin Only) -->
+        <div v-else-if="isCourseAdmin" class="space-y-4">
           <div v-for="(lesson, index) in lessons" :key="lesson.id">
             <LessonPost
               :lesson="lesson"
@@ -256,6 +291,61 @@ watch(isRoot, async (newVal) => {
             />
           </div>
         </div>
+
+        <!-- Compact Lessons List (Student / Pending Member / Visitor) -->
+        <section
+          v-else
+          class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+        >
+          <div class="flex items-center justify-between gap-2 px-3 py-3 sm:px-4 border-b border-gray-200 dark:border-gray-700">
+            <div class="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <h2 class="text-sm sm:text-base font-semibold text-gray-900 dark:text-white flex-shrink-0 whitespace-nowrap">
+                บทเรียน
+              </h2>
+              <p class="min-w-0 text-xs sm:text-sm text-gray-500 dark:text-gray-400 break-words">
+                {{ lessons.length }} บท<template v-if="myLearning"> · เรียนจบแล้ว {{ completedLessonsCount }} บท</template>
+              </p>
+            </div>
+            <Icon
+              v-if="isLearningLoading"
+              icon="fluent:arrow-sync-24-regular"
+              class="w-4 h-4 flex-shrink-0 animate-spin text-gray-400 dark:text-gray-500"
+              aria-label="กำลังอัปเดตสถานะการเรียน"
+            />
+          </div>
+
+          <div
+            v-if="learningCourseId && learningErrorCode"
+            class="flex items-center gap-2 px-3 py-1.5 sm:px-4 bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-800/60 text-xs sm:text-sm text-amber-800 dark:text-amber-200"
+          >
+            <Icon
+              icon="fluent:warning-24-regular"
+              class="w-4 h-4 flex-shrink-0 text-amber-600 dark:text-amber-400"
+              aria-hidden="true"
+            />
+            <span class="min-w-0 flex-1 break-words">สถานะการเรียนอาจไม่ใช่ล่าสุด</span>
+            <button
+              type="button"
+              class="flex-shrink-0 whitespace-nowrap inline-flex items-center justify-center min-h-[44px] px-3 rounded-lg text-xs font-semibold text-amber-900 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors disabled:opacity-50"
+              :disabled="isLearningLoading"
+              @click="refreshMyLearning()"
+            >
+              โหลดใหม่
+            </button>
+          </div>
+
+          <ul class="divide-y divide-gray-100 dark:divide-gray-700">
+            <li v-for="(lesson, index) in lessons" :key="lesson.id">
+              <LessonListRow
+                :lesson="lesson"
+                :index="index"
+                :course-id="course?.id ?? String(route.params.id ?? '')"
+                :learning="learningById.get(Number(lesson.id)) ?? null"
+                :can-answer="myLearning?.can_answer !== false"
+              />
+            </li>
+          </ul>
+        </section>
       </template>
     </template>
     
