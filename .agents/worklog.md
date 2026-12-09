@@ -1,5 +1,41 @@
 # Work Log — nuxnan project
 
+## 🟡 2026-12-10 — แถบลำดับขั้นในหน้าบทเรียน (P1-l) + หน้าข้อสอบ (P1-m) · merge PR #92 (`09cccbad`) + #93 (`7b670748`) · รอ deploy
+
+> แผน = `.agents/plans/student-learning-ux.md` §5.1.1 (ฉบับเต็มอยู่ใน PR #76 branch `docs/learning-timeline-plan` — **ยังไม่ merge**)
+> ไทม์ไลน์ "แสดง 3 ที่" ครบแล้ว: หน้าสรุปผล (P1-k #89) · หน้าบทเรียน (P1-l #92) · หน้าข้อสอบ (P1-m #93)
+
+### งานที่ทำ
+- **#92 P1-l** (session ก่อนหน้า ตรวจจอแล้ว) merge squash `09cccbad` · main ตอนนั้นมี #90 #91 เพิ่มมาแต่ไม่ชน
+- **#93 P1-m** แถบ "ข้อสอบรายวิชา" — สเปค `.agents/student-learning/specs/P1-m-quiz-page-track.spec.md`
+  - หน้ารายการ `quizzes/index.vue`: แถบเหนือการ์ดข้อสอบ ไม่มีวงเน้น · ใช้ `useMyLearning` ตัวเดิมของหน้า (เพิ่มแค่ `error`)
+  - หน้ารายละเอียด `quizzes/[quizId]/index.vue`: แถบใต้ปุ่มกลับ · วงชุดที่เปิดมีวงแหวน · `@unlocked` → refresh ทั้งข้อสอบและแถบ
+  - เฉพาะสมาชิกที่ไม่ใช่ครู · ไม่มี component/helper ใหม่ · ไม่แตะ backend · ไม่มี migration
+- ขั้นตอน: Claude เขียนสเปค → **Codex วิจารณ์สเปค** → Claude แก้ → **Codex เขียนโค้ด** (`codex-companion task --write`) → Claude ตรวจ diff/เกณฑ์/จอเอง · diff ตรงสเปคทุกบรรทัด (+90/−2)
+
+### หลักฐานที่ Claude รันเอง
+- เกณฑ์สเปคผ่าน · SFC parse ผ่าน · vue-tsc: 2 error ใน `[quizId]/index.vue` อยู่บนบรรทัดเดิม (`useAsyncData` destructure `refresh` · `api.post` recalculate) — **ไม่ใช่ของใหม่**
+- จอ (user 2 นักเรียนรายวิชา 22 · ข้อสอบ 61/62/64): 375px `scrollWidth = 375` · วง 44×44 · แตะวง 62 → 64 หัวข้อเปลี่ยน + วงเน้นย้าย · `/my-learning` เปิดตรง = 1 คำขอ, +1 ต่อการเข้าหน้ารายละเอียด · 1280 dark ผ่าน
+- มุมครู (user 2 ครูรายวิชา 16 · ข้อสอบ 77): ไม่มีแถบทั้ง 2 หน้า · ไม่ยิง `/my-learning` · ไม่มี console error
+
+### TODO
+- [ ] deploy ui (`npm run build` เจ้าของรันเอง) — #92 #93 (และ #89–#91 ถ้ายังไม่ได้ deploy)
+- [ ] ยังไม่ได้ทดสอบบนจอ: ส่งข้อสอบจริงแล้ววงเป็น ✓ (จะสร้างผลสอบจริงใน dev) · refresh หลังคืนสิทธิ์สอบ
+- [ ] PR #76 (แผน) ยังเปิดอยู่ — ตัดสินใจ merge
+- [ ] (เล็ก · นอก shard) หน้ารายการข้อสอบมี `<NuxtPage />` + `watch(isRoot)` ที่ไม่เคยทำงาน · หน้ารายละเอียดหัวข้อยาวไม่มี `break-words` + ปุ่ม "กลับไปหน้ารวมข้อสอบ" สูงไม่ถึง 44px
+
+### Context สำคัญ
+- 🔴 `quizzes/index.vue` กับ `quizzes/[quizId]/index.vue` / `attempt.vue` เป็น**หน้าพี่น้อง**ใต้ `[id].vue` ไม่ใช่แม่-ลูก (หน้าแม่ต้องชื่อ `quizzes.vue`) — Codex จับได้ตอนวิจารณ์สเปค (ผมเขียนผิดตอนแรก) · เข้าหน้าไหนก็ mount ใหม่ → `useMyLearning` ยิงเองตอน mount = กลไกที่ทำให้แถบสดหลังส่งข้อสอบ
+- key ปกติของ `<NuxtPage>` interpolate `:quizId` → สลับชุด A→B mount ใหม่ (ค่าคงที่ `quizId` ในหน้ารายละเอียดจึงไม่ค้าง) — ยืนยันบนจอแล้ว
+- ความเสี่ยงที่ยอมรับ: `useMyLearning` ข้ามการยิงถ้า key เดียวกันกำลังโหลด — มีแค่ `CoursePageShell` (ยิงครั้งเดียวตอนเปิดรายวิชา) ที่จะค้างได้
+- ถัดไปตามแผน: เฟส P1 ที่เหลือ / P2-a (ค่าทำหลังกำหนด — แตะ `quizzes/[quizId]/index.vue` ด้วย ระวังชน)
+
+### Branch / Git State
+- `main` = `7b670748` (#93) + คอมมิต worklog นี้ · branch `feat/student-learning-p1l` และ `feat/student-learning-p1m` **ลบแล้ว** ทั้ง local + remote
+- โฟลเดอร์หลัก checkout อยู่ที่ `main` · ไม่มี uncommitted
+
+---
+
 ## 🟡 2026-12-10 — คำศัพท์กลางมุมครู (P1-i2) · merge PR #87 แล้ว (`a814a890`) · รอ deploy
 
 > entry นี้บันทึกเฉพาะงานของ session นี้ (worktree `sweet-saha-d8ec27`) — #85 #86 #88 มาจาก session อื่น
