@@ -28,6 +28,7 @@ class MyLearningService
         // Grade totals deliberately include content omitted from the visible learning list.
         $grade = $this->scores->calculateGradeData($member);
         $breakdown = $this->scores->computeBreakdown($member);
+        $lessonScores = $this->scores->lessonScores($member);
         $base = '/Learn/Courses/'.$course->id;
 
         $lessonRows = Lesson::where('course_id', $course->id)
@@ -55,16 +56,17 @@ class MyLearningService
         })->orderBy('id')->get()->filter(fn ($a) => empty($a->target_groups)
             || ($member->group_id && in_array($member->group_id, $a->target_groups)));
         $assignmentAnswers = DB::table('assignment_answers')->whereIn('assignment_id', $assignmentRows->pluck('id'))
-            ->where('user_id', $member->user_id)->orderBy('id')->get()->keyBy('assignment_id');
+            ->where('user_id', $member->user_id)->orderBy('id')->get()->groupBy('assignment_id');
         $assignments = [];
         $lessonAssignments = [];
         foreach ($assignmentRows as $row) {
-            $answer = $assignmentAnswers->get($row->id);
-            $state = ! $answer ? 'not_submitted'
-                : (($answer->status === 'graded' || $answer->points !== null) ? 'graded' : 'submitted');
+            $rowAnswers = $assignmentAnswers->get($row->id, collect());
+            $gradedAnswers = $rowAnswers->filter(fn ($answer) => $answer->status === 'graded' || $answer->points !== null);
+            $state = $rowAnswers->isEmpty() ? 'not_submitted'
+                : ($gradedAnswers->isNotEmpty() ? 'graded' : 'submitted');
             $item = [
                 'id' => $row->id, 'title' => $row->title, 'url' => $base.'/assignments/'.$row->id,
-                'state' => $state, 'score' => $state === 'graded' ? $answer->points : null,
+                'state' => $state, 'score' => $gradedAnswers->isNotEmpty() ? (float) $gradedAnswers->sum('points') : null,
                 'max' => $row->points, 'due_at' => $this->date($row->due_date),
                 'overdue' => $row->due_date !== null && now()->gt($row->due_date) && $state === 'not_submitted',
             ];
@@ -83,16 +85,27 @@ class MyLearningService
             $lessonQuestions = $questions->get($row->id, collect())->pluck('id');
             $lessonAnswers = $answers->whereIn('question_id', $lessonQuestions);
             $lessonTopics = $topics->get($row->id, collect());
+            $topicsDone = $lessonTopics->whereIn('id', $topicReads)->count();
+            $quizTotal = $lessonQuestions->count();
+            $quizAnswered = $lessonAnswers->pluck('question_id')->unique()->count();
             $items = $lessonAssignments[$row->id] ?? [];
             foreach ($items as &$item) {
                 $item['locked'] = $reason !== null;
                 $item['lock_reason'] = $reason;
             }
             unset($item);
+            $hasUnsubmitted = collect($items)->contains(fn ($a) => $a['state'] === 'not_submitted');
+            $hasSubmitted = collect($items)->contains(fn ($a) => $a['state'] !== 'not_submitted');
+            $lessonDone = $readDone && ($quizTotal === 0 || $quizAnswered === $quizTotal) && ! $hasUnsubmitted;
+            $lessonInProgress = $readDone || $topicsDone > 0 || $quizAnswered > 0 || $hasSubmitted;
+            $lessonScore = $lessonScores[$row->id] ?? ['earned' => 0.0, 'max' => 0.0];
             $lessons[] = [
                 'id' => $row->id, 'order' => $index + 1, 'title' => $row->title, 'url' => $base.'/lessons/'.$row->id,
-                'read' => ['done' => $readDone, 'topics_done' => $lessonTopics->whereIn('id', $topicReads)->count(), 'topics_total' => $lessonTopics->count()],
-                'quiz' => ['total' => $lessonQuestions->count(), 'answered' => $lessonAnswers->pluck('question_id')->unique()->count(),
+                'state' => $lessonDone ? 'done' : ($lessonInProgress ? 'in_progress' : 'not_started'),
+                'earned' => (float) $lessonScore['earned'],
+                'max' => (float) $lessonScore['max'],
+                'read' => ['done' => $readDone, 'topics_done' => $topicsDone, 'topics_total' => $lessonTopics->count()],
+                'quiz' => ['total' => $quizTotal, 'answered' => $quizAnswered,
                     'correct' => $lessonAnswers->where('is_correct', true)->pluck('question_id')->unique()->count(),
                     'locked' => $reason !== null, 'lock_reason' => $reason],
                 'assignments' => $items,
@@ -137,6 +150,19 @@ class MyLearningService
             }
         }
 
+        $unlistedEarned = round(
+            $grade['total_earned_score']
+            - collect($lessons)->sum('earned')
+            - collect($quizzes)->sum('counted_score')
+            - collect($assignments)->sum(fn ($item) => (float) ($item['score'] ?? 0))
+            - $breakdown->externalEarned
+            - $breakdown->bonus,
+            2
+        );
+        if ($unlistedEarned == 0.0) {
+            $unlistedEarned = 0.0;
+        }
+
         return [
             'success' => true, 'member_id' => $member->id, 'can_answer' => $canAnswer,
             'next_step' => $this->nextStep($lessons, $assignments, $quizzes, $canAnswer),
@@ -145,6 +171,7 @@ class MyLearningService
             'score' => [
                 'earned' => $grade['total_earned_score'], 'max' => $grade['total_score'],
                 'percentage' => $grade['score_percentage'], 'grade_name' => $grade['grade_name'],
+                'unlisted_earned' => $unlistedEarned,
                 'by_source' => [
                     'lesson_quiz' => [$breakdown->lessonQuestionEarned, $breakdown->lessonQuestionMax],
                     'assignment' => [$breakdown->courseAssignmentEarned + $breakdown->lessonAssignmentEarned, $breakdown->courseAssignmentMax + $breakdown->lessonAssignmentMax],
