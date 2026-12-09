@@ -45,28 +45,33 @@ export function quizBadge(q: MyLearningQuiz): MyLearningBadge
 export function assignmentBadge(a: MyLearningAssignment, isLessonLevel: boolean, canAnswer: boolean): MyLearningBadge
 export const STATUS_STYLE: Record<MyLearningStatusKind, { icon: string; color: string }>   // ไอคอน/สีตามตาราง 2.7 ของสเปค P1-b
 ```
-- `assignmentBadge` เดิมอ่าน `data.value?.can_answer` → เปลี่ยนเป็นพารามิเตอร์ `canAnswer` (Overview ส่ง `data.value?.can_answer !== false`)
+- `assignmentBadge` เดิมอ่าน `data.value?.can_answer` → เปลี่ยนเป็นพารามิเตอร์ `canAnswer` · **ต้องแก้จุดเรียกทั้ง 2 ใน Overview** (`assignmentBadge(item, true)` ใน `lessonAssignmentBadge` และ `assignmentBadge(item, false)` ในการ์ดงาน) ให้ส่ง `data.value?.can_answer !== false` · `lessonAssignmentBadge` (ตัวที่ต่อ "งาน {title} · ") คงไว้ใน Overview
 - `overdueText`/`dueText`/`quizLockText` ย้ายมาเป็นฟังก์ชันภายใน (export ได้)
 - `MyLearningOverview.vue` ลบสำเนาในไฟล์แล้ว import จากที่นี่ · `MyLearningStatusBadge.vue` ถ้ามีแผนที่ไอคอนของตัวเองให้ใช้ `STATUS_STYLE` แทนได้ (ไม่บังคับ)
 
 ### 1.2 กันยิงซ้ำ
 ตอนนี้ทุก component ที่เรียก `useMyLearning` ด้วย key เดียวกันจะยิง API ตอน mount ของตัวเอง (หน้าภาพรวม + ข้างจอ = 2 ครั้ง)
-- การเรียกอัตโนมัติจาก `watch(key, …, { immediate: true })` ให้ **ข้าม** ถ้าก้อนของ key นั้น `loading === true` อยู่แล้ว หรือมี `data` ที่ได้มาไม่เกิน 10 วินาที (เก็บ `fetchedAt: number` ในก้อน)
+- การเรียกอัตโนมัติจาก `watch(key, …, { immediate: true })` ให้ **ข้ามเฉพาะเมื่อก้อนของ key นั้น `loading === true` อยู่แล้ว** · **ไม่มี cache ตามเวลา** — ถ้าโหลดเสร็จแล้ว component ใหม่ที่ mount ยิงใหม่ได้ (หลังอ่านบท/ส่งงานแล้วกลับมาหน้าภาพรวมต้องเห็นของใหม่)
+- **คำตอบต้องเขียนลงก้อนของ key ที่ยิงไป (`k`) เสมอเมื่อ `req` ตรงกับคำขอล่าสุดของก้อนนั้น** — ลบเงื่อนไขเดิม `if (key.value !== k) return null` ใน `isLatest` ออก (เดิม: component ที่ยิงเปลี่ยนรายวิชาไปแล้วจะทิ้งคำตอบ ทำให้อีก component ที่ใช้ key เดิมและข้ามการยิงไปแล้วค้างไม่มีข้อมูล) · การแสดงผลแยกด้วย computed key อยู่แล้ว ข้อมูลจึงไม่ปนข้ามรายวิชา
 - `refresh()` ที่เรียกตรง ๆ ยิงเสมอ (เหมือนเดิม)
 
 ## 2. `CoursePageShell.vue`
 - คง `useCourseLearningProgress(...)` และ `progressByLessonId` ไว้ — ใช้กับ `CourseLessonsMenu` เท่านั้น
 - เพิ่ม:
   ```ts
-  const learningCourseId = computed(() =>
-    props.courseMemberOfAuth && !props.isCourseAdmin ? Number(courseId.value) : undefined)
+  // เปิดเฉพาะเมื่อ course ที่โหลดอยู่ตรงกับ route แล้ว (ตอนเปลี่ยนรายวิชา parent ยังถือ course/สิทธิ์ของรายวิชาเก่าระหว่างโหลด)
+  const learningCourseId = computed(() => {
+    const id = Number(courseId.value)
+    if (!props.course || Number(props.course.id) !== id) return undefined
+    return props.courseMemberOfAuth && !props.isCourseAdmin ? id : undefined
+  })
   const { data: myLearning, loading: myLearningLoading, errorCode: myLearningError } =
     useMyLearning(learningCourseId, ref(null))
   const widgetsLoading = computed(() => myLearningLoading.value && !myLearning.value)
   ```
   (memberId = `null` → key `my-learning:{id}:me` **ก้อนเดียวกับหน้าภาพรวม** — หน้าภาพรวม refresh แล้ววิดเจ็ตเปลี่ยนตาม)
-- วิดเจ็ตทั้ง 4 จุด (ทั้งในช่องซ้ายและขวา) เปลี่ยน props เป็นข้อมูลจาก `myLearning` ตามข้อ 3 · คงเงื่อนไข `v-if` เรื่อง route/บทบาทเดิม
-  - งาน: `v-if="widgetsLoading || allAssignments.length > 0"` · ข้อสอบ: `v-if="widgetsLoading || (myLearning?.quizzes.length ?? 0) > 0"`
+- **วิดเจ็ตมี 6 จุดใน `CoursePageShell.vue`** (ช่องซ้ายบนหน้ารายการบทเรียน: Progress + LessonProgress · ช่องขวา: Progress + LessonProgress + Assignment + Quiz) — แก้ครบทั้ง 6 จุด เปลี่ยน props เป็นข้อมูลจาก `myLearning` ตามข้อ 3 · คงเงื่อนไข `v-if` เรื่อง route/บทบาทเดิม
+  - งาน: `v-if="widgetsLoading || !!myLearningError || allAssignments.length > 0"` · ข้อสอบ: `v-if="widgetsLoading || !!myLearningError || (myLearning?.quizzes.length ?? 0) > 0"` (โหลดพลาดต้องยังเห็นข้อความ error)
   - `allAssignments` = งานรายวิชา + งานของทุกบท (ข้อ 3.3)
 - ข้อความ error ส่งให้วิดเจ็ต: `myLearningError ? 'โหลดข้อมูลไม่สำเร็จ' : null`
 
@@ -118,6 +123,6 @@ npx vue-tsc --noEmit 2>&1 | grep -E "ProgressWidget|CoursePageShell|MyLearning|u
 git status --short
 ```
 ตรวจจอจริง (บัญชีนักเรียน รายวิชา 25):
-- 1280px หน้าบทเรียน/งาน: วิดเจ็ตโชว์ "เรียนไปแล้ว 6 จาก 11 ขั้น" และคะแนนสะสมเท่ากับหน้าภาพรวมทุกตัว · ปุ่ม "เรียนต่อจากเดิม" ไป `next_step.url`
+- 1280px (ช่องขวาเป็นลิ้นชักจนถึง 2xl — ต้องเปิดลิ้นชักขวาก่อน) หน้าบทเรียน/งาน: วิดเจ็ตโชว์ "เรียนไปแล้ว 6 จาก 11 ขั้น" และคะแนนสะสมเท่ากับหน้าภาพรวมทุกตัว · ปุ่ม "เรียนต่อจากเดิม" ไป `next_step.url`
 - หน้าภาพรวม: ยิง `my-learning` แค่ 1 ครั้งตอนโหลด (ไม่ใช่ 2) · ข้อความบนหน้าภาพรวมเหมือนก่อนแก้
-- 375px: เปิดลิ้นชักข้างจอ วิดเจ็ตไม่ล้น ชื่อไทยไม่แตกแนวตั้ง · dark mode
+- 375px: เปิดลิ้นชักซ้ายและขวาแยกกัน วิดเจ็ตไม่ล้น ชื่อไทยไม่แตกแนวตั้ง · dark mode
