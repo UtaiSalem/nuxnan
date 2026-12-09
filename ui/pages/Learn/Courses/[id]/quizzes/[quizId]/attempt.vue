@@ -4,6 +4,7 @@ import { onBeforeRouteLeave } from 'vue-router'
 import Swal from 'sweetalert2'
 import QuestionsListViewer from '@/components/learn/course/questions/QuestionsListViewer.vue'
 import QuizSubmitSheet from '@/components/learn/course/quiz/QuizSubmitSheet.vue'
+import QuizQuestionNavigator from '@/components/learn/course/quiz/QuizQuestionNavigator.vue'
 import ContentLoader from '@/components/accessories/ContentLoader.vue'
 import { formatScore } from '~/utils/scoreFormat'
 
@@ -232,16 +233,39 @@ onBeforeRouteLeave((to, from, next) => {
     });
 });
 
+const showNavigator = ref(false)
 const showSubmitSheet = ref(false)
 const sheet = ref<{ unanswered: number[]; pendingFirst: number[]; pendingEdit: number[] }>({ unanswered: [], pendingFirst: [], pendingEdit: [] })
 const submitResult = ref<any>(null)
 const unansweredAtSubmit = ref(0)
+
+const navigatorItems = computed(() => {
+  const qz = quizId as string
+  const editSet = new Set(answersStore.pendingEditIds(qz).map(String))
+  return normalizedQuestions.value.map((q: any, index: number) => {
+    const isAnswered = answersStore.isQuestionAnswered(qz, q.id)
+    const hasTemp = !!answersStore.getTemporaryAnswer(qz, q.id)
+    const status: 'saved' | 'pending' | 'empty' =
+      editSet.has(String(q.id)) || (!isAnswered && hasTemp)
+        ? 'pending'
+        : isAnswered
+          ? 'saved'
+          : 'empty'
+    return { n: index + 1, status }
+  })
+})
+
+const openNavigator = () => {
+  if (isSubmitting.value || submitResult.value || showSubmitSheet.value) return
+  showNavigator.value = true
+}
 
 const questionNumberOf = (qid: number | string) =>
   normalizedQuestions.value.findIndex((q: any) => String(q.id) === String(qid)) + 1
 
 const openSubmitSheet = () => {
   if (isSubmitting.value || submitResult.value) return
+  showNavigator.value = false
   const qz = quizId as string
   const toNumbers = (ids: string[]) => ids.map(questionNumberOf).filter((n) => n > 0).sort((a, b) => a - b)
   sheet.value = {
@@ -376,6 +400,19 @@ const submitAttempt = async () => {
                                 <Icon icon="fluent:timer-24-filled" :class="['w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0', !isSubmitting && 'animate-pulse']" />
                                 {{ formattedTime }}
                             </div>
+
+                            <!-- Question Navigator Button -->
+                            <button
+                               v-if="normalizedQuestions.length > 0"
+                               type="button"
+                               aria-label="เลือกข้อ"
+                               @click="openNavigator"
+                               :disabled="isSubmitting || !!submitResult"
+                               class="ml-auto sm:ml-0 min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-60 disabled:cursor-not-allowed flex-shrink-0 inline-flex items-center justify-center gap-1.5 font-semibold text-sm transition-colors"
+                            >
+                                <Icon icon="fluent:grid-24-regular" class="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                                <span class="hidden sm:inline whitespace-nowrap">ข้อ</span>
+                            </button>
 
                             <!-- Submit Button (Header) -->
                             <button
@@ -516,6 +553,13 @@ const submitAttempt = async () => {
              <p class="text-gray-400 mt-2">โปรดติดต่อผู้สอน</p>
           </div>
       </div>
+
+      <QuizQuestionNavigator
+          :open="showNavigator"
+          :items="navigatorItems"
+          @close="showNavigator = false"
+          @go-to="goToQuestion"
+      />
 
       <QuizSubmitSheet
           :open="showSubmitSheet"
