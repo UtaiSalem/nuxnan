@@ -221,6 +221,7 @@ const handleSubmitAnswer = async (assignmentId: number, answerData: { content: s
     const response = await api.post(`/api/assignments/${assignmentId}/answers`, formData) as any
     
     if (response.success) {
+      assignmentSubmitSeq.value++
       const assignment = props.lesson.assignments.find((a: any) => a.id === assignmentId)
       if (assignment) {
         if (!assignment.answers) assignment.answers = []
@@ -422,6 +423,7 @@ const assignmentCount = computed(() => props.lesson.assignments?.length || 0)
 const submittedAssignmentCount = computed(() =>
   (props.lesson.assignments || []).filter((a: any) => (a?.answers?.length || 0) > 0).length
 )
+const assignmentSubmitSeq = ref(0)
 // ผู้สร้างเห็นคำถามจริงเสมอ (แก้ไข/เพิ่มได้) · นักเรียนที่ยังล็อกใช้จำนวนจาก backend
 const questionCount = computed(() => isCreator.value
   ? (props.lesson.questions?.length || 0)
@@ -456,6 +458,7 @@ const stepState = computed<LessonStepState>(() => ({
   assignments: {
     total: assignmentCount.value,
     submitted: submittedAssignmentCount.value,
+    revision: assignmentSubmitSeq.value,
   },
   nextAction: nextAction.value,
 }))
