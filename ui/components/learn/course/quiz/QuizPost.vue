@@ -1,5 +1,7 @@
 <template>
+  <!-- Teacher / Admin View -->
   <article
+    v-if="isAdmin"
     class="group relative bg-white dark:bg-gray-800 rounded-3xl shadow-xl hover:shadow-2xl hover:shadow-indigo-500/20 transition-all duration-300 overflow-hidden mb-8 border border-gray-100 dark:border-gray-700 isolate"
   >
     <!-- Background Decoration (Glassmorphism blobs) -->
@@ -46,29 +48,17 @@
       <!-- Status Badge (Top Right) -->
       <div class="flex-shrink-0">
         <span
-          v-if="isAdmin"
           :class="status.color"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg backdrop-blur-md ring-1 ring-white/20 whitespace-nowrap"
         >
           <Icon :icon="status.icon" class="w-3.5 h-3.5" />
           {{ status.text }}
         </span>
-        <span
-          v-else
-          :class="studentState.color"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold shadow-lg backdrop-blur-md ring-1 ring-white/20 whitespace-nowrap"
-        >
-          <Icon :icon="studentState.icon" class="w-3.5 h-3.5 flex-shrink-0" />
-          <!-- จอเล็กใช้คำสั้น · ข้อความเต็ม (เลยกำหนดส่ง N วัน · ยังทำได้) อยู่ในแถววันที่ของการ์ดแล้ว -->
-          <span class="sm:hidden">{{ studentState.short || studentState.text }}</span>
-          <span class="hidden sm:inline">{{ studentState.text }}</span>
-        </span>
       </div>
       </div>
     
       <!-- Admin Actions (Floating) -->
       <div
-        v-if="isAdmin"
         class="absolute bottom-4 right-4 z-20 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300 translate-y-2 group-hover:translate-y-0"
       >
         <button
@@ -148,64 +138,10 @@
              <Icon icon="fluent:calendar-end-24-regular" class="w-4 h-4 text-gray-400" />
              <span>กำหนดส่ง: {{ formatDate(quiz.end_date) }}</span>
           </div>
-          <div v-if="!isAdmin && isOverdue && !hasAttempted" class="w-full flex items-center gap-1.5 font-medium text-orange-600 dark:text-orange-400">
-             <Icon icon="fluent:clock-alarm-24-regular" class="w-4 h-4 flex-shrink-0" />
-             <span class="min-w-0 break-words">{{ overdueText }}</span>
-          </div>
       </div>
 
       <!-- Divider -->
       <div class="h-px w-full bg-gradient-to-r from-transparent via-gray-200 dark:via-gray-700 to-transparent mb-6"></div>
-
-      <!-- Result Card (Premium Style) -->
-      <div v-if="hasAttempted && !isAdmin" class="mb-6">
-         <div class="relative overflow-hidden rounded-2xl border transition-all duration-300"
-              :class="isPassed 
-                 ? (isBarelyPassed 
-                    ? 'bg-gradient-to-r from-orange-50 to-amber-50 border-orange-200 dark:from-orange-900/20 dark:to-amber-900/20 dark:border-orange-800' 
-                    : 'bg-gradient-to-r from-emerald-50 to-teal-50 border-emerald-200 dark:from-emerald-900/20 dark:to-teal-900/20 dark:border-emerald-800') 
-                 : 'bg-gradient-to-r from-red-50 to-orange-50 border-red-200 dark:from-red-900/20 dark:to-orange-900/20 dark:border-red-800'">
-            
-             <div class="p-4 flex items-center justify-between relative z-10">
-                 <div class="flex items-center gap-4">
-                     <div class="relative">
-                        <RadialProgress 
-                            :percentage="parseFloat(attemptPercentage)" 
-                            :color="isPassed ? (isBarelyPassed ? 'text-orange-500' : 'text-emerald-500') : 'text-red-500'"
-                            :size="52"
-                            :strokeWidth="4"
-                            class="bg-white rounded-full shadow-sm"
-                        >
-                            <Icon :icon="isPassed ? 'fluent:trophy-24-filled' : 'fluent:dismiss-circle-24-filled'" class="w-5 h-5" :class="isPassed ? (isBarelyPassed ? 'text-orange-500' : 'text-emerald-500') : 'text-red-500'" />
-                        </RadialProgress>
-                     </div>
-                     <div>
-                         <p class="text-xs font-bold uppercase opacity-70" :class="isPassed ? (isBarelyPassed ? 'text-orange-800 dark:text-orange-300' : 'text-emerald-800 dark:text-emerald-300') : 'text-red-800 dark:text-red-300'">ผลการทดสอบ</p>
-                         <p class="text-lg font-black tracking-tight" :class="isPassed ? (isBarelyPassed ? 'text-orange-700 dark:text-orange-400' : 'text-emerald-700 dark:text-emerald-400') : 'text-red-700 dark:text-red-400'">
-                             {{ isPassed ? (isBarelyPassed ? 'ผ่านแบบเฉียดฉิว' : 'ผ่านการทดสอบ') : 'ไม่ผ่านเกณฑ์' }}
-                         </p>
-                     </div>
-                 </div>
-                 <div class="text-right">
-                     <div class="text-2xl font-black tabular-nums" :class="isPassed ? 'text-emerald-600' : 'text-red-600'">
-                         {{ attemptScore }}<span class="text-sm font-medium text-gray-500">/{{ totalScore }}</span>
-                     </div>
-                 </div>
-             </div>
-             
-             <!-- Decorative elements -->
-             <div class="absolute -right-6 -bottom-6 w-24 h-24 rounded-full opacity-50 blur-2xl" :class="isPassed ? 'bg-emerald-400' : 'bg-red-400'"></div>
-         </div>
-      </div>
-
-      <!-- In-Progress Banner -->
-      <div
-        v-if="!isAdmin && inProgress"
-        class="mb-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300"
-      >
-        <Icon icon="fluent:hourglass-half-24-regular" class="w-5 h-5 flex-shrink-0" />
-        <p class="min-w-0 flex-1 break-words">ทำค้างอยู่ · บันทึกคำตอบแล้ว {{ quiz.current_result.attempted_questions || 0 }} จาก {{ questionsCount }} ข้อ — กด "ทำต่อ" แล้วกด "ส่งข้อสอบ" เมื่อทำเสร็จ</p>
-      </div>
 
       <!-- Action Buttons -->
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -219,46 +155,170 @@
           </button>
 
           <button
-              v-if="isAdmin ? questionsCount > 0 : !notOpen"
+              v-if="questionsCount > 0"
               type="button"
               @click="handleStart"
-              class="min-h-[44px] sm:flex-[2] py-3 px-6 rounded-xl font-bold text-white shadow-lg hover:shadow-indigo-500/30 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 relative overflow-hidden group/btn"
-              :class="isAdmin ? 'bg-gray-900 dark:bg-gray-700' : (hasAttempted ? 'bg-gradient-to-r from-blue-600 to-cyan-600' : 'bg-gradient-to-r from-indigo-600 to-purple-600')"
+              class="min-h-[44px] sm:flex-[2] py-3 px-6 rounded-xl font-bold text-white shadow-lg hover:shadow-indigo-500/30 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 relative overflow-hidden group/btn bg-gray-900 dark:bg-gray-700"
           >
               <div class="absolute inset-0 bg-white/20 translate-y-full group-hover/btn:translate-y-0 transition-transform duration-300"></div>
               <Icon :icon="startIcon" class="w-6 h-6 flex-shrink-0" />
               <span>{{ startLabel }}</span>
           </button>
-
-          <div
-              v-if="!isAdmin && notOpen"
-              aria-disabled="true"
-              class="min-h-[44px] sm:flex-[2] py-3 px-4 sm:px-6 rounded-xl font-bold bg-gray-100 dark:bg-gray-700/50 text-gray-400 flex items-center justify-center gap-2 cursor-not-allowed"
-          >
-              <Icon icon="fluent:lock-closed-24-filled" class="w-5 h-5 flex-shrink-0" />
-              <span class="min-w-0 break-words">เปิดให้ทำ {{ formatDate(quiz.start_date) }}</span>
-          </div>
       </div>
 
+    </div>
+  </article>
+
+  <!-- Student View -->
+  <article
+    v-else
+    class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 p-3 sm:p-5 mb-4 sm:mb-6 space-y-2.5 sm:space-y-3"
+  >
+    <!-- 1. Header Row: Title + Status Badge -->
+    <div class="flex items-start justify-between gap-2">
+      <button
+        type="button"
+        @click="handleView"
+        class="min-w-0 flex-1 min-h-[44px] flex items-start py-1.5 text-left group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+      >
+        <h2 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors line-clamp-2 min-w-0 flex-1 break-words">
+          {{ quiz.title || quiz.name }}
+        </h2>
+      </button>
+
+      <div class="flex-shrink-0 whitespace-nowrap pt-2">
+        <MyLearningStatusBadge
+          v-if="headerBadge"
+          :kind="headerBadge.kind"
+          :text="headerBadge.text"
+          class="text-xs sm:text-sm font-semibold"
+        />
+        <span
+          v-else
+          :class="studentState.color"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold whitespace-nowrap"
+        >
+          <Icon :icon="studentState.icon" class="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
+          <span>{{ studentState.short || studentState.text }}</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- 2. Metadata Row -->
+    <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-2 gap-y-0.5">
+      <span class="min-w-0 break-words">{{ metaLine }}</span>
+    </div>
+
+    <!-- 3. Date Row -->
+    <div
+      v-if="dateLine"
+      class="flex items-start gap-1.5 text-xs sm:text-sm"
+      :class="dateLine.isOverdue ? 'font-medium text-orange-600 dark:text-orange-400' : 'text-gray-500 dark:text-gray-400'"
+    >
+      <Icon :icon="dateLine.icon" class="w-4 h-4 flex-shrink-0 mt-0.5" aria-hidden="true" />
+      <span class="min-w-0 flex-1 break-words">{{ dateLine.text }}</span>
+    </div>
+
+    <!-- 4. Result / In-progress Row -->
+    <div
+      v-if="isSubmittedEffective || isInProgressEffective"
+      class="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl px-3 py-2 text-xs sm:text-sm"
+      :class="isInProgressEffective
+        ? 'bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200'
+        : 'bg-gray-50 dark:bg-gray-700/40 border border-gray-200/80 dark:border-gray-700 text-gray-700 dark:text-gray-200'"
+    >
+      <template v-if="learning && learningBadge">
+        <MyLearningStatusBadge v-bind="learningBadge" class="font-semibold" />
+      </template>
+      <template v-else-if="isSubmittedEffective">
+        <span class="min-w-0 break-words font-semibold">
+          {{ formatScore(attemptScore) }}/{{ formatScore(totalScore) }} คะแนน ·
+          <span :class="isPassed ? 'text-green-600 dark:text-green-400' : 'text-gray-600 dark:text-gray-400'">
+            {{ isPassed ? 'ผ่าน' : 'ไม่ผ่าน' }}
+          </span>
+        </span>
+      </template>
+      <template v-else>
+        <span class="inline-flex items-start gap-1 min-w-0 text-amber-700 dark:text-amber-300 font-semibold">
+          <Icon icon="fluent:clock-24-regular" class="w-4 h-4 flex-shrink-0 mt-px" aria-hidden="true" />
+          <span class="min-w-0 break-words">
+            ทำค้าง · บันทึกแล้ว {{ attemptedQuestionsCount }}/{{ questionsCount }} ข้อ
+          </span>
+        </span>
+      </template>
+
+      <span
+        v-if="isInProgressEffective"
+        class="min-w-0 break-words text-amber-800/90 dark:text-amber-300/90"
+      >
+        · กำลังทำ/แก้คำตอบ ยังไม่ได้ส่ง
+      </span>
+    </div>
+
+    <!-- 5. Single Status-Driven CTA -->
+    <div class="pt-0.5">
+      <div
+        v-if="studentCta.kind === 'disabled'"
+        aria-disabled="true"
+        class="w-full min-h-[44px] rounded-xl px-4 py-2.5 text-sm sm:text-base font-semibold bg-gray-100 dark:bg-gray-700/60 text-gray-500 dark:text-gray-400 flex items-center justify-center gap-2 cursor-not-allowed select-none"
+      >
+        <Icon
+          v-if="studentCta.icon"
+          :icon="studentCta.icon"
+          class="w-5 h-5 flex-shrink-0"
+          :class="studentCta.spin ? 'animate-spin' : ''"
+          aria-hidden="true"
+        />
+        <span class="min-w-0 break-words text-center">{{ studentCta.label }}</span>
+      </div>
+
+      <button
+        v-else
+        type="button"
+        @click="handleStudentCta"
+        class="w-full min-h-[44px] rounded-xl px-4 py-2.5 text-sm sm:text-base font-semibold flex items-center justify-center gap-2 transition-colors"
+        :class="studentCtaButtonClass"
+      >
+        <Icon :icon="studentCta.icon" class="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+        <span class="min-w-0 break-words text-center">{{ studentCta.label }}</span>
+      </button>
     </div>
   </article>
 </template>
 
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { computed } from 'vue';
-import RadialProgress from '~/components/Common/RadialProgress.vue';
+import { computed } from 'vue'
+import MyLearningStatusBadge from '~/components/learn/course/progress/MyLearningStatusBadge.vue'
+import {
+  quizBadge,
+  dueText,
+  overdueText,
+  formatThaiDateTime,
+  formatScore,
+  type MyLearning,
+  type MyLearningQuiz,
+  type MyLearningStatusKind,
+} from '~/composables/useMyLearning'
 
 interface Props {
   quiz: any
   isAdmin?: boolean
   courseId: string | number
   quizIndex?: number
+  learning?: MyLearningQuiz | null
+  eligibility?: MyLearning['exam_eligibility'] | null
+  memberStatus?: 'none' | 'pending' | 'approved'
+  learningLoading?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   isAdmin: false,
-  quizIndex: 1
+  quizIndex: 1,
+  learning: null,
+  eligibility: null,
+  memberStatus: 'approved',
+  learningLoading: false,
 })
 
 const emit = defineEmits<{
@@ -269,28 +329,28 @@ const emit = defineEmits<{
   duplicate: [quiz: any]
 }>()
 
-// Computed Status
+// Computed Status (Admin only)
 const status = computed(() => {
-  const isActive = props.quiz.is_active || props.quiz.status === 1;
-  return isActive 
-    ? { 
-        text: 'เผยแพร่แล้ว', 
-        color: 'bg-emerald-500/90 text-white shadow-emerald-500/30', 
-        icon: 'fluent:checkmark-circle-24-filled' 
+  const isActive = props.quiz.is_active || props.quiz.status === 1
+  return isActive
+    ? {
+        text: 'เผยแพร่แล้ว',
+        color: 'bg-emerald-500/90 text-white shadow-emerald-500/30',
+        icon: 'fluent:checkmark-circle-24-filled',
       }
-    : { 
-        text: 'ฉบับร่าง', 
-        color: 'bg-gray-500/90 text-white', 
-        icon: 'fluent:draft-24-regular' 
-      };
-});
+    : {
+        text: 'ฉบับร่าง',
+        color: 'bg-gray-500/90 text-white',
+        icon: 'fluent:draft-24-regular',
+      }
+})
 
 const questionsCount = computed(() => props.quiz.questions_count || props.quiz.questions?.length || 0)
 const totalScore = computed(() => props.quiz.total_score || 0)
 const timeLimit = computed(() => props.quiz.time_limit || 0)
 const passingScore = computed(() => props.quiz.passing_score || 50)
 
-// Has user attempted
+// Legacy / fallback card-derived states (used only when props.learning is absent, or by admin view)
 const hasAttempted = computed(() => {
   return props.quiz.current_result && props.quiz.current_result.completed_at
 })
@@ -305,22 +365,197 @@ const notOpen = computed(() => {
 const inProgress = computed(() => !!props.quiz.current_result && !props.quiz.current_result.completed_at)
 // D4 — เลยกำหนดส่งแล้วยังทำได้ ใช้แค่บอกสถานะ
 const isOverdue = computed(() => !!props.quiz.end_date && new Date(props.quiz.end_date) < now())
-const overdueDays = computed(() => {
-  if (!isOverdue.value) return 0
-  return Math.floor((now().getTime() - new Date(props.quiz.end_date).getTime()) / 86_400_000)
-})
-const overdueText = computed(() => overdueDays.value >= 1
-  ? `เลยกำหนดส่ง ${overdueDays.value} วัน · ยังทำได้`
-  : 'เลยกำหนดส่งแล้ว · ยังทำได้')
 
-// ป้ายสถานะของนักเรียน (ลำดับความสำคัญจากบนลงล่าง)
+// ป้ายสถานะ fallback ของนักเรียนเมื่อไม่มีข้อมูล my-learning
 const studentState = computed(() => {
   if (notOpen.value) return { text: 'ยังไม่ถึงวันเปิด', color: 'bg-gray-600/90 text-white', icon: 'fluent:lock-closed-24-filled' }
   if (inProgress.value) return { text: 'ทำค้าง', color: 'bg-amber-500/90 text-white', icon: 'fluent:hourglass-half-24-filled' }
   if (hasAttempted.value) return { text: 'ส่งแล้ว', color: 'bg-emerald-500/90 text-white', icon: 'fluent:checkmark-circle-24-filled' }
-  if (isOverdue.value) return { text: overdueText.value, short: 'เลยกำหนดส่ง', color: 'bg-orange-500/90 text-white', icon: 'fluent:clock-alarm-24-filled' }
+  if (isOverdue.value) return { text: overdueText(props.quiz.end_date), short: 'เลยกำหนดส่ง', color: 'bg-orange-500/90 text-white', icon: 'fluent:clock-alarm-24-filled' }
   return { text: 'ทำได้', color: 'bg-indigo-500/90 text-white', icon: 'fluent:play-circle-24-filled' }
 })
+
+// Single-source-of-truth student states: prefer my-learning when present, never OR the two sources
+const isNotOpenEffective = computed(() =>
+  props.learning ? props.learning.lock_reason === 'not_open_yet' : notOpen.value
+)
+const isInProgressEffective = computed(() =>
+  props.learning ? props.learning.state === 'in_progress' : inProgress.value
+)
+const isSubmittedEffective = computed(() =>
+  props.learning ? props.learning.state === 'submitted' : !!hasAttempted.value
+)
+const isOverdueEffective = computed(() =>
+  props.learning ? props.learning.overdue : isOverdue.value
+)
+const effectiveOpensAt = computed<string | null>(() => props.learning?.opens_at ?? props.quiz.start_date ?? null)
+const effectiveDueAt = computed<string | null>(() => props.learning?.due_at ?? props.quiz.end_date ?? null)
+
+const SHORT_STATUS_LABELS: Record<MyLearningStatusKind, string> = {
+  done: 'ส่งแล้ว',
+  pending: 'ทำค้าง',
+  locked: 'ยังทำไม่ได้',
+  overdue: 'เลยกำหนด',
+  actionable: 'ทำได้',
+}
+
+const learningBadge = computed(() => (props.learning ? quizBadge(props.learning) : null))
+
+const headerBadge = computed(() => {
+  if (!learningBadge.value) return null
+  return {
+    kind: learningBadge.value.kind,
+    text: SHORT_STATUS_LABELS[learningBadge.value.kind],
+  }
+})
+
+const metaLine = computed(() => {
+  const parts = [
+    `ชุดที่ ${props.quizIndex}`,
+    `${questionsCount.value} ข้อ`,
+    `${formatScore(totalScore.value)} คะแนน`,
+  ]
+  if (timeLimit.value > 0) {
+    parts.push(`แนะนำ ${timeLimit.value} นาที`)
+  }
+  parts.push(`ผ่าน ${passingScore.value}%`)
+  return parts.join(' · ')
+})
+
+const dateLine = computed(() => {
+  if (isNotOpenEffective.value) {
+    return {
+      text: effectiveOpensAt.value ? `เปิดให้ทำ ${formatThaiDateTime(effectiveOpensAt.value)}` : 'ยังไม่เปิดให้ทำ',
+      isOverdue: false,
+      icon: 'fluent:calendar-ltr-24-regular',
+    }
+  }
+  if (isSubmittedEffective.value) return null
+  if (!effectiveDueAt.value) return null
+  if (isOverdueEffective.value) {
+    return {
+      text: overdueText(effectiveDueAt.value),
+      isOverdue: true,
+      icon: 'fluent:clock-alarm-24-regular',
+    }
+  }
+  return {
+    text: dueText(effectiveDueAt.value),
+    isOverdue: false,
+    icon: 'fluent:calendar-ltr-24-regular',
+  }
+})
+
+const ineligibleReason = computed(() => {
+  if (props.eligibility?.status !== 'ineligible') return ''
+  const pct = props.eligibility.absence_percent
+  if (pct === null || pct === undefined || pct === '' || !Number.isFinite(Number(pct))) return ''
+  return ` (ขาดเรียน ${formatScore(pct)}%)`
+})
+
+type StudentCta =
+  | {
+      kind: 'disabled'
+      label: string
+      icon?: string
+      spin?: boolean
+    }
+  | {
+      kind: 'button'
+      label: string
+      icon: string
+      variant: 'primary' | 'outline' | 'muted'
+      action: 'start' | 'view'
+    }
+
+const studentCta = computed<StudentCta>(() => {
+  if (props.memberStatus === 'none') {
+    return {
+      kind: 'disabled',
+      label: 'สมัครเข้ารายวิชาก่อนจึงจะทำได้',
+      icon: 'fluent:lock-closed-24-regular',
+    }
+  }
+  if (props.memberStatus === 'pending' || props.learning?.lock_reason === 'not_approved') {
+    return {
+      kind: 'disabled',
+      label: 'รออนุมัติเข้ารายวิชา',
+      icon: 'fluent:clock-24-regular',
+    }
+  }
+  if (isNotOpenEffective.value) {
+    return {
+      kind: 'disabled',
+      label: effectiveOpensAt.value ? `เปิดให้ทำ ${formatThaiDateTime(effectiveOpensAt.value)}` : 'ยังไม่เปิดให้ทำ',
+      icon: 'fluent:lock-closed-24-filled',
+    }
+  }
+  const isNotEligible = props.learning
+    ? props.learning.lock_reason === 'not_eligible'
+    : (props.eligibility?.can_take_exam === false && props.eligibility.status !== 'unlocked')
+  if (isNotEligible) {
+    return {
+      kind: 'button',
+      label: `ยังไม่มีสิทธิ์สอบ${ineligibleReason.value} · ดูวิธีปลด`,
+      icon: 'fluent:lock-closed-24-regular',
+      variant: 'muted',
+      action: 'view',
+    }
+  }
+  if (props.learningLoading && !props.learning) {
+    return {
+      kind: 'disabled',
+      label: 'กำลังโหลด…',
+      icon: 'eos-icons:loading',
+      spin: true,
+    }
+  }
+  if (isInProgressEffective.value) {
+    return {
+      kind: 'button',
+      label: 'ทำต่อ',
+      icon: 'fluent:play-24-filled',
+      variant: 'primary',
+      action: 'start',
+    }
+  }
+  if (isSubmittedEffective.value) {
+    return {
+      kind: 'button',
+      label: 'ดูผล',
+      icon: 'fluent:document-checkmark-24-regular',
+      variant: 'outline',
+      action: 'view',
+    }
+  }
+  return {
+    kind: 'button',
+    label: 'เริ่มทำ',
+    icon: 'fluent:play-circle-24-filled',
+    variant: 'primary',
+    action: 'start',
+  }
+})
+
+const studentCtaButtonClass = computed(() => {
+  if (studentCta.value.kind !== 'button') return ''
+  if (studentCta.value.variant === 'outline') {
+    return 'bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-600 dark:bg-gray-800 dark:hover:bg-indigo-900/30 dark:text-indigo-400 dark:border-indigo-400'
+  }
+  if (studentCta.value.variant === 'muted') {
+    return 'bg-gray-100 hover:bg-gray-200 text-gray-700 border border-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 dark:text-gray-200 dark:border-gray-600'
+  }
+  return 'bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500 dark:hover:bg-indigo-600'
+})
+
+const handleStudentCta = () => {
+  if (studentCta.value.kind !== 'button') return
+  if (studentCta.value.action === 'view') {
+    handleView()
+  } else {
+    handleStart()
+  }
+}
 
 const startLabel = computed(() => {
   if (props.isAdmin) return 'ทดสอบ (Admin)'
@@ -334,7 +569,7 @@ const startIcon = computed(() => {
   return 'fluent:play-circle-24-filled'
 })
 
-// Format date
+// Format date (Admin view)
 const formatDate = (date: string) => {
   if (!date) return '-'
   return new Date(date).toLocaleDateString('th-TH', {
@@ -342,7 +577,7 @@ const formatDate = (date: string) => {
     month: 'short',
     year: '2-digit',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
   })
 }
 
@@ -351,20 +586,10 @@ const attemptScore = computed(() => {
   return props.quiz.current_result?.score || 0
 })
 
-const attemptPercentage = computed(() => {
-  if (!hasAttempted.value) return null
-  return parseFloat(props.quiz.current_result?.percentage || 0).toFixed(1)
-})
+const attemptedQuestionsCount = computed(() => props.quiz.current_result?.attempted_questions || 0)
 
 const isPassed = computed(() => {
   return props.quiz.current_result?.status === 'Pass' || props.quiz.current_result?.status === 'passed' || props.quiz.current_result?.status === 3
-})
-
-const isBarelyPassed = computed(() => {
-    if (!isPassed.value) return false
-    const percentage = parseFloat(props.quiz.current_result?.percentage || 0)
-    const passing = props.quiz.passing_score || 50
-    return percentage < passing + 10
 })
 
 // Methods

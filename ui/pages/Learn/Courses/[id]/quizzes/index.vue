@@ -4,13 +4,40 @@ import QuizPost from '~/components/learn/course/quiz/QuizPost.vue'
 import QuizDuplicateModal from '~/components/learn/course/quiz/QuizDuplicateModal.vue'
 import QuizCreateModal from '~/components/learn/course/quiz/QuizCreateModal.vue'
 import ContentLoader from '@/components/accessories/ContentLoader.vue'
+import { useMyLearning, type MyLearningQuiz } from '~/composables/useMyLearning'
 
 // Inject course data from parent
 const course = inject<Ref<any>>('course')
 const isCourseAdmin = inject<Ref<boolean>>('isCourseAdmin')
+const courseMemberOfAuth = inject<Ref<any>>('courseMemberOfAuth', ref(null))
 const route = useRoute()
 const api = useApi()
 const swal = useSweetAlert()
+
+// Student learning overview (skipped for admins and non-members)
+const learningCourseId = computed<number | undefined>(() => {
+  if (!courseMemberOfAuth?.value || isCourseAdmin?.value) return undefined
+  const id = Number(course?.value?.id)
+  return Number.isFinite(id) && id > 0 ? id : undefined
+})
+
+const {
+  data: myLearning,
+  loading: learningLoading,
+  refresh: refreshMyLearning,
+} = useMyLearning(learningCourseId, ref(null))
+
+const memberStatus = computed<'none' | 'pending' | 'approved'>(() =>
+  !courseMemberOfAuth?.value
+    ? 'none'
+    : Number(courseMemberOfAuth.value.course_member_status) === 1
+      ? 'approved'
+      : 'pending'
+)
+
+const learningQuizById = computed<Map<number, MyLearningQuiz>>(() =>
+  new Map((myLearning.value?.quizzes ?? []).map((q) => [Number(q.id), q]))
+)
 
 // State
 const quizzes = ref<any[]>([])
@@ -30,18 +57,28 @@ const isRoot = computed(() => {
 })
 
 // Fetch quizzes
-const fetchQuizzes = async () => {
+const fetchQuizzes = async (options?: { silent?: boolean }) => {
   if (!course?.value?.id) return
-  isLoading.value = true
-  error.value = null
+  const silent = Boolean(options?.silent)
+  if (!silent) {
+    isLoading.value = true
+    error.value = null
+  }
   try {
     const response = (await api.get(`/api/courses/${course.value.id}/quizzes`)) as any
     quizzes.value = response.quizzes || response.data || response || []
+    if (silent) {
+      error.value = null
+    }
   } catch (err: any) {
     console.error('Error fetching quizzes:', err)
-    error.value = err.message || 'ไม่สามารถโหลดแบบทดสอบได้'
+    if (!silent) {
+      error.value = err.message || 'ไม่สามารถโหลดแบบทดสอบได้'
+    }
   } finally {
-    isLoading.value = false
+    if (!silent) {
+      isLoading.value = false
+    }
   }
 }
 
@@ -110,6 +147,14 @@ const handleDuplicated = async (newQuiz: any) => {
 onMounted(() => {
   fetchQuizzes()
 })
+
+watch(isRoot, (nowRoot) => {
+  if (!nowRoot) return
+  if (learningCourseId.value) {
+    refreshMyLearning()
+  }
+  fetchQuizzes({ silent: true })
+})
 </script>
 
 <template>
@@ -131,7 +176,7 @@ onMounted(() => {
         <h3 class="text-xl font-bold text-red-700 dark:text-red-400 mb-2">เกิดข้อผิดพลาด</h3>
         <p class="text-red-600 dark:text-red-400 mb-4">{{ error }}</p>
         <button
-          @click="fetchQuizzes"
+          @click="fetchQuizzes()"
           class="min-h-[44px] sm:min-h-0 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
         >
           ลองใหม่
@@ -191,6 +236,10 @@ onMounted(() => {
             :is-admin="isCourseAdmin"
             :course-id="course?.id"
             :quiz-index="index + 1"
+            :learning="learningQuizById.get(Number(quiz.id)) ?? null"
+            :eligibility="myLearning?.exam_eligibility ?? null"
+            :member-status="memberStatus"
+            :learning-loading="learningLoading && !myLearning"
             @edit="handleEdit"
             @delete="handleDelete"
             @start="handleStart"
