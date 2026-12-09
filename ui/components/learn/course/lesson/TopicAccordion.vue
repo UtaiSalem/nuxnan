@@ -257,7 +257,7 @@ const handleImageError = (event: Event) => {
         <div v-if="topic.assignments && topic.assignments.length > 0" class="pt-4 border-t border-gray-200 dark:border-gray-700">
           <div class="flex items-center gap-2 mb-3">
             <Icon icon="fluent:clipboard-task-24-filled" class="w-5 h-5 text-green-600 dark:text-green-400" />
-            <h5 class="font-semibold text-gray-900 dark:text-white">แบบฝึกหัดในหัวข้อนี้</h5>
+            <h5 class="font-semibold text-gray-900 dark:text-white">งานในหัวข้อนี้</h5>
           </div>
           <div class="space-y-2">
             <div

@@ -87,7 +87,7 @@ const filteredStudentResults = computed(() => {
 const startQuiz = async () => {
   if (notOpen.value) return
   if (!canTakeExam.value && eligibility.value) {
-    swal.warning('กรุณาดำเนินการคืนสิทธิ์สอบก่อนเริ่มทำแบบทดสอบ', 'ไม่มีสิทธิ์สอบ')
+    swal.warning('กรุณาดำเนินการคืนสิทธิ์สอบก่อนเริ่มทำข้อสอบ', 'ไม่มีสิทธิ์สอบ')
     return
   }
 
@@ -220,7 +220,7 @@ const startLabel = computed(() => {
           class="flex items-center gap-2 text-gray-500 hover:text-gray-900 dark:hover:text-white transition-colors"
         >
           <Icon icon="fluent:arrow-left-24-regular" class="w-5 h-5" />
-          <span>กลับไปหน้ารวมแบบทดสอบ</span>
+          <span>กลับไปหน้ารวมข้อสอบ</span>
         </button>
 
         <div v-if="isCourseAdmin" class="flex items-center gap-2 flex-wrap">
@@ -631,7 +631,7 @@ const startLabel = computed(() => {
     <!-- Not Found -->
     <div v-else class="text-center py-12">
       <Icon icon="fluent:error-circle-24-regular" class="w-16 h-16 text-gray-300 mx-auto mb-4" />
-      <h3 class="text-xl font-semibold text-gray-900 dark:text-white">ไม่พบข้อมูลแบบทดสอบ</h3>
+      <h3 class="text-xl font-semibold text-gray-900 dark:text-white">ไม่พบข้อมูลข้อสอบ</h3>
       <button 
         @click="navigateTo(`/Learn/Courses/${courseId}/quizzes`)"
         class="mt-4 text-purple-600 hover:underline"

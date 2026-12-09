@@ -294,7 +294,7 @@ const formatDate = (date: string) => {
     <div class="flex items-center justify-between mb-6">
       <h3 class="flex items-center gap-2 text-xl font-bold text-gray-900 dark:text-white">
         <Icon icon="fluent:clipboard-task-24-filled" class="w-6 h-6 text-green-600" />
-        แบบฝึกหัดประจำบทเรียน
+        งานประจำบทเรียน
         <span class="px-2 py-0.5 text-sm font-medium bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-full">
           {{ assignments.length }} ข้อ
         </span>
@@ -687,7 +687,7 @@ const formatDate = (date: string) => {
     <!-- No Assignments -->
     <div v-else class="text-center py-8 text-gray-500 dark:text-gray-400">
       <Icon icon="fluent:clipboard-task-24-regular" class="w-12 h-12 mx-auto mb-2 opacity-50" />
-      <p>ไม่มีแบบฝึกหัดในบทเรียนนี้</p>
+      <p>ไม่มีงานในบทเรียนนี้</p>
     </div>
   </div>
 </template>

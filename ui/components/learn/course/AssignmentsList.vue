@@ -86,7 +86,7 @@ const deleteAssignment = async (assignment: any) => {
             <Icon icon="material-symbols:assignment-outline" class="w-7 h-7 text-white" />
           </div>
           <div>
-            <h2 class="text-2xl font-bold mb-1">ภาระงานทั้งหมด</h2>
+            <h2 class="text-2xl font-bold mb-1">งานทั้งหมด</h2>
             <p class="text-white/80 text-sm">{{ assignments.length }} งาน</p>
           </div>
         </div>
@@ -122,9 +122,9 @@ const deleteAssignment = async (assignment: any) => {
       <div class="w-24 h-24 bg-gray-50 dark:bg-gray-700/50 rounded-full flex items-center justify-center mx-auto mb-6">
         <Icon icon="fluent:clipboard-task-24-regular" class="w-12 h-12 text-gray-400" />
       </div>
-      <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">ยังไม่มีภาระงาน</h3>
+      <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-2">ยังไม่มีงาน</h3>
       <p class="text-gray-500 dark:text-gray-400 mb-8 max-w-xs mx-auto">
-        {{ isCourseAdmin ? 'เริ่มต้นสร้างภาระงานให้นักเรียนของคุณ' : 'อาจารย์ยังไม่ได้มอบหมายงานในขณะนี้' }}
+        {{ isCourseAdmin ? 'เริ่มต้นมอบหมายงานให้นักเรียนของคุณ' : 'อาจารย์ยังไม่ได้มอบหมายงานในขณะนี้' }}
       </p>
        <button
         v-if="isCourseAdmin"
