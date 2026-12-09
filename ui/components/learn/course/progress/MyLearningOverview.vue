@@ -6,19 +6,17 @@ import MyLearningStatusBadge from '@/components/learn/course/progress/MyLearning
 import {
   useMyLearning,
   formatScore,
-  formatThaiDate,
-  formatThaiDateTime,
-  daysUntil,
-  daysOverdue,
+  lessonStatus,
+  lessonReadBadge,
+  lessonQuizBadge,
+  quizBadge,
+  assignmentBadge,
   type MyLearningAssignment,
-  type MyLearningLesson,
+  type MyLearningBadge,
   type MyLearningNextStepType,
-  type MyLearningQuiz,
   type MyLearningScorePair,
+  type MyLearningStatusKind,
 } from '@/composables/useMyLearning'
-
-type StatusKind = 'done' | 'actionable' | 'pending' | 'locked' | 'overdue'
-interface Badge { kind: StatusKind; text: string }
 
 const props = withDefaults(defineProps<{
   courseId?: number
@@ -103,30 +101,8 @@ const progressPercent = computed(() => {
   return Math.min(100, Math.max(0, (p.done / p.total) * 100))
 })
 
-// ---------- shared due-date labels ----------
-function overdueText(iso: string): string {
-  const d = daysOverdue(iso)
-  return d <= 0 ? 'เลยกำหนดส่งวันนี้ · ยังทำได้' : `เลยกำหนดส่ง ${d} วัน · ยังทำได้`
-}
-
-function dueText(iso: string): string {
-  const n = daysUntil(iso)
-  return n <= 1 ? 'กำหนดส่งวันนี้' : `กำหนดส่ง ${formatThaiDate(iso)} (อีก ${n} วัน)`
-}
-
 // ---------- 2.4 lessons ----------
-function lessonStatus(lesson: MyLearningLesson): StatusKind {
-  const quizDone = lesson.quiz.total === 0 || lesson.quiz.answered === lesson.quiz.total
-  const assignmentsDone = lesson.assignments.every(a => a.state !== 'not_submitted')
-  if (lesson.read.done && quizDone && assignmentsDone) return 'done'
-  const started = lesson.read.done
-    || lesson.read.topics_done > 0
-    || lesson.quiz.answered > 0
-    || lesson.assignments.some(a => a.state !== 'not_submitted')
-  return started ? 'pending' : 'actionable'
-}
-
-const LESSON_STATUS_LABEL: Record<StatusKind, string> = {
+const LESSON_STATUS_LABEL: Record<MyLearningStatusKind, string> = {
   done: 'ครบแล้ว',
   pending: 'เริ่มแล้วบางส่วน',
   actionable: 'ยังไม่เริ่ม',
@@ -134,71 +110,8 @@ const LESSON_STATUS_LABEL: Record<StatusKind, string> = {
   overdue: 'เลยกำหนดส่ง',
 }
 
-function lessonReadBadge(lesson: MyLearningLesson): Badge {
-  if (lesson.read.done) return { kind: 'done', text: 'อ่านจบแล้ว' }
-  if (lesson.read.topics_total > 0) {
-    return {
-      kind: lesson.read.topics_done > 0 ? 'pending' : 'actionable',
-      text: `อ่านแล้ว ${lesson.read.topics_done}/${lesson.read.topics_total} หัวข้อ`,
-    }
-  }
-  return { kind: 'actionable', text: 'ยังไม่ได้อ่าน' }
-}
-
-function lessonQuizBadge(lesson: MyLearningLesson): Badge {
-  const q = lesson.quiz
-  const base = `แบบทดสอบท้ายบท ${q.answered}/${q.total}`
-  if (q.answered >= q.total) return { kind: 'done', text: base }
-  if (q.locked) {
-    const reason = q.lock_reason === 'read_first' ? 'อ่านให้จบก่อน' : 'รออนุมัติ'
-    return { kind: 'locked', text: `${base} · ${reason}` }
-  }
-  return { kind: q.answered > 0 ? 'pending' : 'actionable', text: base }
-}
-
-// ---------- 2.5 quizzes / assignments ----------
-function quizLockText(q: MyLearningQuiz): string {
-  if (q.lock_reason === 'not_open_yet') {
-    return q.opens_at ? `เปิดให้ทำ ${formatThaiDateTime(q.opens_at)}` : 'ยังไม่เปิดให้ทำ'
-  }
-  if (q.lock_reason === 'not_eligible') return 'ยังไม่มีสิทธิ์สอบ'
-  return 'รออนุมัติ'
-}
-
-function quizBadge(q: MyLearningQuiz): Badge {
-  if (q.state === 'submitted') {
-    const parts = [`${formatScore(q.score)}/${formatScore(q.max)}`]
-    if (q.passed === true) parts.push('ผ่าน')
-    if (q.passed === false) parts.push('ไม่ผ่าน')
-    if (formatScore(q.counted_score) !== formatScore(q.score)) parts.push(`คะแนนที่นับเกรด ${formatScore(q.counted_score)}`)
-    return { kind: 'done', text: parts.join(' · ') }
-  }
-  if (q.state === 'in_progress') {
-    const parts = ['ทำค้าง']
-    if (Number(q.counted_score) > 0) parts.push(`สอบแก้อยู่ คะแนนที่นับตอนนี้ ${formatScore(q.counted_score)}`)
-    if (!q.actionable) parts.push(quizLockText(q))
-    return { kind: 'pending', text: parts.join(' · ') }
-  }
-  if (!q.actionable) return { kind: 'locked', text: quizLockText(q) }
-  if (q.overdue && q.due_at) return { kind: 'overdue', text: overdueText(q.due_at) }
-  if (q.due_at) return { kind: 'actionable', text: dueText(q.due_at) }
-  return { kind: 'actionable', text: 'ทำได้' }
-}
-
-function assignmentBadge(a: MyLearningAssignment, isLessonLevel: boolean): Badge {
-  if (a.state === 'graded') return { kind: 'done', text: `${formatScore(a.score)}/${formatScore(a.max)}` }
-  if (a.state === 'submitted') return { kind: 'pending', text: 'ส่งแล้ว · รอตรวจ' }
-  if (isLessonLevel && a.locked) {
-    return { kind: 'locked', text: a.lock_reason === 'read_first' ? 'อ่านบทให้จบก่อน' : 'รออนุมัติ' }
-  }
-  if (!isLessonLevel && data.value?.can_answer === false) return { kind: 'locked', text: 'รออนุมัติ' }
-  if (a.overdue && a.due_at) return { kind: 'overdue', text: overdueText(a.due_at) }
-  if (a.due_at) return { kind: 'actionable', text: dueText(a.due_at) }
-  return { kind: 'actionable', text: 'ยังไม่ส่ง' }
-}
-
-function lessonAssignmentBadge(item: MyLearningAssignment): Badge {
-  const badge = assignmentBadge(item, true)
+function lessonAssignmentBadge(item: MyLearningAssignment): MyLearningBadge {
+  const badge = assignmentBadge(item, true, data.value?.can_answer !== false)
   return { kind: badge.kind, text: `งาน ${item.title} · ${badge.text}` }
 }
 
@@ -624,7 +537,7 @@ onBeforeUnmount(() => {
                 {{ item.title }}
               </span>
               <span class="flex text-xs sm:flex-shrink-0 sm:max-w-[55%] sm:justify-end sm:text-right">
-                <MyLearningStatusBadge v-bind="assignmentBadge(item, false)" />
+                <MyLearningStatusBadge v-bind="assignmentBadge(item, false, data.can_answer !== false)" />
               </span>
             </NuxtLink>
           </li>
