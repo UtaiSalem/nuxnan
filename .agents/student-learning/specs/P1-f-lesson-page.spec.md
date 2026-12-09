@@ -35,18 +35,19 @@ type LessonStepState = {
   read: { done: boolean; topicsDone: number; topicsTotal: number; remainingSeconds: number; locked: boolean }
   quiz: { total: number; answered: number; locked: boolean }      // total = questionCount
   assignments: { total: number; submitted: number }
-  nextAction: 'read' | 'mark' | 'quiz' | 'assignment' | 'next' | 'progress' | null
+  nextAction: 'read' | 'mark' | 'quiz' | 'assignment' | 'next' | 'progress' | 'done' | null
 }
 ```
 - `read.done` = `isCompleted` · `read.locked` = `markCompleteLocked` · `topicsDone/Total` จาก `topicSummary` · `remainingSeconds` จาก `readTime.remaining_seconds`
 - `quiz.total` = `questionCount` เดิม · `quiz.locked` = `quizLockedWithQuestions` · `quiz.answered` = ref `quizAnswered` เริ่มจากจำนวน `lesson.questions` ที่มี `user_answer` แล้วอัปเดตจาก emit `progress` ของ `LessonQuizSection`
-- `assignments.total` = `assignmentCount` · `submitted` = จำนวน `lesson.assignments` ที่ `answers?.length > 0` (API ส่งเฉพาะคำตอบของผู้ใช้คนนี้)
+- `assignments.total` = `assignmentCount` = **งานที่เปิดให้เห็นแล้ว** (API กรองงานที่ `start_date` ยังไม่ถึงออก — ห้ามแก้ API) · `submitted` = จำนวน `lesson.assignments` ที่ `answers?.length > 0` (API ส่งเฉพาะคำตอบของผู้ใช้คนนี้)
 - `nextAction` (นักเรียนเท่านั้น; creator = `null`):
   1. ยังไม่ `isCompleted` และ `markCompleteLocked` → `'read'`
   2. ยังไม่ `isCompleted` → `'mark'`
   3. `canAnswer` และ `quiz.total > 0` และ `quiz.answered < quiz.total` → `'quiz'`
   4. `canAnswer` และ `assignments.submitted < assignments.total` → `'assignment'`
-  5. `nextLesson` เป็น object → `'next'` · เป็น `null` (บทสุดท้าย) → `'progress'` · `undefined` (ยังไม่รู้) → `'progress'` แต่ต้องเรียก `ensureCourseLessonsLoaded()` ตอน mount เมื่อไม่ใช่ creator (ไม่ใช่แค่ตอนเปิดแท็บแบบทดสอบ) เพื่อให้รู้บทถัดไป
+  5. `!canAnswer` (คนนอก/สมาชิกรออนุมัติ): `nextLesson` เป็น object → `'next'` · นอกนั้น → `'done'` (ห้ามพาไปหน้าภาพรวม — คนนอกเปิดไม่ได้)
+  6. `nextLesson` เป็น object → `'next'` · เป็น `null` (บทสุดท้าย) → `'progress'` · `undefined` (ยังไม่รู้) → `'progress'` แต่ต้องเรียก `ensureCourseLessonsLoaded()` ตอน mount เมื่อไม่ใช่ creator (ไม่ใช่แค่ตอนเปิดแท็บแบบทดสอบ) เพื่อให้รู้บทถัดไป
 
 ## 1. แถบขั้นตอน `LessonStepBar.vue` (ใหม่, presentational)
 - props: `state: LessonStepState` · `lessonOrder?: number` · emit: `select: ['read' | 'quiz' | 'assignment']`
@@ -61,7 +62,11 @@ type LessonStepState = {
 - กดขั้น → `emit('select', id)`
 
 ### วางในหน้า `[lessonId].vue`
-- render เฉพาะเมื่อ `!isCourseAdmin` และมี `stepState` และ `!stepState.isCreator` · วาง **เหนือ** `<LessonPost>` ภายใน `max-w-4xl` เดียวกัน · `class="sticky top-16 z-20 mb-3"` (header ของแอป fixed สูง 64px · ห้ามวางใน `<article>` เพราะ `overflow-hidden` ทำให้ sticky ไม่ทำงาน)
+- render เฉพาะเมื่อ `!isCourseAdmin` และมี `stepState` และ `!stepState.isCreator` · วาง **เหนือ** `<LessonPost>` ภายใน `max-w-4xl` เดียวกัน · `class="sticky z-20 mb-3"` + `:style="{ top: stickyTop + 'px' }"` (ห้ามวางใน `<article>` เพราะ `overflow-hidden` ทำให้ sticky ไม่ทำงาน)
+- **ระยะ sticky:** header ของแอป fixed สูง 64px และใต้มันมีแถบแท็บรายวิชา `#tabs-slot` (`layouts/main.vue`) ที่ `sticky top-16 z-30` อยู่แล้ว → แถบขั้นตอนต้องอยู่ใต้ทั้งสอง:
+  - `stickyTop = 64 + (document.getElementById('tabs-slot')?.offsetHeight ?? 0)` วัดด้วย `ResizeObserver` บน `#tabs-slot` (ตั้งใน `onMounted`, `disconnect` ใน `onBeforeUnmount`; ฝั่ง server ใช้ค่าเริ่ม 64)
+  - วัดความสูงแถบขั้นตอนเองด้วย (ref + ResizeObserver) แล้วตั้ง CSS variable `--lesson-sticky-offset` = `stickyTop + ความสูงแถบขั้นตอน + 8` px บน `document.documentElement` · ลบ property นี้ตอน unmount
+  - ทุก element ที่เป็นเป้าหมายการเลื่อน (ส่วนหัวข้อ/เนื้อหาใน `LessonPost`, แถบแท็บใน `LessonInteractionTabs`) ใช้ `class="scroll-mt-[var(--lesson-sticky-offset,8rem)]"` แทน `scroll-mt-32`
 - รับ `@step-state="(s) => stepState = s"` จาก `LessonPost` · `@select="(id) => lessonPostRef?.openStep(id)"`
 - ใส่ `ref="lessonPostRef"` ให้ `<LessonPost>` · props/handler เดิมของ `LessonPost` ห้ามเปลี่ยน
 - เมื่อ `lessonId` เปลี่ยน (ไปบทถัดไป) ให้ล้าง `stepState = null`
@@ -69,7 +74,7 @@ type LessonStepState = {
 ### `LessonPost.vue`
 - re-emit: `@step-state="$emit('step-state', $event)"` จาก `LessonInteractionTabs` (เพิ่มใน defineEmits)
 - `defineExpose({ openStep })` — `openStep('read')` = เลื่อนไปหัวข้อ/เนื้อหา (`scrollIntoView` ไปที่ส่วน Topics ถ้ามี ไม่งั้นไปส่วนเนื้อหา, `block: 'start'`) · `openStep('quiz' | 'assignment')` = `interactionTabsRef.value?.openTab(id)`
-- เผื่อระยะ sticky: element เป้าหมายใส่ `scroll-mt-32` (header 64 + แถบ)
+- เป้าหมายการเลื่อนใช้ `scroll-mt-[var(--lesson-sticky-offset,8rem)]` (ดูหัวข้อระยะ sticky)
 
 ## 2. ปุ่มท้ายเนื้อหา (ปุ่ม "ทำเครื่องหมายว่าอ่านแล้ว" เดิมใน `LessonInteractionTabs.vue`)
 **creator: เหมือนเดิมทุกอย่าง** · นักเรียน: ปุ่มเดียวเต็มกว้างตาม `nextAction`
@@ -80,21 +85,22 @@ type LessonStepState = {
 | `quiz` | "อ่านจบแล้ว ✓ ไปทำแบบทดสอบท้ายบท ({quiz.total - quiz.answered} ข้อ)" ถ้ายังไม่ตอบเลยใช้ "({total} ข้อ)" | น้ำเงิน | `openTab('quiz')` |
 | `assignment` | "ไปส่งงาน ({total - submitted} ชิ้น)" | น้ำเงิน | `openTab('assignment')` |
 | `next` | "ไปบทที่ {ลำดับถัดไป}: {nextLesson.title}" (ชื่อ `truncate` ได้) | เขียว | `router.push` หน้าบทถัดไป (ใช้ `goToNextLesson()` เดิม) |
-| `progress` | "เรียนครบบทนี้แล้ว · ดูภาพรวมการเรียน" | เขียว | `goToMyProgress()` |
+| `progress` | "ทำครบทุกขั้นที่เปิดอยู่แล้ว · ดูภาพรวมการเรียน" (ห้ามใช้คำว่า "เรียนครบ" เพราะอาจมีงานที่ยังไม่เปิด) | เขียว | `goToMyProgress()` |
+| `done` | "✓ อ่านจบแล้ว" | เขียว ไม่ต้องกดได้ (`disabled`, ไม่ใช่สีเทา) | — |
 - ลำดับถัดไป = `props.lesson.display_order + 1` ถ้ามี ไม่งั้นไม่ใส่เลข ("ไปบทถัดไป: {title}")
 - เมื่ออ่านจบแล้ว นักเรียนไม่มีปุ่ม "ยกเลิกอ่านแล้ว" อีก (ตั้งใจ)
-- `openTab(tab)` (ใหม่, expose ด้วย) = `selectTab(tab)` + `nextTick` → `scrollIntoView({ behavior: 'smooth', block: 'start' })` ไปที่แถบแท็บ (ใส่ `ref` + `scroll-mt-32` ที่ div แถบแท็บ)
+- `openTab(tab)` (ใหม่, expose ด้วย) = `selectTab(tab)` + `nextTick` → `scrollIntoView({ behavior: 'smooth', block: 'start' })` ไปที่แถบแท็บ (ใส่ `ref` + `scroll-mt-[var(--lesson-sticky-offset,8rem)]` ที่ div แถบแท็บ)
 - `defineExpose({ syncProgress: fetchProgress, openTab })` (คง `syncProgress` เดิม)
 
 ## 3. กล่องท้ายบท — ลำดับ ชื่อ แท็บเริ่มต้น (F6)
 - ลำดับแท็บใหม่ (ทุกคน): `quiz` · `assignment` · `reaction`
 - ชื่อแท็บ: `quiz` = "แบบทดสอบท้ายบท" · `assignment` = "งาน" · `reaction` = "ความคิดเห็น" (id ห้ามเปลี่ยน)
+- ชื่อแท็บต้องตัดบรรทัดได้บนมือถือ: span ชื่อเปลี่ยนจาก `whitespace-nowrap` เป็น `min-w-0 text-center leading-tight break-words sm:whitespace-nowrap` · ปุ่มแท็บคง `min-h-[44px]` · ต้องไม่ล้นเมื่อมีครบ 3 แท็บที่ 375px (มุมครู)
 - นักเรียน: ซ่อนแท็บ `quiz` ถ้า `questionCount === 0` · ซ่อนแท็บ `assignment` ถ้า `assignmentCount === 0` (creator เห็นครบ 3 แท็บเสมอ เพื่อเพิ่มคำถาม/งาน)
-- แท็บเริ่มต้น: creator = `'reaction'` (เดิม) · นักเรียน คำนวณครั้งเดียวตอน mount และเมื่อ `lesson.id` เปลี่ยน:
+- แท็บเริ่มต้น: creator = `'reaction'` (เดิม) · นักเรียน **เลือกให้อัตโนมัติจนกว่าผู้ใช้จะกดแท็บเอง** (flag `userPickedTab`; ตั้งเป็น true ใน `selectTab` ที่มาจากการคลิกเท่านั้น, รีเซ็ตเมื่อ `lesson.id` เปลี่ยน) · ระหว่างที่ยังไม่ได้กด ให้ `watch` ค่าที่ใช้ตัดสิน (`isCompleted`, `quiz.total`, `quiz.answered`, `assignments`) แล้วเลือกใหม่ทุกครั้งที่เปลี่ยน — เพราะ `isCompleted` จริงมาจาก `fetchProgress()` แบบ async และคำถามโหลดเพิ่มหลังปลดล็อก · ตอน mount ยังไม่เลือกจนกว่า `fetchProgress()` ครั้งแรกจะจบ (สำเร็จหรือพลาด) · `openTab()` ที่เรียกจากปุ่ม/แถบขั้นตอนนับเป็นการเลือกของผู้ใช้ · กฎ:
   - `quiz.total > 0` และ `quiz.answered < quiz.total` → `'quiz'` (ถ้ายังล็อกก็จะเห็นกล่องบอกเหตุผล = ถูกต้อง)
   - ไม่งั้น `assignments.submitted < assignments.total` → `'assignment'`
   - ไม่งั้น `'reaction'`
-  - หลังผู้ใช้กดแท็บเองแล้ว ห้ามเปลี่ยนแท็บให้อัตโนมัติอีก
   - ถ้าแท็บเริ่มต้นเป็น `'quiz'` ให้เรียก `ensureCourseLessonsLoaded()` ด้วย (พฤติกรรมเดิมของ `selectTab`)
 - `@close="activeTab = 'reaction'"` เดิมของ modal งานคงไว้
 
@@ -104,7 +110,8 @@ type LessonStepState = {
 - ห้ามแก้อย่างอื่นในไฟล์นี้
 - `LessonInteractionTabs` รับ `@progress="(p) => quizAnswered = p.answered"`
 
-## 5. เอาออกจากมุมนักเรียน (`LessonPost.vue`, เฉพาะ `!isAdmin`)
+## 5. เอาออกจากมุมนักเรียน (`LessonPost.vue`)
+- "มุมครู" ใน `LessonPost` = `isTeacherView = computed(() => props.isAdmin || authStore.user?.id === props.lesson.creater?.id)` (เงื่อนไขเดียวกับ `isCreator` ใน Tabs; ผู้สร้างบทที่ไม่ใช่ course admin ต้องเห็นแบบครู) · ทุกข้อด้านล่างใช้ `!isTeacherView`
 - ภาพปกไล่สี `h-32 sm:h-40` (กล่อง "Cover with gradient") → **ไม่ render** สำหรับนักเรียน · แถบป้ายที่เคยลอยบนปก (absolute) ต้องกลายเป็นแถวปกติ `flex flex-wrap gap-1.5 px-4 pt-4 sm:px-6 sm:pt-6` (ไม่ absolute) สำหรับนักเรียน · ครูเหมือนเดิม
 - ป้าย "{min_read} นาที" บนปก → ไม่ render สำหรับนักเรียน (เวลาอ่านเหลือที่ Quick Stats ที่เดียว)
 - ป้าย "ฟรี" — ไม่มีในโค้ดปัจจุบันแล้ว ไม่ต้องทำ
@@ -122,7 +129,9 @@ grep -c 'dark:' $B                                                   # ≥ 10
 grep -n "'step-state'\|openTab\|nextAction" $T | head                 # มี
 grep -n "label: 'แบบฝึกหัด'\|label: 'รีแอคชั่น'" $T                   # ว่าง
 grep -n "ภาระงาน\|แบบฝึกหัด\|เสร็จสิ้น\|หมดเขต" $B                     # ว่าง
-grep -n "sticky top-16" "$G"                                           # มี
+grep -n "tabs-slot\|--lesson-sticky-offset" "$G"                      # มี
+grep -n "scroll-mt-32" $T $P                                           # ว่าง
+grep -n "userPickedTab" $T | head -3                                   # มี
 grep -n "openStep\|step-state" $P "$G"                                 # มีทั้งสองไฟล์
 git diff $Q | grep '^[-+]' | grep -v '^[-+][-+]' | wc -l               # ≤ 8 (แก้แค่ emit+watch)
 grep -c '\$fetch' $B $T $P "$G"                                        # 0 ทุกไฟล์ (ไฟล์เดิมที่มีอยู่ก่อนให้รายงาน)
