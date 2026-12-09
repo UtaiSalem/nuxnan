@@ -133,7 +133,7 @@ const removeExistingImage = (id: number) => {
 // Submit
 const handleSubmit = async () => {
   if (!form.value.title) {
-    swal.toast('กรุณาระบุหัวข้อแบบฝึกหัด', 'warning')
+    swal.toast('กรุณาระบุหัวข้องาน', 'warning')
     return
   }
 
@@ -167,7 +167,7 @@ const handleSubmit = async () => {
 
     if (response.assignment) {
       emit('submit', response.assignment)
-      swal.toast(props.assignment ? 'แก้ไขแบบฝึกหัดสำเร็จ' : 'สร้างแบบฝึกหัดสำเร็จ', 'success')
+      swal.toast(props.assignment ? 'แก้ไขงานสำเร็จ' : 'มอบหมายงานสำเร็จ', 'success')
       emit('close')
     }
   } catch (error: any) {
@@ -195,7 +195,7 @@ watch(() => props.show, (val) => {
         <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center sticky top-0 bg-white dark:bg-gray-800 z-10">
           <h3 class="text-xl font-bold text-gray-900 dark:text-white flex items-center gap-2">
             <Icon icon="fluent:clipboard-task-edit-24-filled" class="text-green-600" />
-            {{ assignment ? 'แก้ไขแบบฝึกหัด' : 'สร้างแบบฝึกหัดใหม่' }}
+            {{ assignment ? 'แก้ไขงาน' : 'มอบหมายงานใหม่' }}
           </h3>
           <button @click="emit('close')" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors">
             <Icon icon="fluent:dismiss-24-regular" class="w-6 h-6 text-gray-500" />
@@ -207,13 +207,13 @@ watch(() => props.show, (val) => {
           <!-- Title -->
           <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              หัวข้อแบบฝึกหัด <span class="text-red-500">*</span>
+              หัวข้องาน <span class="text-red-500">*</span>
             </label>
             <input
               v-model="form.title"
               type="text"
               class="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-              placeholder="Ex. แบบฝึกหัดทบทวนบทที่ 1"
+              placeholder="Ex. งานทบทวนบทที่ 1"
             />
           </div>
 
@@ -233,7 +233,7 @@ watch(() => props.show, (val) => {
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                วันที่เริ่มต้น (Start Date)
+                เปิดให้ทำ (Start Date)
               </label>
               <div class="relative">
                   <VueDatePicker 
@@ -327,7 +327,7 @@ watch(() => props.show, (val) => {
             class="min-h-[44px] sm:min-h-0 px-5 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 text-white font-medium rounded-xl shadow-lg shadow-green-500/30 hover:shadow-green-500/40 hover:from-green-600 hover:to-emerald-700 active:scale-[0.98] transition-all flex items-center gap-2"
           >
             <Icon v-if="isSubmitting" icon="eos-icons:loading" class="w-5 h-5" />
-            <span v-else>{{ assignment ? 'บันทึกการแก้ไข' : 'สร้างแบบฝึกหัด' }}</span>
+            <span v-else>{{ assignment ? 'บันทึกการแก้ไข' : 'มอบหมายงาน' }}</span>
           </button>
         </div>
       </div>

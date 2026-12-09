@@ -219,7 +219,7 @@ const getAvatarUrl = (user: any) => {
         <div class="flex items-center justify-between mb-1">
           <span class="text-sm text-gray-600 dark:text-gray-400 flex items-center gap-1">
             <Icon icon="fluent:quiz-new-24-regular" class="w-4 h-4" />
-            แบบทดสอบ
+            ข้อสอบ
           </span>
           <span class="text-sm font-medium" :class="getProgressTextColor(member.quizzes_progress || 0)">
             {{ member.quizzes_completed || 0 }}/{{ member.total_quizzes || 0 }}

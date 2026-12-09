@@ -95,7 +95,7 @@ const handleDuplicate = async () => {
     Swal.fire({
       icon: 'warning',
       title: 'กรุณาระบุชื่อ',
-      text: 'กรุณาระบุชื่อแบบทดสอบใหม่'
+      text: 'กรุณาระบุชื่อข้อสอบใหม่'
     })
     return
   }
@@ -127,7 +127,7 @@ const handleDuplicate = async () => {
       await Swal.fire({
         icon: 'success',
         title: 'คัดลอกสำเร็จ!',
-        text: `แบบทดสอบ "${form.title}" ถูกสร้างเรียบร้อยแล้ว`,
+        text: `ข้อสอบ "${form.title}" ถูกสร้างเรียบร้อยแล้ว`,
         showConfirmButton: true,
         confirmButtonText: 'ตกลง'
       })
@@ -140,7 +140,7 @@ const handleDuplicate = async () => {
     Swal.fire({
       icon: 'error',
       title: 'เกิดข้อผิดพลาด',
-      text: err?.data?.message || 'ไม่สามารถคัดลอกแบบทดสอบได้'
+      text: err?.data?.message || 'ไม่สามารถคัดลอกข้อสอบได้'
     })
   } finally {
     isLoading.value = false
@@ -190,7 +190,7 @@ const closeModal = () => {
                     <Icon icon="fluent:copy-24-filled" class="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h3 class="text-xl font-bold text-white">คัดลอกแบบทดสอบ</h3>
+                    <h3 class="text-xl font-bold text-white">คัดลอกข้อสอบ</h3>
                     <p class="text-purple-100 text-sm">{{ quiz?.title }}</p>
                   </div>
                 </div>
@@ -209,13 +209,13 @@ const closeModal = () => {
               <!-- Title Input -->
               <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  ชื่อแบบทดสอบใหม่ <span class="text-red-500">*</span>
+                  ชื่อข้อสอบใหม่ <span class="text-red-500">*</span>
                 </label>
                 <input
                   v-model="form.title"
                   type="text"
                   class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-shadow"
-                  placeholder="ระบุชื่อแบบทดสอบ..."
+                  placeholder="ระบุชื่อข้อสอบ..."
                 />
               </div>
 
@@ -361,7 +361,7 @@ const closeModal = () => {
                   <div class="text-sm text-blue-700 dark:text-blue-300">
                     <p class="font-medium mb-1">สิ่งที่จะถูกคัดลอก:</p>
                     <ul class="list-disc list-inside space-y-0.5 text-xs opacity-90">
-                      <li>ข้อมูลแบบทดสอบทั้งหมด (ชื่อ, คำอธิบาย, การตั้งค่า)</li>
+                      <li>ข้อมูลข้อสอบทั้งหมด (ชื่อ, คำอธิบาย, การตั้งค่า)</li>
                       <li>คำถามและตัวเลือกทั้งหมด</li>
                       <li>รูปภาพประกอบทั้งหมด</li>
                     </ul>
@@ -390,7 +390,7 @@ const closeModal = () => {
                   :icon="isLoading ? 'svg-spinners:ring-resize' : 'fluent:copy-24-filled'"
                   class="w-5 h-5"
                 />
-                {{ isLoading ? 'กำลังคัดลอก...' : 'คัดลอกแบบทดสอบ' }}
+                {{ isLoading ? 'กำลังคัดลอก...' : 'คัดลอกข้อสอบ' }}
               </button>
             </div>
           </div>

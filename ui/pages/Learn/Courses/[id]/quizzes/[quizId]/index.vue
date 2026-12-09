@@ -105,20 +105,20 @@ const deleteQuiz = async () => {
   ].filter(Boolean).join(' · ')
 
   const ok = await swal.confirmDelete(
-    `แบบทดสอบ "${quiz.value.title}"`,
+    `ข้อสอบ "${quiz.value.title}"`,
     `การลบจะลบ${detail || 'คำถาม คำตอบของนักเรียน และรูปภาพที่เกี่ยวข้อง'}ทั้งหมด<br>และจะคำนวณคะแนนรวมของรายวิชาใหม่`
   )
   if (!ok) return
 
-  swal.showLoading('กำลังลบแบบทดสอบ...')
+  swal.showLoading('กำลังลบข้อสอบ...')
   try {
     await api.delete(`/api/courses/${courseId}/quizzes/${quizId}`)
     swal.close()
-    swal.toast('ลบแบบทดสอบเรียบร้อย', 'success')
+    swal.toast('ลบข้อสอบเรียบร้อย', 'success')
     navigateTo(`/Learn/Courses/${courseId}/quizzes`)
   } catch (err: any) {
     swal.close()
-    swal.error(err?.data?.msg || err?.data?.message || 'ไม่สามารถลบแบบทดสอบได้')
+    swal.error(err?.data?.msg || err?.data?.message || 'ไม่สามารถลบข้อสอบได้')
   }
 }
 
@@ -388,7 +388,7 @@ const startLabel = computed(() => {
              </div>
 
              <div v-if="quiz.current_result && quiz.current_result.completed_at" class="bg-gray-100 dark:bg-gray-700/50 rounded-xl p-4 sm:p-6 mb-6">
-                <h3 class="text-lg font-semibold mb-4 text-center">ผลการทดสอบของคุณ</h3>
+                <h3 class="text-lg font-semibold mb-4 text-center">ผลสอบของคุณ</h3>
                 <p class="-mt-2 mb-2 text-center text-xs text-gray-500 dark:text-gray-400">ส่งเมื่อ {{ formatDate(quiz.current_result.completed_at) }}</p>
                 <div class="flex justify-center gap-12 text-center py-4">
                     <div class="flex flex-col items-center">
@@ -520,7 +520,7 @@ const startLabel = computed(() => {
                 </h3>
 
                 <div v-if="filteredStudentResults.length === 0" class="py-8 text-center text-sm text-gray-500 border-t border-gray-200 dark:border-gray-700">
-                    {{ selectedGroupId ? 'ไม่มีนักเรียนในกลุ่มนี้ที่ทำแบบทดสอบ' : 'ยังไม่มีใครทำแบบทดสอบนี้นะ' }}
+                    {{ selectedGroupId ? 'ไม่มีนักเรียนในกลุ่มนี้ที่ทำข้อสอบ' : 'ยังไม่มีใครทำข้อสอบชุดนี้' }}
                 </div>
 
                 <template v-else>
@@ -619,7 +619,7 @@ const startLabel = computed(() => {
                   class="min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-900/30 transition-colors flex items-center gap-2"
                 >
                   <Icon icon="fluent:edit-24-regular" class="w-5 h-5" />
-                  แก้ไขแบบทดสอบ
+                  แก้ไขข้อสอบ
                 </button>
             </div>
           </div>

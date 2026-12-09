@@ -9,7 +9,7 @@
               <th class="p-3 font-semibold text-center">การเข้าเรียน</th>
               <th class="p-3 font-semibold text-center">บทเรียน</th>
               <th class="p-3 font-semibold text-center">งาน</th>
-              <th class="p-3 font-semibold text-center">แบบทดสอบ</th>
+              <th class="p-3 font-semibold text-center">ข้อสอบ</th>
               <th class="p-3 font-semibold text-center">คะแนนรวม</th>
               <th class="p-3 font-semibold text-center">%</th>
               <th class="p-3 font-semibold text-center">เกรด</th>

@@ -106,20 +106,20 @@ const handleDelete = async (quiz: any) => {
   ].filter(Boolean).join(' · ')
 
   const ok = await swal.confirmDelete(
-    `แบบทดสอบ "${quiz.title || quiz.name}"`,
+    `ข้อสอบ "${quiz.title || quiz.name}"`,
     `การลบจะลบ${detail || 'คำถาม คำตอบของนักเรียน และรูปภาพที่เกี่ยวข้อง'}ทั้งหมด<br>และจะคำนวณคะแนนรวมของรายวิชาใหม่`
   )
   if (!ok) return
 
-  swal.showLoading('กำลังลบแบบทดสอบ...')
+  swal.showLoading('กำลังลบข้อสอบ...')
   try {
     await api.delete(`/api/courses/${course?.value?.id}/quizzes/${quiz.id}`)
     swal.close()
-    swal.toast('ลบแบบทดสอบเรียบร้อย', 'success')
+    swal.toast('ลบข้อสอบเรียบร้อย', 'success')
     quizzes.value = quizzes.value.filter((q: any) => q.id !== quiz.id)
   } catch (err: any) {
     swal.close()
-    swal.error(err?.data?.msg || err?.data?.message || 'ไม่สามารถลบแบบทดสอบได้')
+    swal.error(err?.data?.msg || err?.data?.message || 'ไม่สามารถลบข้อสอบได้')
   }
 }
 
@@ -207,7 +207,7 @@ watch(isRoot, (nowRoot) => {
               class="flex items-center gap-2 px-5 py-3 bg-white text-purple-600 rounded-xl hover:bg-purple-50 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 font-bold"
             >
               <Icon icon="fluent:add-circle-24-filled" class="w-5 h-5" />
-              <span>เพิ่มแบบทดสอบ</span>
+              <span>เพิ่มข้อสอบ</span>
             </button>
           </div>
         </div>
@@ -225,7 +225,7 @@ watch(isRoot, (nowRoot) => {
             ยังไม่มีข้อสอบในรายวิชานี้
           </h3>
           <p class="text-gray-600 dark:text-gray-400">
-            {{ isCourseAdmin ? 'เริ่มสร้างแบบทดสอบแรกของคุณ' : 'อาจารย์กำลังเตรียมข้อสอบอยู่' }}
+            {{ isCourseAdmin ? 'เริ่มสร้างข้อสอบชุดแรกของคุณ' : 'อาจารย์กำลังเตรียมข้อสอบอยู่' }}
           </p>
         </div>
 

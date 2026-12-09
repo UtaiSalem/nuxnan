@@ -165,12 +165,12 @@ const openEditAssignment = (assignment: any) => {
 
 const deleteAssignment = async (assignment: any) => {
   const ok = await swal.confirmDelete(
-    `แบบฝึกหัด "${assignment.title}"`,
+    `งาน "${assignment.title}"`,
     'การลบจะลบคำตอบและรูปภาพที่เกี่ยวข้องทั้งหมดด้วย'
   )
   if (!ok) return
 
-  swal.showLoading('กำลังลบแบบฝึกหัด...')
+  swal.showLoading('กำลังลบงาน...')
   try {
     await api.delete(`/api/lessons/${props.lesson.id}/assignments/${assignment.id}`)
     swal.close()
@@ -178,10 +178,10 @@ const deleteAssignment = async (assignment: any) => {
     if (index !== -1) {
       props.lesson.assignments.splice(index, 1)
     }
-    swal.toast('ลบแบบฝึกหัดสำเร็จ', 'success')
+    swal.toast('ลบงานสำเร็จ', 'success')
   } catch (error: any) {
     swal.close()
-    swal.error(error?.data?.message || 'ไม่สามารถลบแบบฝึกหัดได้')
+    swal.error(error?.data?.message || 'ไม่สามารถลบงานได้')
   }
 }
 
@@ -1487,7 +1487,7 @@ const submitReply = async (parentComment: any) => {
             class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg text-sm font-medium transition-colors flex items-center gap-2 shadow-sm"
           >
             <Icon icon="fluent:add-24-filled" class="w-4 h-4" />
-            เพิ่มแบบฝึกหัด
+            เพิ่มงาน
           </button>
         </div>
 

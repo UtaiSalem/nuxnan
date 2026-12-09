@@ -329,8 +329,8 @@ const handleRequestUnmember = async ({ memberId, memberName }: { memberId: numbe
         // Data Summary
         html += `<div class="text-left text-sm bg-gray-50 dark:bg-gray-900/50 p-3 rounded-lg border border-gray-100 dark:border-gray-800 space-y-1 mb-3">`
         html += `<div class="font-bold mb-1 text-gray-700 dark:text-gray-300 underline">ข้อมูลที่จะถูกลบอย่างถาวร:</div>`
-        html += `<div>• ผลการทดสอบ: ${preview.data_summary.quiz_results} รายการ</div>`
-        html += `<div>• คำตอบแบบฝึกหัด: ${preview.data_summary.question_answers} รายการ</div>`
+        html += `<div>• ผลข้อสอบ: ${preview.data_summary.quiz_results} รายการ</div>`
+        html += `<div>• คำตอบแบบทดสอบท้ายบท: ${preview.data_summary.question_answers} รายการ</div>`
         html += `<div>• งานที่ส่ง: ${preview.data_summary.assignment_answers} รายการ</div>`
         html += `</div>`
 
