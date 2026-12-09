@@ -1,6 +1,6 @@
 # Work Log — nuxnan project
 
-## 🟡 2026-12-10 — คำศัพท์กลางมุมครู (P1-i2) · PR #87 เปิดอยู่ รอ merge
+## 🟡 2026-12-10 — คำศัพท์กลางมุมครู (P1-i2) · merge PR #87 แล้ว (`a814a890`) · รอ deploy
 
 > entry นี้บันทึกเฉพาะงานของ session นี้ (worktree `sweet-saha-d8ec27`) — #85 #86 #88 มาจาก session อื่น
 
@@ -19,7 +19,8 @@
 - ทดสอบจอ 375px (user 2: ครูรายวิชา 16 / นักเรียนรายวิชา 22) — รายการ/ฟอร์ม/หน้าแก้ไขข้อสอบ, ฟอร์มงาน, ตาราง+การ์ด+แผงผลเรียน, คะแนนรายบทฝั่งนักเรียน → คำใหม่ครบ ไม่มีหน้าเลื่อนแนวนอน
 
 ### TODO
-- [ ] merge PR #87 (mergeable ณ 2026-12-10) → deploy ui (`npm run build` เจ้าของรันเอง) · ไม่มี backend/migration
+- [x] merge PR #87 → squash `a814a890` บน main ต่อจาก #88 (`28d0a8ea`) ไม่มี conflict · ไม่มี CI ใน repo
+- [ ] deploy ui (`npm run build` เจ้าของรันเอง) · ไม่มี backend/migration
 - [ ] ฟอร์มงานในบทเรียน (`lesson/AssignmentFormModal.vue`) ยังไม่ได้เปิดดูบนจอ — markup ป้ายเหมือนฟอร์มรายวิชาที่ผ่านแล้ว
 - [ ] (เล็ก) ปุ่ม "เพิ่มข้อสอบ" หัวหน้ารายการข้อสอบตัด 2 บรรทัดที่ 375px — อ่านได้ ไม่ใช่ regression
 
@@ -31,7 +32,8 @@
 - agy: `--model gemini-4-neon-high --mode accept-edits` · โควตาโมเดล Claude ของ agy กลับมาราว 2026-12-13
 
 ### Branch / Git State
-- Branch `feat/student-learning-p1i2-teacher` = PR #87 · pushed · ไม่มี uncommitted (นอกจาก worklog นี้ที่คอมมิตเข้า branch เดียวกัน)
+- `main` (remote) = `a814a890` (#87) + คอมมิต worklog นี้ · branch `feat/student-learning-p1i2-teacher` ยังอยู่ทั้ง local + remote (ไม่ได้ลบ — squash-merged แล้ว **ห้าม merge ซ้ำ**)
+- worktree `sweet-saha-d8ec27` อยู่ที่ detached HEAD บน main · ไม่มี uncommitted
 
 ---
 
