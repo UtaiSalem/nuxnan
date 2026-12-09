@@ -8,6 +8,8 @@ P1-l (แถบในหน้าบทเรียน) และ P1-m (แถ�
 1. สร้าง component แสดงผลล้วน `CourseStepTrack.vue` (รับรายการขั้นที่แปลงแล้ว ไม่รู้จัก API)
 2. เพิ่ม type + helper แปลงข้อมูล (`lessonSteps` / `quizSteps` / `assignmentSteps` + ข้อความสรุป) ใน `useMyLearning.ts`
 3. หน้าภาพรวม (`MyLearningOverview.vue`): **แทน**รายการยาว 3 กล่อง (บทเรียน · ข้อสอบรายวิชา · งาน) ด้วยแถบ 3 แถบ วางต่อจาก "ขั้นต่อไปของคุณ" + กล่องสรุป
+   - ข้อมูลจากรายการเดิมที่ยังต้องเห็น ย้ายมาอยู่ใต้วง: ชื่อบท (sublabel) · กำหนดส่ง/ผ่าน-ไม่ผ่าน (hint) · ทำค้าง+เหตุที่ล็อก · ส่วนป้ายย่อยรายบท (อ่าน x/y หัวข้อ · ท้ายบท x/y) และ "แนะนำ X นาที" **ตั้งใจเอาออก** — ดูได้ในหน้าบท/หน้าข้อสอบ
+   - aria-label ของวง = `${title} · ${caption}` + (` · ${hint}` ถ้ามี)
 
 ## กติกา UI บังคับ (mobile-first — ห้ามละเมิด)
 - class ที่ไม่มี prefix = สไตล์มือถือ แล้วค่อยเพิ่ม sm: md: lg: · ห้ามเขียน desktop-first
@@ -50,11 +52,13 @@ export type StepTone = 'success' | 'primary' | 'muted' | 'warning'
 export interface StepItem {
   id: number
   label: string        // ข้อความบรรทัดบนใต้วง (สั้น)
+  sublabel: string | null // บรรทัดชื่อย่อ (ตัดด้วย CSS) — ใช้กับบทเรียน (ชื่อบท) · อื่น ๆ null
   title: string        // ชื่อเต็ม — ใช้ใน aria-label / title attr
   url: string
   visual: StepVisual
-  caption: string      // บรรทัดล่างใต้วง
+  caption: string      // บรรทัดสถานะ/คะแนนใต้วง
   tone: StepTone       // สีของ caption
+  hint: string | null  // บรรทัดเล็กสีเทาใต้ caption (กำหนดส่ง · ผ่าน/ไม่ผ่าน) · null = ไม่มี
 }
 ```
 
@@ -64,7 +68,12 @@ export interface StepItem {
 ข้อยกเว้นเดียวที่ให้บวก: ผลรวมของแถวในแถบเดียวกันเพื่อทำข้อความสรุป (C) — ใช้ `Number()` ทุกค่าเพราะ decimal มาเป็นสตริงได้
 
 ### B1. `lessonSteps(lessons: MyLearningLesson[]): StepItem[]`
-- `label` = `บทที่ ${order}` · `title` = `lesson.title` · `url` = `lesson.url`
+- `label` = `บทที่ ${order}` · `sublabel` = `lesson.title` · `title` = `lesson.title` · `url` = `lesson.url` · `hint` = null
+- ลำดับการตัดสิน (ข้อแรกที่ตรงชนะ):
+  1. **งานของบทเลยกำหนดและทำได้จริง**: `state !== 'done'` และมีงานของบทที่ `state === 'not_submitted' && overdue && !locked` → visual `overdue` · caption `เลยกำหนด · ยังทำได้` · `warning`
+     (งานที่เลยกำหนดแต่ `locked` → ไม่เข้าข้อนี้ ไปตามข้อถัดไปตามปกติ — ห้ามเขียน "ยังทำได้" ให้สิ่งที่ยังทำไม่ได้)
+  2. **มีงานของบทส่งแล้วรอตรวจ**: `state !== 'not_started'` และมีงานของบท `state === 'submitted'` → visual `pending_grade` · caption `ส่งแล้ว · รอตรวจ` · `primary` (ห้ามโชว์ "ได้ N คะแนน" เพราะคะแนนงานยังไม่เข้า)
+  3. กรณีปกติตาม `max` ด้านล่าง
 - `max > 0`:
   - `state === 'done'` → visual `done` · caption `ได้ ${earned} คะแนน` · tone `success`
   - `state === 'in_progress'` → `partial` · `ได้ ${earned} / ${max}` · `primary`
@@ -73,26 +82,26 @@ export interface StepItem {
   - `read.done` → `อ่านจบแล้ว` (tone `success`)
   - ไม่ใช่ แต่ `read.topics_done > 0` → `อ่านไปบางส่วน` (`primary`)
   - อื่น ๆ → `ยังไม่ได้อ่าน` (`muted`)
-- ทับทุกกรณีข้างบน: ถ้า `state !== 'done'` และมีงานของบทที่ `overdue === true` → visual `overdue` · caption `เลยกำหนด · ยังทำได้` · tone `warning`
 
 ### B2. `quizSteps(quizzes: MyLearningQuiz[]): StepItem[]`
-- `label` = `quiz.title` (ตัดด้วย CSS ใน component) · `title` = `quiz.title` · `url` = `quiz.url`
+- `label` = `quiz.title` (ตัดด้วย CSS ใน component) · `sublabel` = null · `title` = `quiz.title` · `url` = `quiz.url`
+- ข้อความล็อกสั้น `lockShort(q)`: `not_open_yet` → `เปิด ${formatThaiDate(opens_at)}` (opens_at null → `ยังไม่เปิดให้ทำ`) · `not_eligible` → `ยังไม่มีสิทธิ์สอบ` · `not_approved` → `รออนุมัติ`
 - ตามลำดับ (ข้อแรกที่ตรงชนะ):
-  1. `state === 'submitted'` → `done` · `ได้ ${counted_score} คะแนน` · `success` (ใช้ `counted_score` = คะแนนที่นับเกรด)
-  2. `state === 'in_progress'` → `partial` · `ได้ ${counted_score} / ${max}` · `primary`
-  3. `lock_reason === 'not_open_yet'` → `locked` · `เปิด ${formatThaiDate(opens_at)}` (ถ้า `opens_at` null → `ยังไม่เปิดให้ทำ`) · `muted`
-  4. `lock_reason === 'not_eligible'` → `locked` · `ยังไม่มีสิทธิ์สอบ` · `muted`
-  5. `lock_reason === 'not_approved'` → `locked` · `รออนุมัติ` · `muted`
-  6. `overdue` → `overdue` · `เลยกำหนด · ยังทำได้` · `warning`
-  7. อื่น ๆ → `todo` · `${max} คะแนน` · `muted`
+  1. `state === 'submitted'` → `done` · caption `ได้ ${counted_score} คะแนน` · `success` (`counted_score` = คะแนนที่นับเกรด ตัวเดียวกับที่บวกในแถบสรุป)
+     · hint: `passed === true` → `ผ่าน` · `passed === false` → `ไม่ผ่าน` (สีเทา ห้ามแดง) · ถ้า `formatScore(score) !== formatScore(counted_score)` ต่อท้าย ` · ครั้งล่าสุด ${score}/${max}` · ไม่มีอะไรเลย → null
+  2. `state === 'in_progress'` และ `actionable` → `partial` · `ได้ ${counted_score} / ${max}` · `primary` · hint `ทำค้าง`
+  3. `state === 'in_progress'` และ `!actionable` → `locked` · caption `ทำค้าง · ${lockShort(q)}` · `muted` · hint null (ห้ามทำให้ดูเหมือนทำต่อได้ทันที)
+  4. `!actionable` (ยังไม่เริ่ม) → `locked` · `lockShort(q)` · `muted` · hint null
+  5. `overdue` → `overdue` · `เลยกำหนด · ยังทำได้` · `warning` · hint null
+  6. อื่น ๆ → `todo` · `${max} คะแนน` · `muted` · hint = `due_at ? 'กำหนดส่ง ' + formatThaiDate(due_at) : null`
 
 ### B3. `assignmentSteps(items: MyLearningAssignment[], canAnswer: boolean): StepItem[]` (งานระดับรายวิชา)
-- `label` = `item.title` · `title` = `item.title` · `url` = `item.url`
+- `label` = `item.title` · `sublabel` = null · `title` = `item.title` · `url` = `item.url` · hint null เว้นแต่ระบุ
   1. `state === 'graded'` → `done` · `ได้ ${score} คะแนน` · `success`
   2. `state === 'submitted'` → `pending_grade` · `ส่งแล้ว · รอตรวจ` · `primary` (**ห้ามโชว์คะแนน · ห้ามเป็น "ยังไม่เริ่ม"**)
   3. `!canAnswer` → `locked` · `รออนุมัติ` · `muted`
   4. `overdue` → `overdue` · `เลยกำหนด · ยังทำได้` · `warning`
-  5. อื่น ๆ → `todo` · `max != null ? '${max} คะแนน' : 'ยังไม่ส่ง'` · `muted`
+  5. อื่น ๆ → `todo` · `max != null ? '${max} คะแนน' : 'ยังไม่ส่ง'` · `muted` · hint = `due_at ? 'กำหนดส่ง ' + formatThaiDate(due_at) : null`
 
 ### B4. ข้อความสรุป (คืน `{ text: string; score: string | null }` — `score` null = ไม่ต้องโชว์คะแนน)
 - `lessonSummary(lessons)` → text `เรียนจบแล้ว X จาก Y บท` (X = นับ `state === 'done'`) · score `ได้ N / M คะแนน` (N=Σearned, M=Σmax) · ถ้า M == 0 → score `null`
@@ -108,7 +117,9 @@ defineProps<{
   title: string                 // หัวแถบ เช่น "บทเรียน"
   steps: StepItem[]
   summary: { text: string; score: string | null } | null
-  activeUrl?: string | null     // วงที่ url ตรงกัน = วงที่เน้น
+  activeUrl?: string | null     // วงที่ url ตรงกัน = วงที่เน้น (วงแหวนเส้นประ)
+  focusUrl?: string | null      // เลื่อนวงนี้มากลางกล่อง (ไม่ใส่วงแหวน) — ใช้กับปุ่ม "ดูรายการ"
+  focusTick?: number            // เปลี่ยนค่าทุกครั้งที่สั่งเลื่อน (กดซ้ำ url เดิมก็ต้องเลื่อนอีก)
   emptyText?: string            // default 'ยังไม่มีรายการ'
   sectionId?: string            // id ของ <section> (ให้ปุ่ม "ดูรายการ" เลื่อนมาได้)
 }>()
@@ -133,8 +144,15 @@ defineProps<{
     | locked | เหมือน todo | `fluent:lock-closed-24-regular` |
     | overdue | `border-2 border-orange-500 dark:border-orange-400 bg-white dark:bg-gray-800 text-orange-600 dark:text-orange-400` | `fluent:warning-24-regular` |
 
+  - `<li>` มี `:data-url="step.url"`
   - วงที่เน้น (`step.url === activeUrl`): เพิ่มวงแหวนเส้นประรอบนอก เช่น `outline-2 outline-dashed outline-offset-4 outline-primary-500 dark:outline-primary-400` + `aria-current="step"` · ต้องไม่ถูก `overflow` ตัด (เผื่อ padding บน/ล่างของ `<ol>`)
-  - ใต้วง: `label` (`mt-2 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 whitespace-nowrap truncate max-w-[120px] sm:max-w-[144px]`) · `caption` (`mt-1 text-xs sm:text-sm whitespace-nowrap`) สีตาม tone:
+  - ใต้วง (ทุกบรรทัด `whitespace-nowrap` ห้ามตัดบรรทัด):
+    - `label` (`mt-2 block text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 truncate max-w-[120px] sm:max-w-[144px]`)
+    - `sublabel` ถ้ามี (`block text-xs text-gray-500 dark:text-gray-400 truncate max-w-[120px] sm:max-w-[144px]`)
+    - `caption` (`mt-1 text-xs sm:text-sm`) สีตาม tone (ด้านล่าง)
+    - `hint` ถ้ามี (`text-xs text-gray-400 dark:text-gray-500`)
+    - label/sublabel ทั้งก้อนอยู่ใน `<NuxtLink>` ตัวที่สอง (`:to="step.url"` · `tabindex="-1"` · `aria-hidden="true"`) เพื่อให้แตะชื่อแล้วไปหน้าบทได้เหมือนแตะวง (หน้าปลายทางแสดงชื่อเต็ม)
+    - สีของ caption ตาม tone:
     - success `text-green-700 dark:text-green-400` (ป้ายเขียว: `rounded-full bg-green-50 dark:bg-green-900/30 px-2`)
     - primary `text-primary-700 dark:text-primary-300`
     - muted `text-gray-500 dark:text-gray-400`
@@ -142,8 +160,13 @@ defineProps<{
 - แถบสรุป (ถ้า `summary`): `mx-3 mb-3 sm:mx-6 sm:mb-6 rounded-lg bg-gray-50 dark:bg-gray-700/40 px-3 py-2 flex flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3 text-sm` · text ฝั่งซ้าย `min-w-0 flex-1 break-words text-gray-700 dark:text-gray-200` · score ฝั่งขวา `font-semibold text-gray-900 dark:text-white sm:whitespace-nowrap`
 
 ### C3. เลื่อนวงที่เน้นมากลาง
-- `onMounted` และ `watch(() => [props.activeUrl, props.steps.length])` → `nextTick` → หา element `[aria-current="step"]` ใน scroller แล้วเลื่อน **เฉพาะกล่อง scroller** ให้อยู่กลาง:
-  `scroller.scrollLeft = el.offsetLeft - (scroller.clientWidth - el.offsetWidth) / 2` (ใช้ offset ของ `<li>` ที่ครอบวง)
+- ฟังก์ชัน `centerOn(url)`: หา `<li>` ที่มี `data-url === url` ใน scroller แล้วเลื่อน **เฉพาะกล่อง scroller** ด้วยพิกัดจาก `getBoundingClientRect()` (ห้ามใช้ `offsetLeft` — scroller ไม่ได้ positioned):
+  ```ts
+  const s = scroller.value!.getBoundingClientRect(), r = li.getBoundingClientRect()
+  scroller.value!.scrollLeft += r.left - s.left - scroller.value!.clientLeft - (scroller.value!.clientWidth - r.width) / 2
+  ```
+- `onMounted` และ `watch(() => [props.activeUrl, props.steps.length])` → `nextTick` → `centerOn(activeUrl)` (ถ้ามี)
+- `watch(() => props.focusTick)` → `nextTick` → `centerOn(focusUrl)` (ถ้ามี)
 - **ห้ามใช้ `scrollIntoView`** (มันเลื่อนทั้งหน้าในแนวตั้งด้วย) · `import.meta.server` → ไม่ทำ
 
 ## D. `MyLearningOverview.vue`
@@ -152,7 +175,8 @@ defineProps<{
 2. computed:
    - `lessonTrack = computed(() => lessonSteps(data.value?.lessons ?? []))` · `quizTrack` · `assignmentTrack` (`data.value?.can_answer !== false`)
    - summary ทั้ง 3 ตัว
-   - `activeUrl = computed(() => data.value?.next_step?.url ?? null)`
+   - `activeUrl`: เอา `data.value?.next_step?.url` (null → null) · ถ้า url นั้นตรงกับ `url` ของงานของบทใด (`lesson.assignments[].url`) → คืน `lesson.url` ของบทนั้น (งานของบทไม่มีวงของตัวเอง) · ไม่งั้นคืน url เดิม
+   - ปุ่ม "ดูรายการ" (เลยกำหนดส่ง N ชิ้น): `backlogAnchor` เดิมให้คืน `{ anchor, url }` (url ของชิ้นที่เลยกำหนดเก่าสุด · งานของบทใช้ `lesson.url`) · กดแล้ว `scrollToId(anchor)` + ตั้ง `focusUrl = url` และ `focusTick++` ส่งให้แถบที่ section id ตรงกัน (แถบอื่นได้ `focusUrl = null`)
 3. ลบ **3 กล่องรายการยาวเดิม** (`<!-- 2.4 lessons -->` · `<!-- 2.5 course quizzes -->` · `<!-- 2.5 course assignments -->`) แล้ววางแทน ตรงตำแหน่งเดิม (หลังกล่องสรุป 2.3 — ซึ่งอยู่ต่อจาก "ขั้นต่อไป"):
    ```
    <CourseStepTrack title="บทเรียน" section-id="my-learning-lessons" :steps="lessonTrack" :summary="lessonSum" :active-url="activeUrl" empty-text="ยังไม่มีบทเรียน" />
