@@ -22,7 +22,7 @@ const courseId = computed(() => route.params.id as string)
               ฟีเจอร์รอบแก้ตัวถูกพักไว้ก่อน
             </h1>
             <p class="mt-3 text-gray-600 dark:text-gray-300 leading-7">
-              ตอนนี้ให้ใช้กระบวนการเรียนปกติสำหรับการแก้ตัว ได้แก่การส่งงานและการทำแบบทดสอบในรายวิชา ระบบสิทธิ์สอบ/สอบแก้ที่มีอยู่จะยังดูแลการปลดล็อกสิทธิ์สอบใหม่ตามเงื่อนไขของรายวิชา
+              ตอนนี้ให้ใช้กระบวนการเรียนปกติสำหรับการแก้ตัว ได้แก่การส่งงานและการทำข้อสอบรายวิชา ระบบสิทธิ์สอบ/สอบแก้ที่มีอยู่จะยังดูแลการปลดล็อกสิทธิ์สอบใหม่ตามเงื่อนไขของรายวิชา
             </p>
 
             <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -38,14 +38,14 @@ const courseId = computed(() => route.params.id as string)
                 class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
               >
                 <Icon icon="material-symbols:assignment-add-outline" class="w-5 h-5" />
-                ภาระงาน
+                งาน
               </NuxtLink>
               <NuxtLink
                 :to="`/Learn/Courses/${courseId}/quizzes`"
                 class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 font-semibold hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
               >
                 <Icon icon="healthicons:i-exam-qualification-outline" class="w-5 h-5" />
-                แบบทดสอบ
+                ข้อสอบ
               </NuxtLink>
             </div>
           </div>

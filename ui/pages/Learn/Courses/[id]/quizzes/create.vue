@@ -128,10 +128,10 @@ const removeFromSuggestions = (index: number) => {
 
 const duplicateQuiz = async (quiz: any) => {
   const result = await Swal.fire({
-    title: 'คัดลอกแบบทดสอบ',
+    title: 'คัดลอกข้อสอบ',
     html: `
       <p class="mb-4">คุณต้องการคัดลอก "${quiz.title}" มาใช้ในคอร์สนี้หรือไม่?</p>
-      <input id="swal-new-title" class="swal2-input" placeholder="ชื่อแบบทดสอบใหม่" value="${quiz.title} (สำเนา)">
+      <input id="swal-new-title" class="swal2-input" placeholder="ชื่อข้อสอบใหม่" value="${quiz.title} (สำเนา)">
     `,
     icon: 'question',
     showCancelButton: true,
@@ -141,7 +141,7 @@ const duplicateQuiz = async (quiz: any) => {
     preConfirm: () => {
       const input = document.getElementById('swal-new-title') as HTMLInputElement
       if (!input.value.trim()) {
-        Swal.showValidationMessage('กรุณาระบุชื่อแบบทดสอบ')
+        Swal.showValidationMessage('กรุณาระบุชื่อข้อสอบ')
         return false
       }
       return input.value.trim()
@@ -160,7 +160,7 @@ const duplicateQuiz = async (quiz: any) => {
         await Swal.fire({
           icon: 'success',
           title: 'คัดลอกสำเร็จ!',
-          text: 'แบบทดสอบถูกคัดลอกมายังคอร์สนี้แล้ว',
+          text: 'ข้อสอบถูกคัดลอกมายังคอร์สนี้แล้ว',
           timer: 2000,
           showConfirmButton: false
         })
@@ -171,7 +171,7 @@ const duplicateQuiz = async (quiz: any) => {
       Swal.fire({
         icon: 'error',
         title: 'เกิดข้อผิดพลาด',
-        text: err?.data?.message || 'ไม่สามารถคัดลอกแบบทดสอบได้'
+        text: err?.data?.message || 'ไม่สามารถคัดลอกข้อสอบได้'
       })
     } finally {
       isDuplicating.value = false
@@ -213,7 +213,7 @@ const handleSubmit = async () => {
     if (res.success) {
       Swal.fire({
         icon: 'success',
-        title: form.is_active ? 'สร้างแบบทดสอบสำเร็จ — เผยแพร่แล้ว' : 'สร้างแบบทดสอบสำเร็จ — ฉบับร่าง',
+        title: form.is_active ? 'สร้างข้อสอบสำเร็จ — เผยแพร่แล้ว' : 'สร้างข้อสอบสำเร็จ — ฉบับร่าง',
         timer: 1500,
         showConfirmButton: false
       })
@@ -225,7 +225,7 @@ const handleSubmit = async () => {
     if (err.data?.errors) {
       errors.value = Object.values(err.data.errors).flat() as string[]
     } else {
-      errors.value = ['เกิดข้อผิดพลาดในการสร้างแบบทดสอบ']
+      errors.value = ['เกิดข้อผิดพลาดในการสร้างข้อสอบ']
     }
     Swal.fire({
       icon: 'error',
@@ -249,8 +249,8 @@ const handleSubmit = async () => {
         <Icon icon="fluent:arrow-left-24-regular" class="w-6 h-6" />
       </button>
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">สร้างแบบทดสอบใหม่</h1>
-        <p class="text-sm text-gray-500">กรอกข้อมูลเพื่อสร้างแบบทดสอบสำหรับรายวิชานี้</p>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">สร้างข้อสอบใหม่</h1>
+        <p class="text-sm text-gray-500">กรอกข้อมูลเพื่อสร้างข้อสอบสำหรับรายวิชานี้</p>
       </div>
     </div>
 
@@ -262,14 +262,14 @@ const handleSubmit = async () => {
         <div class="grid gap-6">
           <div class="relative">
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              ชื่อแบบทดสอบ <span class="text-red-500">*</span>
+              ชื่อข้อสอบ <span class="text-red-500">*</span>
             </label>
             <div class="relative">
               <input 
                 v-model="form.title"
                 type="text"
                 class="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-shadow"
-                placeholder="เช่น แบบทดสอบบทที่ 1"
+                placeholder="เช่น ข้อสอบบทที่ 1"
                 @focus="onTitleFocus"
                 @blur="onTitleBlur"
               />
@@ -296,7 +296,7 @@ const handleSubmit = async () => {
                 <div class="px-4 py-2 bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border-b border-gray-100 dark:border-gray-700">
                   <p class="text-xs font-semibold text-purple-700 dark:text-purple-300 flex items-center gap-1.5">
                     <Icon icon="fluent:copy-24-regular" class="w-3.5 h-3.5" />
-                    แบบทดสอบที่คุณเคยสร้าง
+                    ข้อสอบที่คุณเคยสร้าง
                   </p>
                 </div>
                 <div class="max-h-64 overflow-y-auto">
@@ -341,7 +341,7 @@ const handleSubmit = async () => {
                         type="button"
                         @mousedown.prevent="duplicateQuiz(quiz)"
                         class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 rounded-lg transition-colors"
-                        title="คัดลอกแบบทดสอบ (พร้อมคำถาม)"
+                        title="คัดลอกข้อสอบ (พร้อมคำถาม)"
                       >
                         <Icon icon="fluent:copy-24-regular" class="w-4 h-4" />
                       </button>
@@ -508,7 +508,7 @@ const handleSubmit = async () => {
           :disabled="!isFormValid || isLoading"
         >
           <Icon v-if="isLoading" icon="svg-spinners:ring-resize" class="w-5 h-5" />
-          <span>{{ isLoading ? 'กำลังบันทึก...' : 'สร้างแบบทดสอบ' }}</span>
+          <span>{{ isLoading ? 'กำลังบันทึก...' : 'สร้างข้อสอบ' }}</span>
         </button>
       </div>
     </div>
@@ -522,7 +522,7 @@ const handleSubmit = async () => {
         class="w-full flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-medium rounded-xl shadow-lg active:scale-95 transition-all disabled:opacity-50 min-h-[48px]"
       >
         <Icon v-if="isLoading" icon="svg-spinners:ring-resize" class="w-5 h-5" />
-        <span>{{ isLoading ? 'กำลังบันทึก...' : 'สร้างแบบทดสอบ' }}</span>
+        <span>{{ isLoading ? 'กำลังบันทึก...' : 'สร้างข้อสอบ' }}</span>
       </button>
     </div>
 
@@ -545,7 +545,7 @@ const handleSubmit = async () => {
               <Icon icon="svg-spinners:ring-resize" class="w-14 h-14 text-purple-600" />
             </div>
             <div class="text-center">
-              <p class="text-lg font-bold text-gray-900 dark:text-white">กำลังคัดลอกแบบทดสอบ...</p>
+              <p class="text-lg font-bold text-gray-900 dark:text-white">กำลังคัดลอกข้อสอบ...</p>
               <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">รวมถึงคำถามและรูปภาพทั้งหมด</p>
             </div>
           </div>

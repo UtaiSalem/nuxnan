@@ -216,7 +216,7 @@ const viewMemberDetails = async (member: any) => {
 
 // Lesson activity score helpers (mirror the student MyProgressDetails view)
 const lessonActivityLabel = (activity: any, key: string) => {
-  if (!activity || activity.status === 'none') return key === 'assignments' ? 'ไม่มีแบบฝึกหัด' : 'ไม่มีแบบทดสอบ'
+  if (!activity || activity.status === 'none') return key === 'assignments' ? 'ไม่มีงาน' : 'ไม่มีแบบทดสอบท้ายบท'
   const labels: Record<string, string> = {
     not_attempted: 'ยังไม่ส่ง',
     submitted: 'รอตรวจ',
@@ -868,9 +868,9 @@ watch(members, () => {
                     <th scope="col" class="px-2 py-2.5 whitespace-nowrap">รหัส</th>
                     <th scope="col" class="px-2 py-2.5 whitespace-nowrap">สมาชิก</th>
                     <th scope="col" class="px-2 py-2.5 text-center whitespace-nowrap">งานบทเรียน</th>
-                    <th scope="col" class="px-2 py-2.5 text-center whitespace-nowrap">ทดสอบบทเรียน</th>
+                    <th scope="col" class="px-2 py-2.5 text-center whitespace-nowrap">แบบทดสอบท้ายบท</th>
                     <th scope="col" class="px-2 py-2.5 text-center whitespace-nowrap">งานรายวิชา</th>
-                    <th scope="col" class="px-2 py-2.5 text-center whitespace-nowrap">ทดสอบรายวิชา</th>
+                    <th scope="col" class="px-2 py-2.5 text-center whitespace-nowrap">ข้อสอบรายวิชา</th>
                     <th scope="col" class="px-2 py-2.5 text-center whitespace-nowrap">ภายนอก</th>
                     <th scope="col" class="px-2 py-2.5 whitespace-nowrap">พิเศษ</th>
                     <th scope="col" class="px-2 py-2.5 whitespace-nowrap">รวม</th>
@@ -1256,7 +1256,7 @@ watch(members, () => {
               <div class="flex items-center justify-between mb-2">
                 <span class="text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
                   <Icon icon="fluent:quiz-new-24-regular" class="w-4 h-4 text-purple-500" />
-                  ทดสอบ
+                  ข้อสอบ
                 </span>
                 <span class="text-sm font-bold text-purple-600 dark:text-purple-400">
                   {{ selectedMember?.quizzes_completed || 0 }}/{{ selectedMember?.total_quizzes || 0 }}
@@ -1285,7 +1285,7 @@ watch(members, () => {
                 <div class="text-lg font-bold text-gray-900 dark:text-white">
                   {{ selectedMember?.scores?.lesson_quizzes || 0 }}<span class="text-sm font-normal text-gray-500">/{{ selectedMember?.scores?.max_lesson_quizzes || 0 }}</span>
                 </div>
-                <p class="text-xs text-gray-500">ทดสอบบทเรียน</p>
+                <p class="text-xs text-gray-500">แบบทดสอบท้ายบท</p>
               </div>
               <div class="p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
                 <div class="text-lg font-bold text-gray-900 dark:text-white">
@@ -1297,7 +1297,7 @@ watch(members, () => {
                 <div class="text-lg font-bold text-gray-900 dark:text-white">
                   {{ selectedMember?.scores?.course_quizzes || 0 }}<span class="text-sm font-normal text-gray-500">/{{ selectedMember?.scores?.max_course_quizzes || 0 }}</span>
                 </div>
-                <p class="text-xs text-gray-500">ทดสอบรายวิชา</p>
+                <p class="text-xs text-gray-500">ข้อสอบรายวิชา</p>
               </div>
             </div>
             <div class="mt-3 space-y-2">
@@ -1357,8 +1357,8 @@ watch(members, () => {
 
                 <!-- Activity scores (assignments / quizzes) -->
                 <template v-for="act in [
-                  { key: 'assignments', label: 'คะแนนแบบฝึกหัด', color: 'bg-purple-500' },
-                  { key: 'quizzes', label: 'คะแนนแบบทดสอบ', color: 'bg-amber-500' }
+                  { key: 'assignments', label: 'คะแนนงาน', color: 'bg-purple-500' },
+                  { key: 'quizzes', label: 'คะแนนแบบทดสอบท้ายบท', color: 'bg-amber-500' }
                 ]" :key="act.key">
                   <div v-if="lesson.activity_progress?.[act.key] && lesson.activity_progress[act.key].status !== 'none'">
                     <div class="flex items-center justify-between mb-1 text-xs">
@@ -1455,7 +1455,7 @@ watch(members, () => {
           <div class="p-4 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-700">
             <h4 class="font-medium text-gray-900 dark:text-white flex items-center gap-2 mb-3">
               <Icon icon="fluent:quiz-new-24-regular" class="w-5 h-5 text-purple-500" />
-              แบบทดสอบ
+              ข้อสอบ · แบบทดสอบท้ายบท
             </h4>
             <div v-if="memberDetails.quizzes && memberDetails.quizzes.length > 0" class="space-y-2">
               <div 
@@ -1495,7 +1495,7 @@ watch(members, () => {
                       @click="resetLessonScore('quiz', quiz.lesson_id)"
                       :disabled="!!resettingScore"
                       class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-1.5 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/20 rounded-md transition-colors"
-                      title="รีเซ็ตคะแนนแบบทดสอบ (นักเรียนต้องทำใหม่)"
+                      title="รีเซ็ตคะแนนแบบทดสอบท้ายบท (นักเรียนต้องทำใหม่)"
                     >
                       <Icon v-if="resettingScore === `quiz-${quiz.lesson_id}`" icon="fluent:spinner-24-regular" class="w-4 h-4 animate-spin" />
                       <Icon v-else icon="fluent:delete-24-regular" class="w-4 h-4" />
@@ -1504,7 +1504,7 @@ watch(members, () => {
                 </div>
               </div>
             </div>
-            <p v-else class="text-sm text-gray-500 text-center py-4">ไม่มีข้อมูลแบบทดสอบ</p>
+            <p v-else class="text-sm text-gray-500 text-center py-4">ไม่มีข้อมูลข้อสอบ</p>
           </div>
         </div>
         

@@ -125,7 +125,7 @@ const fetchData = async () => {
         hasAttemptedSubmit.value = false
     } catch (err) {
         console.error(err)
-        Swal.fire('Error', 'ไม่สามารถโหลดข้อมูลแบบทดสอบได้', 'error')
+        Swal.fire('Error', 'ไม่สามารถโหลดข้อมูลข้อสอบได้', 'error')
     } finally {
         isLoading.value = false
     }
@@ -139,7 +139,7 @@ onMounted(() => {
 // Validation with per-field errors
 const validationErrors = computed(() => {
     const errs: string[] = []
-    if ((form.title || '').trim() === '') errs.push('กรุณากรอกชื่อแบบทดสอบ')
+    if ((form.title || '').trim() === '') errs.push('กรุณากรอกชื่อข้อสอบ')
     if (!form.time_limit || form.time_limit <= 0) errs.push('เวลาแนะนำต้องมากกว่า 0 นาที')
     if (form.passing_score < 0 || form.passing_score > 100) errs.push('เกณฑ์ผ่านต้องอยู่ระหว่าง 0-100%')
     if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)) errs.push('กำหนดส่งต้องอยู่หลังวันเปิดให้ทำ')
@@ -553,7 +553,7 @@ const deleteQuestion = async (qId: number) => {
         <Icon icon="fluent:arrow-left-24-regular" class="w-6 h-6" />
       </button>
       <div>
-        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">แก้ไขแบบทดสอบ</h1>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-white">แก้ไขข้อสอบ</h1>
         <p class="text-sm text-gray-500">{{ quiz?.title }}</p>
       </div>
     </div>
@@ -592,9 +592,9 @@ const deleteQuestion = async (qId: number) => {
              <!-- Basic Info -->
             <div class="grid gap-6">
             <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ชื่อแบบทดสอบ <span class="text-red-500">*</span></label>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ชื่อข้อสอบ <span class="text-red-500">*</span></label>
                 <input v-model="form.title" type="text" :class="['w-full px-4 py-2 rounded-lg border bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent', hasAttemptedSubmit && !form.title.trim() ? 'border-red-500' : 'border-gray-300 dark:border-gray-600']" />
-                <p v-if="hasAttemptedSubmit && !form.title.trim()" class="mt-1 text-xs text-red-500">กรุณากรอกชื่อแบบทดสอบ</p>
+                <p v-if="hasAttemptedSubmit && !form.title.trim()" class="mt-1 text-xs text-red-500">กรุณากรอกชื่อข้อสอบ</p>
             </div>
             <div>
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">คำอธิบาย</label>

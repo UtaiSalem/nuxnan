@@ -22,7 +22,7 @@
             <div class="w-16 h-16 mx-auto bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-3 shadow-inner ring-1 ring-white/30">
                 <Icon icon="healthicons:i-exam-qualification-outline" class="w-9 h-9 text-white drop-shadow-md" />
             </div>
-            <h3 class="text-white font-bold text-lg opacity-90 tracking-wide uppercase">แบบทดสอบ</h3>
+            <h3 class="text-white font-bold text-lg opacity-90 tracking-wide uppercase">ข้อสอบ</h3>
         </div>
       </div>
 
@@ -558,7 +558,7 @@ const handleStudentCta = () => {
 }
 
 const startLabel = computed(() => {
-  if (props.isAdmin) return 'ทดสอบ (Admin)'
+  if (props.isAdmin) return 'ลองทำ (Admin)'
   if (inProgress.value) return 'ทำต่อ'
   if (hasAttempted.value) return 'สอบแก้'
   return 'เริ่มทำ'

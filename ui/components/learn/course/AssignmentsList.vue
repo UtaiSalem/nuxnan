@@ -51,21 +51,21 @@ const editAssignment = (assignment: any) => {
 // Delete assignment
 const deleteAssignment = async (assignment: any) => {
   const ok = await swal.confirmDelete(
-    `ภาระงาน "${assignment.title}"`,
+    `งาน "${assignment.title}"`,
     'การลบจะลบคำตอบและรูปภาพที่เกี่ยวข้องทั้งหมดด้วย'
   )
   if (!ok) return
 
   isDeleting.value = true
-  swal.showLoading('กำลังลบภาระงาน...')
+  swal.showLoading('กำลังลบงาน...')
   try {
     await api.delete(`/api/courses/${props.courseId}/assignments/${assignment.id}`)
     swal.close()
-    swal.toast('ลบภาระงานเรียบร้อย', 'success')
+    swal.toast('ลบงานเรียบร้อย', 'success')
     emit('refresh')
   } catch (err: any) {
     swal.close()
-    swal.error(err?.data?.msg || err?.message || 'ไม่สามารถลบภาระงานได้')
+    swal.error(err?.data?.msg || err?.message || 'ไม่สามารถลบงานได้')
   } finally {
     isDeleting.value = false
   }
@@ -132,7 +132,7 @@ const deleteAssignment = async (assignment: any) => {
         class="inline-flex items-center gap-2 px-6 py-3 bg-orange-500 text-white rounded-xl hover:bg-orange-600 transition-all shadow-lg hover:shadow-orange-500/30 font-semibold"
       >
         <Icon icon="fluent:add-24-filled" class="w-5 h-5" />
-        สร้างภาระงานแรก
+        มอบหมายงานแรก
       </button>
     </div>
 
