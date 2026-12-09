@@ -542,7 +542,7 @@ const publicationStatusColor = computed(() => {
   <article
     :id="`lesson-${lesson.id}`"
     ref="readTimerTarget"
-    class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden mb-6 border border-gray-200 dark:border-gray-700"
+    class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-clip mb-6 border border-gray-200 dark:border-gray-700"
   >
     <!-- Header Section -->
     <div class="relative">
