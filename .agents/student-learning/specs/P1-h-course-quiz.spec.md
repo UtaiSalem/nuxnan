@@ -32,16 +32,20 @@
 ### A1. ข้อมูลจาก my-learning (`quizzes/index.vue`)
 - `const courseMemberOfAuth = inject<Ref<any>>('courseMemberOfAuth', ref(null))`
 - `learningCourseId = computed(() => (courseMemberOfAuth.value && !isCourseAdmin?.value && Number(course?.value?.id) > 0) ? Number(course.value.id) : undefined)` (แบบเดียวกับ `lessons.vue` ของ P1-e)
-- `const { data: myLearning } = useMyLearning(learningCourseId, ref(null))`
+- `const { data: myLearning, loading: learningLoading, refresh: refreshMyLearning } = useMyLearning(learningCourseId, ref(null))`
+- `memberStatus = computed(() => !courseMemberOfAuth.value ? 'none' : Number(courseMemberOfAuth.value.course_member_status) === 1 ? 'approved' : 'pending')`
 - `learningQuizById = computed(() => new Map((myLearning.value?.quizzes ?? []).map(q => [Number(q.id), q])))` — รับ null ได้
-- ส่งให้ `<QuizPost>`: `:learning="learningQuizById.get(Number(quiz.id)) ?? null"` · `:eligibility="myLearning?.exam_eligibility ?? null"`
-- กลับมาหน้ารวม (`watch(isRoot)` เป็น true) → `refresh()` ของ my-learning ด้วย (ถ้ามี `learningCourseId`) — ผลสอบเพิ่งเปลี่ยน
-- ห้ามเปลี่ยน `fetchQuizzes` และ handler เดิม
+- ส่งให้ `<QuizPost>`: `:learning="learningQuizById.get(Number(quiz.id)) ?? null"` · `:eligibility="myLearning?.exam_eligibility ?? null"` · `:member-status="memberStatus"` · `:learning-loading="learningLoading && !myLearning"`
+- กลับมาหน้ารวม (`watch(isRoot)` เป็น true) → โหลด**ทั้งสองชุด**ใหม่: `refreshMyLearning()` (ถ้ามี `learningCourseId`) และ `fetchQuizzes({ silent: true })` — ผลสอบ/`current_result`/`is_open` เพิ่งเปลี่ยน
+- `fetchQuizzes` เพิ่มพารามิเตอร์ `{ silent?: boolean }`: silent = ไม่ตั้ง `isLoading` (ไม่ให้ ContentLoader กระพริบ) และพลาดก็ไม่ตั้ง `error` (เก็บรายการเดิม + `console.error`) · เรียกแบบเดิมเหมือนเดิมทุกอย่าง
+- handler อื่นห้ามเปลี่ยน
 
 ### A2. props ใหม่ของ `QuizPost.vue`
 ```ts
 learning?: MyLearningQuiz | null   // default null
-eligibility?: MyLearningData['exam_eligibility'] | null   // default null (ใช้ type จาก useMyLearning — ถ้าไม่มี export ให้เขียน type ตรงนี้ตามรูปใน useMyLearning.ts:114-120)
+eligibility?: MyLearning['exam_eligibility'] | null   // default null — type `MyLearning` export จาก useMyLearning.ts
+memberStatus?: 'none' | 'pending' | 'approved'   // default 'approved' (ครูไม่ใช้)
+learningLoading?: boolean   // default false
 ```
 
 ### A3. เลย์เอาต์การ์ดนักเรียน (แทนหัวไล่สีสูง 192px + บับเบิลคะแนน + กริด 2 ช่อง — เฉพาะ `!isAdmin`)
@@ -57,17 +61,22 @@ eligibility?: MyLearningData['exam_eligibility'] | null   // default null (ใ�
 4. **แถวผล** (ถ้าเคยส่ง หรือทำค้าง):
    - มี `learning` → `<MyLearningStatusBadge v-bind="quizBadge(learning)" />` (ให้ข้อความเช่น "18/30 · ผ่าน" / "ทำค้าง · สอบแก้อยู่ คะแนนที่นับตอนนี้ 12")
    - ไม่มี `learning` (คนนอก/โหลดไม่สำเร็จ) → ใช้ข้อมูลเดิม: ส่งแล้ว "{attemptScore}/{totalScore} คะแนน · ผ่าน|ไม่ผ่าน" · ทำค้าง "ทำค้าง · บันทึกแล้ว {attempted}/{questionsCount} ข้อ"
-   - ทำค้างและเคยส่งมาก่อน (สอบแก้) → ต่อท้าย "กำลังแก้คำตอบ ยังไม่ได้ส่ง" (ใช้ `learning.state === 'in_progress' && Number(learning.counted_score) > 0` หรือ fallback `quiz.current_result` มี `score > 0` และไม่มี `completed_at`)
+   - ทำค้างทุกกรณี → ต่อท้าย "กำลังทำ/แก้คำตอบ ยังไม่ได้ส่ง" (ข้อความกลาง — ระบบไม่มีประวัติว่าเคยส่งมาก่อนหรือไม่ จึงห้ามเดาว่าเป็นสอบแก้)
    - "ไม่ผ่าน" ห้ามสีแดง (เทา)
-5. **ปุ่มเดียวตามสถานะ** (เต็มกว้าง `min-h-[44px] rounded-xl`) — ลำดับตัดสิน:
+5. **ปุ่มเดียวตามสถานะ** (เต็มกว้าง `min-h-[44px] rounded-xl`)
+   - **ค่าสถานะ:** ถ้ามี `learning` ให้ใช้ `learning.state` / `learning.lock_reason` / `learning.opens_at` เป็นหลัก (สดกว่า) · ข้อมูลเดิมของการ์ด (`notOpen`, `inProgress`, `hasAttempted`) ใช้**เฉพาะตอนไม่มี `learning`** — ห้าม OR สองแหล่ง
+   - ลำดับตัดสิน (บนสุดชนะ):
    | เงื่อนไข | ปุ่ม | สไตล์ | กด |
    |---|---|---|---|
-   | `notOpen` (เดิม) หรือ `learning?.lock_reason === 'not_open_yet'` | "เปิดให้ทำ {วันเวลา}" + กุญแจ | เทา ไม่ใช่ปุ่ม (`aria-disabled`) | — |
-   | `learning?.lock_reason === 'not_eligible'` หรือ `eligibility?.can_take_exam === false` | "ยังไม่มีสิทธิ์สอบ{เหตุ} · ดูวิธีปลด" | เทา แต่**เป็นปุ่ม** | `handleView` (หน้ารายละเอียดมี `ExamEligibilityPanel`) |
-   | `learning?.lock_reason === 'not_approved'` | "รออนุมัติเข้ารายวิชา" | เทา ไม่ใช่ปุ่ม | — |
-   | ทำค้าง (`learning.state === 'in_progress'` หรือ `inProgress` เดิม) | "ทำต่อ" | indigo | `handleStart` |
-   | ส่งแล้ว | "ดูผล" | ขอบ indigo พื้นขาว | `handleView` (สอบแก้อยู่ในหน้ารายละเอียด) |
+   | `memberStatus === 'none'` | "สมัครเข้ารายวิชาก่อนจึงจะทำได้" | เทา ไม่ใช่ปุ่ม (`aria-disabled`) | — |
+   | `memberStatus === 'pending'` หรือ `learning?.lock_reason === 'not_approved'` | "รออนุมัติเข้ารายวิชา" | เทา ไม่ใช่ปุ่ม | — |
+   | ยังไม่เปิด: (`learning` ? `lock_reason === 'not_open_yet'` : `notOpen`) | "เปิดให้ทำ {วันเวลา}" + กุญแจ | เทา ไม่ใช่ปุ่ม | — |
+   | ไม่มีสิทธิ์สอบ: (`learning` ? `lock_reason === 'not_eligible'` : (`eligibility?.can_take_exam === false && eligibility.status !== 'unlocked'`)) | "ยังไม่มีสิทธิ์สอบ{เหตุ} · ดูวิธีปลด" | เทา แต่**เป็นปุ่ม** | `handleView` (หน้ารายละเอียดมี `ExamEligibilityPanel`) |
+   | `learningLoading` (ยังไม่มีข้อมูล my-learning เลย) | "กำลังโหลด…" + spinner | เทา ไม่ใช่ปุ่ม | — |
+   | ทำค้าง: (`learning` ? `state === 'in_progress'` : `inProgress`) | "ทำต่อ" | indigo | `handleStart` |
+   | ส่งแล้ว: (`learning` ? `state === 'submitted'` : `hasAttempted`) | "ดูผล" | ขอบ indigo พื้นขาว | `handleView` (สอบแก้อยู่ในหน้ารายละเอียด) |
    | นอกนั้น (รวมเลยกำหนด) | "เริ่มทำ" | indigo | `handleStart` |
+   - backend ใส่ `lock_reason` ตามลำดับ not_approved → not_open_yet → not_eligible และถือ `status === 'unlocked'` ว่าสอบได้ (`MyLearningService.php:114`) — ห้ามตัดสินสิทธิ์จาก `eligibility` เมื่อมี `learning` แล้ว
    - `{เหตุ}` = ถ้า `eligibility.status === 'ineligible'` และ `absence_percent` มีค่า → " (ขาดเรียน {formatScore(absence_percent)}%)" ไม่งั้นว่าง
    - ไม่มีปุ่ม "รายละเอียด" แยกอีก (ชื่อชุดกดเข้าได้)
 6. ไม่โชว์ "เผยแพร่แล้ว"/"ฉบับร่าง" ให้นักเรียน (เดิมก็ไม่โชว์ — ห้ามถอย)
@@ -98,14 +107,17 @@ emit: { close: []; 'go-to': [n: number] }
   - `aria-label="ข้อ {n} {บันทึกแล้ว|ยังไม่บันทึก|ยังไม่ตอบ}"`
 - คำอธิบายสีใต้กริด (3 จุดสี + คำ)
 - กดเลข → `emit('go-to', n)` แล้ว `emit('close')` · Escape ปิด · ล็อกการเลื่อน body ตอนเปิด (แบบเดียวกับ `QuizSubmitSheet.vue` — อ่านไฟล์นั้นเป็นต้นแบบ)
+- **ต้องห่อทั้งแผงด้วย `<Teleport to="body">`** (เหมือน `QuizSubmitSheet.vue:58`) — หัวติดจอของ `attempt.vue` มี `z-20` + `backdrop-blur` ทำให้ z ของลูกหนีออกไม่ได้
 
 ### B3. วางใน `attempt.vue`
 - `showNavigator = ref(false)` · `navigatorItems = computed(...)` จาก `normalizedQuestions` + `answersStore` (getter ที่มีอยู่แล้ว: `isQuestionAnswered(quizId, qid)` · `getTemporaryAnswer(quizId, qid)` · `pendingEditIds(quizId)`):
-  - มีใน `pendingEditIds` หรือ (ไม่ `isQuestionAnswered` และมี `getTemporaryAnswer`) → `pending`
+  - `const editSet = new Set(answersStore.pendingEditIds(qz).map(String))` (getter คืน **string** จาก `Object.keys` — ต้องเทียบด้วย `String(q.id)`)
+  - `editSet.has(String(q.id))` หรือ (ไม่ `isQuestionAnswered` และมี `getTemporaryAnswer`) → `pending` (เช็คก่อน saved)
   - `isQuestionAnswered` → `saved`
   - นอกนั้น → `empty`
 - ปุ่มเปิดแผงในหัวติดจอ วางก่อนปุ่ม "ส่งข้อสอบ": ไอคอน `fluent:grid-24-regular` + ตัวหนังสือ "ข้อ" (`min-h-[44px] min-w-[44px] px-2.5 rounded-xl border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 flex-shrink-0`) · disabled เมื่อ `isSubmitting || submitResult` · แสดงเฉพาะเมื่อ `normalizedQuestions.length > 0`
-- ที่ 375px แถวนาฬิกา+ปุ่มต้องไม่ล้น: ถ้าแน่น ลดความกว้างนาฬิกาบนมือถือจาก `w-[136px]` เป็น `w-[120px]` ได้ (`sm:` ขึ้นไปคงเดิม)
+- บนมือถือปุ่มนี้เป็นไอคอนอย่างเดียว 44×44 (`aria-label="เลือกข้อ"`) แล้วค่อยมีตัวหนังสือ "ข้อ" ที่ `sm:` — **ห้ามย่อนาฬิกา** (`w-[136px]` เดิม เนื้อในต้องการ ~127px) · ปุ่ม "ส่งข้อสอบ" ต้องมีตัวหนังสือทุกจอเหมือนเดิม · ตรวจที่ 375px ว่าสามชิ้นอยู่แถวเดียวไม่ล้น
+- เปิดแผงเลขข้อได้เฉพาะตอน `showSubmitSheet` เป็น false และ `openSubmitSheet` ต้องตั้ง `showNavigator = false` ก่อน (ห้ามเปิดซ้อนกัน — แต่ละแผงคืน `overflow` ของ body เอง)
 - `<QuizQuestionNavigator :open="showNavigator" :items="navigatorItems" @close="showNavigator = false" @go-to="goToQuestion" />` · ใช้ `goToQuestion` เดิม ห้ามเขียนใหม่
 
 ## ห้าม
@@ -122,6 +134,10 @@ grep -c "dark:" $N                                                     # ≥ 8
 grep -n "z-\[60\]\|z-\[61\]" $N                                        # มี
 grep -n "QuizQuestionNavigator\|navigatorItems\|showNavigator" "$A"   # มี
 git diff "$A" | grep '^-' | grep -v '^---' | wc -l                     # ≤ 6 (แทบไม่ลบของเดิม)
+grep -n "Teleport" $N                                                  # มี
+grep -n "new Set(.*pendingEditIds" "$A"                                # มี
+grep -n "memberStatus\|learningLoading" $QP "$L" | head               # มี
+grep -n "silent" "$L"                                                  # มี
 grep -c '\$fetch' $QP "$L" $N "$A"                                     # 0
 node -e "const {parse}=require('@vue/compiler-sfc');for(const f of process.argv.slice(1)){const r=parse(require('fs').readFileSync(f,'utf8'));if(r.errors.length){console.log(f,r.errors);process.exit(1)}}console.log('sfc ok')" $QP "$L" $N "$A"
 ```
