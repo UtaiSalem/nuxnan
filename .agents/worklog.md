@@ -1,5 +1,46 @@
 # Work Log — nuxnan project
 
+## 🟡 2026-12-08/09 — แท็บรายวิชา "ข้อมูล" เด้งกลับ · บันทึกแท็บหาย · กลุ่มแอดมินค้างค่าเก่า (PR #73) + merge PR #72 (phase 5) · รอ deploy
+
+> entry นี้บันทึกเฉพาะงานของ session นี้ — PR #74 #75 #77–#84 (นักเรียนเรียนง่ายขึ้น P1-a…P1-g, เติมเงิน Wallet ฯลฯ) มาจาก session อื่น ยังไม่มีใครเขียน worklog ให้
+
+### งานที่ทำ
+- **บั๊กที่ผู้ใช้แจ้ง:** สมาชิกรายวิชากดแท็บ "ข้อมูล" ที่ `/Learn/Courses/23/...` แล้วเด้งกลับไปแท็บ "ทดสอบ"
+  - สาเหตุ: `handleRedirect()` ใน `ui/pages/Learn/Courses/[id].vue` (พากลับ `last_accessed_tab` เมื่ออยู่ที่ URL ฐาน) รันหลัง `fetchCourse()` **ทุกครั้ง**
+    และ `[id]/index.vue` เรียก `refreshCourse()` ใน `onMounted` (เพิ่มใน `34656578`) → กด "ข้อมูล" = refetch = redirect ไปแท็บที่บันทึกไว้
+  - เราแก้ด้วย `lastTabRestored` แต่ **ระหว่างนั้น PR #79 (session อื่น) แก้จุดเดียวกันด้วย `redirectedCourseId`** (ครั้งเดียวต่อรายวิชา + default นักเรียน = แท็บ 9 ภาพรวม + แท็บ 16 + `replace: true`)
+    → ตอนแก้ conflict ของ #73 ใช้ของ main (#79) ทั้งก้อน ทิ้ง `lastTabRestored` ⇒ **ตัวแก้ "ข้อมูล" เด้งที่อยู่ใน main ตอนนี้คือของ #79**
+- **บั๊กเจอระหว่างทดสอบ 1 — บันทึกแท็บหาย:** `CourseTabBar.vue` มี guard `isSavingTab` → เปลี่ยนแท็บระหว่าง POST `set-active-tab` ยังไม่เสร็จ = ถูกทิ้งเงียบ
+  (ทดสอบ: บทเรียน → ทดสอบ ห่าง 1.1 วิ → DB ค้าง `last_accessed_tab = 1`) → แก้เป็น debounce 1 วิเหมือนเดิม + ต่อคิว `saveTabChain` แท็บสุดท้ายชนะเสมอ
+- **บั๊กเจอระหว่างทดสอบ 2 — กลุ่มที่แอดมินดูล่าสุดค้างค่าเก่า:** `ui/composables/useLastViewedGroup.ts` (ใช้ร่วม 9 หน้า) บันทึก server + localStorage
+  แต่ไม่อัปเดต `courseMemberOfAuth.last_viewed_group_id` ที่ cache อยู่ใน course store (5 นาที) และ `resolveLastViewedGroupId()` เชื่อค่า cache ก่อน localStorage
+  → เลือก ม.1/8 ในสรุปคะแนน แล้วไปแท็บผลเรียนได้ ม.1/5 (ค่าเก่า) · มีแค่หน้า members ที่ patch เอง
+  → แก้: `saveLastViewedGroup()` set `last_viewed_group_id` ลง object ที่ส่งเข้ามาทันที (object เดียวกับ `useCourseMemberStore().member`)
+- ทดสอบจอจริงทั้ง 3 เรื่องก่อน merge main: user 2 รายวิชา 23 (375px) + user 1 (แอดมินที่มีแถวสมาชิก role 3) รายวิชา 21 (8 กลุ่ม, id 92–99) · console สะอาด
+- ผู้ลงมือ = Codex (`codex exec`) ทุกจุด ตามกฎ manager-review · Claude เขียนสเปค + ตรวจ diff + ทดสอบจอ
+- **PR #72** (`feat/feed-leaks-phase5` ปิด PII เพื่อนร่วมชั้น/รายละเอียดบริจาค) squash-merge → `98b0bb39` (ตรวจก่อนว่าไม่แตะ `last_accessed_tab`/`last_viewed_group_id`)
+- **PR #73** (`fix/course-tab-group-restore`) squash-merge → `e16b2546` · เนื้อจริงที่เข้า main = `CourseTabBar.vue` (+คิวบันทึกแท็บ) + `useLastViewedGroup.ts` (+8)
+  ⚠️ ชื่อคอมมิตยังเขียนว่า "stop info tab bouncing" ค้างจากตอนเปิด PR — ส่วนนั้นจริง ๆ มาจาก #79
+- สำรวจ branch local 25 ตัว: ทุกตัวนอกจาก #72 อยู่ใน main แล้ว (12 ตัวเป็น squash-merged ที่ tip = PR head ตรงกัน → **ห้าม merge ซ้ำ** จะชน + เอาโค้ดเก่ากลับมา) · ไม่ได้ลบ branch ไหน
+
+### TODO
+- [ ] deploy: #72 (api — ไม่มี migration) + #73 (ui) · `npm run build` เจ้าของรันเอง
+- [ ] ตรวจจอบน main หลังรวม #79+#73: นักเรียน — เข้ารายวิชาแล้วไปแท็บล่าสุด, กด "ข้อมูล" ไม่เด้ง; แอดมิน user 1 รายวิชา 21 — เลือกกลุ่มหน้าหนึ่งแล้วสลับแท็บต้องได้กลุ่มเดิม
+  (ทดสอบรอบหลังแก้ conflict ไม่ได้ทำ เพราะโฟลเดอร์หลักถูก session อื่นใช้อยู่ — โค้ด 2 เรื่องที่เหลือเป็นชุดเดิมที่ผ่านจอแล้ว)
+- [ ] `main` local ในโฟลเดอร์หลักยังไม่ได้ pull (ตอนนั้นโฟลเดอร์อยู่ที่ branch ของ session อื่น)
+
+### Context สำคัญ
+- **หลาย session ใช้โฟลเดอร์ `C:\wamp64\www\nuxnan` พร้อมกัน** และสลับ branch กันเอง (วันนี้เห็น `feat/student-learning-p1d` → `p1e` → `p1g` → `p1h`)
+  → งาน git ของ session ไหนก็ตามที่ต้องสลับ branch ให้ทำใน `git worktree` แยก (ทำแบบนี้ทั้งตอนแก้ conflict #73 และตอนเขียน worklog นี้)
+- หลังแก้: ทดสอบด่าน "บันทึกแท็บ" ต้องให้แท็บ**เปลี่ยน** (watcher เป็น `immediate: false`) — โหลดหน้าแท็บไหนตรง ๆ จะไม่บันทึก
+- ข้อมูล dev ที่เปลี่ยนจากการทดสอบ: user 2 รายวิชา 23 `last_accessed_tab` (member 3481) · user 1 รายวิชา 21 `last_viewed_group_id` 94 → 98 (member 2453) — เป็นค่าที่ปุ่มปกติเปลี่ยนอยู่แล้ว
+
+### Branch / Git State
+- `main` (remote) = `e16b2546` (#73) · branch `fix/course-tab-group-restore` และ `feat/feed-leaks-phase5` ยังอยู่ทั้ง local + remote (ไม่ได้ลบ)
+- งานของ session นี้ไม่มี uncommitted ค้าง · ไฟล์ที่ค้างในโฟลเดอร์หลักตอนจบ (quiz `QuizPost.vue`, `attempt.vue`, `quizzes/index.vue`, `QuizQuestionNavigator.vue`) เป็นของ session อื่น
+
+---
+
 ## 🟢 2026-12-07 (ดึก) — merge PR #66 ชื่อสิทธิ์ภาษาไทยในหน้า "ไม่มีสิทธิ์" (ปิดงานค้างจาก SA-1)
 
 - squash-merge → `main` = `79fed6c8` (fast-forward จาก `8a99796c`) · mergeable CLEAN · ไม่มี CI ใน repo นี้
