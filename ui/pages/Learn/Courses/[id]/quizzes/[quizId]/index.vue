@@ -3,6 +3,8 @@ import { Icon } from '@iconify/vue'
 import RadialProgress from '~/components/Common/RadialProgress.vue';
 import QuizDuplicateModal from '~/components/learn/course/quiz/QuizDuplicateModal.vue';
 import ExamEligibilityPanel from '~/components/learn/course/ExamEligibilityPanel.vue';
+import CourseStepTrack from '~/components/learn/course/progress/CourseStepTrack.vue'
+import { useMyLearning, quizSteps, quizSummary } from '~/composables/useMyLearning'
 
 const route = useRoute()
 const courseId = route.params.id
@@ -71,6 +73,33 @@ const { data: quiz, refresh, pending } = await useAsyncData(
     return res.quiz
   }
 )
+
+// แถบข้อสอบรายวิชา (P1-m) — เฉพาะสมาชิกที่ไม่ใช่ครู · ไม่บล็อกเนื้อหา
+const trackCourseId = computed<number | undefined>(() => {
+  if (!quiz.value || isCourseAdmin?.value || !courseMemberOfAuth?.value) return undefined
+  const id = Number(courseId)
+  return Number.isFinite(id) && id > 0 ? id : undefined
+})
+const { data: myLearning, loading: trackLoading, error: trackError, refresh: refreshTrack } =
+  useMyLearning(trackCourseId, ref(null))
+
+const quizTrack = computed(() => quizSteps(myLearning.value?.quizzes ?? []))
+const quizTrackSummary = computed(() => myLearning.value ? quizSummary(myLearning.value.quizzes) : null)
+// เทียบด้วย id — ห้ามเทียบ url กับ route.path (ตัวพิมพ์ /Learn/Courses ไม่ตรงกับ url จาก backend)
+const activeTrackUrl = computed(() =>
+  myLearning.value?.quizzes.find(q => String(q.id) === String(quizId))?.url ?? null
+)
+const showTrack = computed(() =>
+  !!trackCourseId.value && !trackError.value && (myLearning.value?.quizzes.length ?? 0) > 0
+)
+const showTrackSkeleton = computed(() =>
+  !!trackCourseId.value && !trackError.value && !myLearning.value && trackLoading.value
+)
+
+const onEligibilityUnlocked = () => {
+  refresh()
+  if (trackCourseId.value) refreshTrack()
+}
 
 // Filtered student results by group
 const filteredStudentResults = computed(() => {
@@ -248,6 +277,30 @@ const startLabel = computed(() => {
         </div>
       </div>
 
+      <!-- แถบข้อสอบรายวิชา (P1-m) — เฉพาะสมาชิกที่ไม่ใช่ครู -->
+      <div
+        v-if="showTrackSkeleton"
+        class="mb-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 sm:p-6 animate-pulse"
+        aria-hidden="true"
+      >
+        <div class="h-4 w-24 rounded bg-gray-200 dark:bg-gray-700" />
+        <div class="mt-4 flex gap-6 overflow-hidden">
+          <div v-for="n in 4" :key="n" class="flex-shrink-0 flex flex-col items-center gap-2">
+            <div class="w-11 h-11 rounded-full bg-gray-200 dark:bg-gray-700" />
+            <div class="h-3 w-14 rounded bg-gray-200 dark:bg-gray-700" />
+          </div>
+        </div>
+      </div>
+      <CourseStepTrack
+        v-else-if="showTrack"
+        class="mb-4"
+        title="ข้อสอบรายวิชา"
+        :steps="quizTrack"
+        :summary="quizTrackSummary"
+        :active-url="activeTrackUrl"
+        empty-text="ยังไม่มีข้อสอบ"
+      />
+
       <!-- Main Content -->
       <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
         
@@ -330,7 +383,7 @@ const startLabel = computed(() => {
                   :can-take-exam="canTakeExam" 
                   :eligibility="eligibility"
                   :retake-status="retakeStatus"
-                  @unlocked="refresh"
+                  @unlocked="onEligibilityUnlocked"
                />
              </div>
 
