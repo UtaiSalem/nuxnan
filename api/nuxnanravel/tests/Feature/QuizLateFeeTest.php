@@ -14,6 +14,7 @@ use App\Models\UserAnswerQuestion;
 use App\Services\CourseCloneService;
 use App\Services\QuizLateFeeService;
 use Carbon\Carbon;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -33,9 +34,12 @@ class QuizLateFeeTest extends TestCase
 
     public function beforeRefreshingDatabase(): void
     {
+        if (DB::connection()->getDriverName() !== 'mysql') {
+            return;
+        }
+
         // The MySQL profile skips migrations for its prebuilt schema. Apply only
         // this additive migration, before the test transaction, on the test DB.
-        $this->assertSame('mysql', DB::connection()->getDriverName());
         $this->assertSame('nuxnan_testing', DB::connection()->getDatabaseName());
         if (! Schema::hasColumn('course_quizzes', 'late_pp_fine')) {
             (require database_path('migrations/2026_12_10_000000_add_late_pp_fine_to_course_quizzes.php'))->up();
@@ -137,8 +141,10 @@ class QuizLateFeeTest extends TestCase
 
     public function test_wrong_amount_and_malformed_confirmations_do_not_charge(): void
     {
+        // Exercise the confirmation parser with the original JSON strings.
+        $this->withoutMiddleware(TrimStrings::class);
         $quiz = $this->quiz();
-        foreach ([5, '10abc', 10.5, true, [10], null, -10, ''] as $value) {
+        foreach ([5, '10abc', 10.5, '10.5', '1e1', ' 10', '+10', '10.0', true, [10], null, -10, ''] as $value) {
             $this->start($quiz, ['accept_late_fee' => $value])->assertStatus(409)->assertJsonPath('code', 'LATE_FEE_CONFIRM_REQUIRED');
             $this->assertDatabaseCount('course_quiz_results', 0);
             $this->assertBalance(50);
@@ -195,6 +201,22 @@ class QuizLateFeeTest extends TestCase
         $id = $this->start($quiz)->assertCreated()->json('quizResult.id');
         $this->travelTo(Carbon::parse('2026-12-03 12:00:00'));
         $this->putJson($this->url($quiz).'/results/'.$id, ['finalize' => true])->assertOk();
+        $this->assertBalance(50);
+    }
+
+    public function test_start_before_due_remains_not_applicable_after_due_on_read_endpoints(): void
+    {
+        $quiz = $this->quiz(['end_date' => '2026-12-02 12:00:00']);
+        $this->start($quiz)->assertCreated()->assertJsonPath('late_fee.status', 'not_due');
+
+        $this->travelTo(Carbon::parse('2026-12-03 12:00:00'));
+
+        $this->getJson($this->url($quiz))->assertOk()->assertJsonPath('late_fee.status', 'not_applicable');
+        $this->getJson("/api/courses/{$this->course->id}/my-learning")
+            ->assertOk()
+            ->assertJsonPath('quizzes.0.id', $quiz->id)
+            ->assertJsonPath('quizzes.0.late_fee.status', 'not_applicable');
+        $this->assertDatabaseCount('course_quiz_results', 1);
         $this->assertBalance(50);
     }
 
