@@ -26,6 +26,12 @@
 ## ไฟล์ที่สร้าง/แก้ได้ (ใต้ `C:\wamp64\www\nuxnan\ui\`)
 1. สร้าง `components/learn/course/lesson/LessonListRow.vue`
 2. แก้ `pages/Learn/Courses/[id]/lessons.vue` (เฉพาะส่วนรายการเมื่อ `isRoot`)
+3. แก้ `stores/course.ts` — เฉพาะฟังก์ชัน `fetchLessons` (ข้อ 0)
+
+## 0. บั๊กเดิม: นักเรียนเห็นบทเรียนแค่หน้าแรก (≤ 15 บท)
+`CourseLessonController@index` ฝั่งนักเรียนใช้ `->paginate()` (15 ต่อหน้า) ส่ง `lessons: { data, links, meta }` แต่ `stores/course.ts` `fetchLessons` เก็บแค่ `lessonPayload.data` แล้วทิ้ง `meta` · ครูได้ทั้งหมด (ไม่แบ่งหน้า)
+- แก้ใน `fetchLessons`: ถ้า `response.lessons?.meta?.last_page > 1` ให้ดึง `?page=2..last_page` ต่อ (ทีละหน้าตามลำดับ ผ่าน `api.get(`/api/courses/${courseId}/lessons`, { params: { page } })` — ถ้า `useApi().get` ไม่รับ `params` ให้ต่อ query string เอง) แล้วต่อ array ก่อน `setLessons` · หน้าไหนพลาด → เก็บเท่าที่ได้ + `console.error` (ไม่ทิ้งทั้งหมด)
+- ห้ามเปลี่ยนรูปคืนค่าของ `fetchLessons` (`{ success, lessons }`) และห้ามแตะฟังก์ชันอื่นใน store
 
 ## 1. `lessons.vue`
 - **ครู (`isCourseAdmin`)**: ทุกอย่างเดิม 100% (หัวสีไล่ · ปุ่มเพิ่มบทเรียน · `LessonOrderWidget` · ฟีด `LessonPost` + handler ทั้งหมด)
@@ -35,7 +41,9 @@
 - ข้อมูลการเรียน: `const { data: myLearning } = useMyLearning(learningCourseId, ref(null))`
   - `learningCourseId` = `courseMemberOfAuth && !isCourseAdmin ? Number(course.id) : undefined` (inject `courseMemberOfAuth` เพิ่ม) — คนนอกไม่ยิง (API ตอบ 403)
   - ก้อนเดียวกับหน้าภาพรวม/วิดเจ็ตข้างจอ (key `my-learning:{id}:me`) — ไม่ยิงซ้ำถ้ากำลังโหลด
-  - `learningById = new Map(myLearning.lessons.map(l => [l.id, l]))`
+  - `learningById = computed(() => new Map((myLearning.value?.lessons ?? []).map(l => [l.id, l])))` — ต้องรับ `null` ได้ (ก่อนโหลด/คนนอก/ฝั่ง server)
+  - หัวการ์ดนับ "เรียนจบแล้ว" เฉพาะบทที่อยู่ในรายการนี้และมีข้อมูลใน `learningById` (ชุดเดียวกับแถวที่เห็น)
+  - ใช้ `loading` และ `errorCode` ด้วย: ถ้า `errorCode` มีค่าและมี `myLearning` (ข้อมูลเก่า) → แถบเล็กสีเหลืองอ่อนบนการ์ด "สถานะการเรียนอาจไม่ใช่ล่าสุด" + ปุ่ม "โหลดใหม่" (`refresh()`, `min-h-[44px]`) · ถ้า `errorCode` และไม่มีข้อมูลเลย → แถวแสดงแบบคนนอก (ไม่มีสถานะ) + แถบเดียวกัน · ห้ามทำให้รายการบทเรียนหาย
 - ตอนกลับมาหน้ารายการ (`watch(isRoot)` เดิมที่ `fetchLessons()`) ให้เรียก `refresh()` ของ `useMyLearning` ด้วย (กลับจากหน้าบทเรียนต้องเห็นสถานะใหม่) — เฉพาะเมื่อมี `learningCourseId`
 - สถานะโหลด/ผิดพลาด/ว่าง ของเดิมคงไว้ (ข้อความว่างของนักเรียน "อาจารย์กำลังเตรียมบทเรียนอยู่")
 - ⚠️ ผลข้างเคียงที่แผนยอมรับแล้ว: เลิก render `LessonPost` ในหน้ารายการของนักเรียน → เวลาอ่านนับเฉพาะในหน้าบทเรียน (`useLessonReadTimer` ไม่ทำงานในหน้ารายการอีกต่อไป)
@@ -53,9 +61,9 @@ props: {
 - ทั้งแถวเป็น `NuxtLink :to="learning?.url ?? `/Learn/Courses/${courseId}/lessons/${lesson.id}`"` · `min-h-[44px] p-3 sm:p-4` · hover พื้นเทาอ่อน
 - **ซ้าย** (`flex-shrink-0`): วงกลมเลขบท `w-9 h-9` — ถ้า `learning` ใช้ไอคอน `STATUS_STYLE[lessonStatus(learning)]` แทนเลข แล้วเลขบทย้ายไปบรรทัดชื่อ
 - **กลาง** (`min-w-0 flex-1`):
-  - บรรทัด 1: "บทที่ {learning?.order ?? index + 1}" (เล็ก เทา) + ชื่อบท `font-semibold text-sm sm:text-base break-words line-clamp-2`
+  - บรรทัด 1: "บทที่ {learning?.order ?? lesson.display_order ?? index + 1}" (เล็ก เทา) + ชื่อบท `font-semibold text-sm sm:text-base break-words line-clamp-2`
   - บรรทัด 2 ป้าย (`flex flex-wrap gap-x-3 gap-y-1 text-xs`):
-    - มี `learning`: `lessonReadBadge(learning)` · ถ้า `learning.quiz.total > 0` → `lessonQuizBadge(learning)` · งานของบท: ถ้ามี 1 ชิ้นแสดง `assignmentBadge(a, true, canAnswer)` พร้อมคำนำ "งาน" · ถ้ามีหลายชิ้นแสดง "งาน {ส่งแล้ว}/{ทั้งหมด}" (นับ `state !== 'not_submitted'`) — ใช้ `MyLearningStatusBadge.vue` ที่มีอยู่แล้ว (import ตรง path) ถ้า props เข้ากัน
+    - มี `learning`: `lessonReadBadge(learning)` · ถ้า `learning.quiz.total > 0` → `lessonQuizBadge(learning)` · งานของบท **ทุกชิ้นแยกป้าย** `assignmentBadge(a, true, canAnswer)` นำหน้าด้วย "งาน {a.title}" (ชื่อ `line-clamp-1`) — ห้ามรวมเป็นตัวเลขเดียว เพราะจะซ่อนเหตุผลล็อก/เลยกำหนด (แถว `flex-wrap` อยู่แล้ว) — ใช้ `MyLearningStatusBadge.vue` ที่มีอยู่แล้ว (import ตรง path) ถ้า props เข้ากัน
     - ไม่มี `learning`: ข้อมูลจากแถวบทเรียน — "{topics_count} หัวข้อ" (ถ้า > 0) · "แบบทดสอบท้ายบท {questions_count} ข้อ" (ถ้า > 0) · "อ่านราว {min_read} นาที" (ถ้า > 0) ไอคอนเทา
     - `lesson.is_locked`: ป้าย 🔒 `lesson.price_label ?? 'ล็อกอยู่'` (เทา)
 - **ขวา** (`flex-shrink-0 whitespace-nowrap`): ป้ายการกระทำ (ไม่ใช่ปุ่มแยก — ทั้งแถวกดได้อยู่แล้ว) สีหลักอ่อน `px-3 py-1.5 rounded-lg text-xs font-bold`
@@ -74,6 +82,7 @@ grep -n "ภาระงาน\|แบบฝึกหัด\|เสร็จส�
 grep -n "function lessonStatus\|function lessonReadBadge" $R               # ไม่มี (import จาก composable)
 grep -n "LessonListRow\|useMyLearning\|LessonPost" "$P"                    # มีทั้ง 3 (LessonPost ยังอยู่สำหรับครู)
 git diff --stat -- components/learn/course/lesson/LessonPost.vue           # ว่าง
+git diff stores/course.ts | grep '^[-+]' | grep -v 'fetchLessons\|page\|last_page\|meta\|^[-+]\s*$' | head   # ดูว่าแก้แค่ในฟังก์ชันนี้
 node -e "const {parse}=require('@vue/compiler-sfc');for(const f of process.argv.slice(1)){const r=parse(require('fs').readFileSync(f,'utf8'));if(r.errors.length){console.log(f,r.errors);process.exit(1)}}console.log('sfc ok')" $R "$P"
 npx vue-tsc --noEmit 2>&1 | grep -E "LessonListRow|Courses/\[id\]/lessons\.vue" ; echo tsc-filtered-done
 git status --short
