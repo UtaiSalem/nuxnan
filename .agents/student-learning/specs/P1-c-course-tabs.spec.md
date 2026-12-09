@@ -45,13 +45,17 @@
 - **ครู** (`isCourseAdmin`): พฤติกรรมเดิม (ว่าง/0 → `feeds`)
 - เพิ่ม `16: 'support'` ใน `tabRoutes` (เดิมขาด ทำให้คนที่เข้า "รายได้" ล่าสุดค้างที่หน้าข้อมูล)
 - ใช้ `navigateTo(..., { replace: true })` เพื่อไม่ให้ปุ่มย้อนกลับเด้งกลับมาหน้าหลักแล้ว redirect วน
+- **redirect ครั้งเดียวต่อการเข้ารายวิชา:** ตอนนี้ `fetchCourse()` เรียก `handleRedirect()` ทุกครั้งที่โหลดสำเร็จ รวมถึง `refreshCourse` ที่หน้าลูกเรียก — ถ้านักเรียนกดแท็บ "ข้อมูล" แล้วมีการ refresh ก่อนบันทึกแท็บล่าสุด (debounce 1 วิ) จะถูกดีดออกจากหน้าข้อมูล · แก้: เก็บ `const redirectedCourseId = ref<string | null>(null)` · `handleRedirect` ทำงานเฉพาะเมื่อ `redirectedCourseId.value !== courseId.value` และเมื่อทำแล้ว (มี `courseMemberOfAuth` — ประเมินแล้วจะไปหรือไม่ไปก็ตาม) ให้ตั้ง `redirectedCourseId.value = courseId.value` · คนนอกไม่ตั้ง flag (สมัครเสร็จแล้ว `fetchCourse(true)` จะพาไปภาพรวมได้)
 
 ## 3. ปกรายวิชาแบบย่อบนมือถือ (`CourseHero.vue` + `CoursePageShell.vue`)
 ปัญหาที่วัดจริง (P1-b, 375×812): หัวรายวิชาสูง ~760px ปุ่มขั้นต่อไปของหน้าภาพรวมไปอยู่ที่ ~894px — **ต้องอยู่ในจอแรก**
 - `CourseHero.vue` เพิ่ม prop `compact: { type: Boolean, default: false }`
-- `CoursePageShell.vue` ส่ง `:compact="!!courseMemberOfAuth && !isCourseAdmin && !isCourseInfoRoute"` (นักเรียน · ทุกแท็บยกเว้นหน้าข้อมูล)
+- `CoursePageShell.vue` ส่ง `:compact="isActiveStudent && !isCourseInfoRoute"` (ทุกแท็บยกเว้นหน้าข้อมูล)
+  - `isActiveStudent` = `!isCourseAdmin && courseMemberOfAuth?.course_member_status === 1 && !(courseMemberOfAuth?.status === 0 && Number(course?.tuition_fees ?? 0) > 0)` — เงื่อนไขเดียวกับ `CourseActionButton.vue:20-25`
+  - **สมาชิกที่รออนุมัติ (`course_member_status === 0`) หรือยังไม่ชำระเงิน ห้ามใช้ compact** เพราะปุ่ม "รอการตอบรับ/ยกเลิกคำขอ" และ "ชำระเงินเพื่อเริ่มเรียน" อยู่ใน `CourseActionButton` และต้องเห็นทุกแท็บ
+  - สมาชิกที่ใช้งานแล้ว: "ออกจากรายวิชา" ยังอยู่ในแท็บ "ข้อมูล" และจอ ≥ md
 - เมื่อ `compact`:
-  - **ใต้ `md` (มือถือ/แท็บเล็ตเล็ก)** แสดงแถวเดียว: โลโก้ `h-10 w-10 rounded-xl` (`flex-shrink-0`) · ชื่อรายวิชา `text-base font-black line-clamp-2 min-w-0 flex-1 break-words` · รหัส `#code` เล็กใต้ชื่อ (ถ้ามี) · ปุ่มไอคอนสนับสนุน `mdi:hand-heart` สีอำพัน 44×44 (`flex-shrink-0`, `aria-label="สนับสนุนแต้ม"`, emit `support-course` เหมือนปุ่มเดิม, แสดงเฉพาะ `course?.donation_enabled !== false`) · padding `px-3 py-3` · ความสูงรวม ≤ 80px
+  - **ใต้ `md` (มือถือ/แท็บเล็ตเล็ก)** แสดงแถวเดียว: โลโก้ `h-10 w-10 rounded-xl` (`flex-shrink-0`) · คอลัมน์ข้อความ `min-w-0 flex-1`: ชื่อรายวิชา `text-sm leading-5 font-black line-clamp-2 break-words` + รหัส `#code` บรรทัดเดียว `text-xs leading-4 truncate` (ถ้ามี) · ปุ่มไอคอนสนับสนุน `mdi:hand-heart` สีอำพัน 44×44 (`flex-shrink-0`, `aria-label="สนับสนุนแต้ม"`, emit `support-course` เหมือนปุ่มเดิม, แสดงเฉพาะ `course?.donation_enabled !== false`) · padding `px-3 py-2.5` · ความสูงรวม ≤ 80px (20+20+16+20 = 76)
   - ส่วนที่ไม่แสดงใต้ `md`: ป้ายภาคเรียน/ปี/ระดับชั้น · สถิติ (แต้มรายวิชา/บทเรียน/ผู้เรียน/กลุ่ม) · ปุ่มสนับสนุนตัวใหญ่ · ปุ่มสถานะสมาชิก (`CourseActionButton`) · ชื่อผู้สอน/โรงเรียน
     **ข้อยกเว้นเรื่อง `hidden`:** ทุกอย่างนี้ยังอยู่ครบในแท็บ "ข้อมูล" (หน้านั้น `compact = false`) และบนจอ ≥ `md` — จึงใช้ `hidden md:...` กับบล็อกเต็มได้ · ห้ามซ่อนอย่างอื่น
   - **≥ `md`**: หน้าตาเดิมทุกอย่าง (บล็อกเต็มเดิม) — desktop ไม่เปลี่ยน
