@@ -99,6 +99,13 @@ const isCourseInfoRoute = computed(() => {
   return path === basePath || path === `${basePath}/`
 })
 
+const isActiveStudent = computed(() => {
+  const member = props.courseMemberOfAuth
+  if (props.isCourseAdmin || !member) return false
+  const awaitingPayment = member.status === 0 && Number(props.course?.tuition_fees ?? 0) > 0
+  return member.course_member_status === 1 && !awaitingPayment
+})
+
 const isCourseBoardRoute = computed(() => {
   const path = route.path
   const basePath = `/Learn/Courses/${courseId.value}`
@@ -131,6 +138,7 @@ usePageLayoutWidgets({
         :course-member-of-auth="courseMemberOfAuth"
         :is-checking-membership="isCheckingMembership"
         :hide-cover="!isCourseInfoRoute"
+        :compact="isActiveStudent && !isCourseInfoRoute"
         @edit-name="$emit('edit-name')"
         @refresh="$emit('refresh')"
         @request-member="$emit('request-member')"

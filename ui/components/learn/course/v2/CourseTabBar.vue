@@ -63,24 +63,40 @@ const activeTab = computed(() => {
 })
 
 const tabs = computed(() => {
-  const list = [
-    { id: 12, name: 'ข้อมูล', icon: 'heroicons:information-circle', href: `/Learn/Courses/${props.courseId}`, show: true },
-    { id: 8, name: 'ตั้งค่า', icon: 'mdi-light:settings', href: `/Learn/Courses/${props.courseId}/settings`, show: props.isCourseAdmin },
-    { id: 11, name: 'กระดาน', icon: 'codicon:feedback', href: `/Learn/Courses/${props.courseId}/feeds`, show: true },
-    { id: 7, name: 'เข้าเรียน', icon: 'tabler:calendar-user', href: `/Learn/Courses/${props.courseId}/attendances`, show: props.isCourseAdmin || !!props.courseMemberOfAuth },
-    { id: 1, name: 'บทเรียน', icon: 'icon-park-outline:view-grid-detail', href: `/Learn/Courses/${props.courseId}/lessons`, show: true },
-    { id: 2, name: 'ภาระงาน', icon: 'material-symbols:assignment-add-outline', href: `/Learn/Courses/${props.courseId}/assignments`, show: true },
-    { id: 3, name: 'ทดสอบ', icon: 'healthicons:i-exam-qualification-outline', href: `/Learn/Courses/${props.courseId}/quizzes`, show: !!props.courseMemberOfAuth || props.isCourseAdmin },
-    { id: 4, name: 'สมาชิก', icon: 'ph:users-four-bold', href: `/Learn/Courses/${props.courseId}/members`, show: props.isCourseAdmin || !!props.courseMemberOfAuth },
-    { id: 13, name: 'ผู้ดูแล', icon: 'eos-icons:admin-outlined', href: `/Learn/Courses/${props.courseId}/admin`, show: props.isCourseAdmin },
-    { id: 5, name: 'กลุ่ม', icon: 'heroicons-outline:user-group', href: `/Learn/Courses/${props.courseId}/groups`, show: true },
-    { id: 9, name: 'ผลเรียน', icon: 'mdi:graph-box-plus-outline', href: `/Learn/Courses/${props.courseId}/my-progress`, show: !props.isCourseAdmin && !!props.courseMemberOfAuth },
-    { id: 10, name: 'ผลเรียน', icon: 'mdi:graph-box-plus-outline', href: `/Learn/Courses/${props.courseId}/progress`, show: props.isCourseAdmin },
-    { id: 14, name: 'คะแนนภายนอก', icon: 'mdi:clipboard-text-outline', href: `/Learn/Courses/${props.courseId}/external-scores`, show: props.isCourseAdmin },
-    { id: 15, name: 'สรุปคะแนน', icon: 'fluent:text-grammar-checkmark-24-filled', href: `/Learn/Courses/${props.courseId}/gradebook`, show: props.isCourseAdmin },
-    { id: 16, name: 'รายได้', icon: 'mdi:cash-multiple', href: `/Learn/Courses/${props.courseId}/support`, show: true },
+  const base = `/Learn/Courses/${props.courseId}`
+  const isAdmin = props.isCourseAdmin
+  const isMember = !!props.courseMemberOfAuth
+  const isGuest = !isMember && !isAdmin
+
+  const allTabs = [
+    { id: 12, name: isGuest ? 'ภาพรวม' : 'ข้อมูล', icon: 'heroicons:information-circle', href: base, show: true },
+    { id: 8, name: 'ตั้งค่า', icon: 'mdi-light:settings', href: `${base}/settings`, show: isAdmin },
+    { id: 11, name: 'กระดาน', icon: 'codicon:feedback', href: `${base}/feeds`, show: true },
+    { id: 7, name: 'เข้าเรียน', icon: 'tabler:calendar-user', href: `${base}/attendances`, show: isAdmin || isMember },
+    { id: 1, name: 'บทเรียน', icon: 'icon-park-outline:view-grid-detail', href: `${base}/lessons`, show: true },
+    { id: 2, name: 'งาน', icon: 'material-symbols:assignment-add-outline', href: `${base}/assignments`, show: true },
+    { id: 3, name: 'ข้อสอบ', icon: 'healthicons:i-exam-qualification-outline', href: `${base}/quizzes`, show: isMember || isAdmin },
+    { id: 4, name: 'สมาชิก', icon: 'ph:users-four-bold', href: `${base}/members`, show: isAdmin || isMember },
+    { id: 13, name: 'ผู้ดูแล', icon: 'eos-icons:admin-outlined', href: `${base}/admin`, show: isAdmin },
+    { id: 5, name: 'กลุ่ม', icon: 'heroicons-outline:user-group', href: `${base}/groups`, show: true },
+    { id: 9, name: 'ภาพรวม', icon: 'fluent:compass-northwest-24-regular', href: `${base}/my-progress`, show: !isAdmin && isMember },
+    { id: 10, name: 'ผลเรียน', icon: 'mdi:graph-box-plus-outline', href: `${base}/progress`, show: isAdmin },
+    { id: 14, name: 'คะแนนภายนอก', icon: 'mdi:clipboard-text-outline', href: `${base}/external-scores`, show: isAdmin },
+    { id: 15, name: 'สรุปคะแนน', icon: 'fluent:text-grammar-checkmark-24-filled', href: `${base}/gradebook`, show: isAdmin },
+    { id: 16, name: 'รายได้', icon: 'mdi:cash-multiple', href: `${base}/support`, show: true },
   ]
-  return list.filter(t => t.show)
+
+  const tabMap = new Map(allTabs.map(t => [t.id, t]))
+
+  const order = isAdmin
+    ? [12, 8, 11, 7, 1, 2, 3, 4, 13, 5, 10, 14, 15, 16]
+    : isMember
+      ? [9, 1, 3, 2, 7, 11, 5, 4, 12, 16]
+      : [12, 1, 2, 11, 5, 16]
+
+  return order
+    .map(id => tabMap.get(id))
+    .filter((t): t is NonNullable<typeof t> => Boolean(t && t.show))
 })
 
 /**

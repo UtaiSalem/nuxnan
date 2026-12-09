@@ -12,6 +12,7 @@ const props = defineProps({
   courseMemberOfAuth: { type: Object, default: null },
   isCheckingMembership: { type: Boolean, default: false },
   hideCover: { type: Boolean, default: false },
+  compact: { type: Boolean, default: false },
 })
 
 const emit = defineEmits([
@@ -176,6 +177,40 @@ const hasMetadata = computed(() => !!(semesterLabel.value || academicYearLabel.v
 
 <template>
   <div class="relative w-full bg-white dark:bg-vikinger-dark-200 rounded-2xl overflow-hidden border border-gray-100 dark:border-vikinger-dark-100 shadow-sm">
+    <!-- ── Compact Hero (mobile < md only, when compact) ── -->
+    <div
+      v-if="compact"
+      class="flex items-center gap-3 px-3 py-2.5 md:hidden"
+    >
+      <div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-gray-100 dark:border-vikinger-dark-100 dark:bg-gray-800">
+        <img :src="logoUrl" alt="Course Logo" class="h-full w-full object-cover" />
+      </div>
+
+      <div class="min-w-0 flex-1">
+        <h1 class="text-sm leading-5 font-black text-gray-900 dark:text-white line-clamp-2 break-words">
+          {{ course?.name || 'รายวิชาไม่มีชื่อ' }}
+        </h1>
+        <p
+          v-if="course?.code"
+          class="text-xs leading-4 font-semibold text-indigo-600 dark:text-indigo-300 truncate"
+        >
+          #{{ course.code }}
+        </p>
+      </div>
+
+      <button
+        v-if="course?.donation_enabled !== false"
+        type="button"
+        aria-label="สนับสนุนแต้ม"
+        class="flex h-11 w-11 min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-sm transition hover:bg-amber-600 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 dark:bg-amber-500 dark:hover:bg-amber-600"
+        @click.stop.prevent="emit('support-course')"
+      >
+        <Icon icon="mdi:hand-heart" class="h-5 w-5" />
+      </button>
+    </div>
+
+    <!-- ── Full Hero ── -->
+    <div :class="compact ? 'hidden md:block' : ''">
     <!-- ── Cover Image ── -->
     <div v-if="!hideCover" class="relative h-40 xs:h-52 sm:h-60 md:h-72 lg:h-80 w-full overflow-hidden">
       <img :src="coverUrl" alt="Course Cover" class="h-full w-full object-cover" />
@@ -329,6 +364,7 @@ const hasMetadata = computed(() => !!(semesterLabel.value || academicYearLabel.v
           </div>
         </div>
       </div>
+    </div>
     </div>
   </div>
 </template>
