@@ -3,11 +3,14 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Icon } from '@iconify/vue'
 import LessonPost from '~/components/learn/course/lesson/LessonPost.vue'
 import LessonStepBar, { type LessonStepState } from '~/components/learn/course/lesson/LessonStepBar.vue'
+import CourseStepTrack from '~/components/learn/course/progress/CourseStepTrack.vue'
+import { useMyLearning, lessonSteps, lessonSummary } from '~/composables/useMyLearning'
 
 // Use course store directly instead of inject
 const courseStore = useCourseStore()
 const course = computed(() => courseStore.currentCourse)
 const isCourseAdmin = computed(() => courseStore.isCourseAdmin)
+const courseMemberOfAuth = computed(() => courseStore.courseMemberOfAuth)
 
 const route = useRoute()
 const router = useRouter()
@@ -31,6 +34,21 @@ const allLessons = ref<any[]>([])
 const isLoading = ref(true)
 const error = ref<string | null>(null)
 
+// Course lesson track (P1-l)
+const trackCourseId = computed<number | undefined>(() => {
+  if (!lesson.value || isCourseAdmin.value || !courseMemberOfAuth.value) return undefined
+  const id = Number(courseId.value)
+  return Number.isFinite(id) && id > 0 ? id : undefined
+})
+const { data: myLearning, loading: trackLoading, error: trackError, refresh: refreshTrack } =
+  useMyLearning(trackCourseId, ref<number | null>(null))
+
+const lessonTrack = computed(() => lessonSteps(myLearning.value?.lessons ?? []))
+const lessonTrackSummary = computed(() => myLearning.value ? lessonSummary(myLearning.value.lessons) : null)
+const activeTrackUrl = computed(() => myLearning.value?.lessons.find(l => String(l.id) === String(lessonId.value))?.url ?? null)
+const showTrack = computed(() => !!trackCourseId.value && !trackError.value)
+const showTrackSkeleton = computed(() => showTrack.value && !myLearning.value && trackLoading.value)
+
 // User balance (from lesson API response for unlock modal)
 const userPP = ref<number>(0)
 const userWallet = ref<number>(0)
@@ -38,6 +56,35 @@ const userWallet = ref<number>(0)
 // Step bar state & sticky offset
 const lessonPostRef = ref<InstanceType<typeof LessonPost> | null>(null)
 const stepState = ref<LessonStepState | null>(null)
+
+const stepSignature = computed(() => {
+  const s = stepState.value
+  if (!s) return null
+  return `${lessonId.value}|${s.read.done}|${s.read.topicsDone}|${s.quiz.answered}|${s.assignments.submitted}|${s.assignments.revision ?? 0}`
+})
+// สถานะในบท (จากหน้าเว็บ) ต่างจากที่ my-learning รู้ไหม — ตอนเพิ่งเปิดบท ค่าที่โหลดตามมาทีหลัง
+// (อ่านจบ/หัวข้อย่อย) จะตรงกับ server อยู่แล้ว จึงไม่ยิงซ้ำ · ยิงเฉพาะเมื่อนักเรียนทำอะไรที่ server ยังไม่สะท้อน
+const trackIsBehind = (s: LessonStepState): boolean => {
+  const ml = myLearning.value?.lessons.find(l => String(l.id) === String(lessonId.value))
+  if (!ml) return false
+  return s.read.done !== ml.read.done
+    // topicsTotal = 0 = สรุปหัวข้อย่อยในหน้ายังไม่โหลด/ไม่มี → ไม่ใช้เทียบ
+    || (s.read.topicsTotal > 0 && s.read.topicsDone !== ml.read.topics_done)
+    || s.quiz.answered !== ml.quiz.answered
+    || s.assignments.submitted !== ml.assignments.filter(a => a.state !== 'not_submitted').length
+}
+let trackRefreshTimer: ReturnType<typeof setTimeout> | null = null
+watch(stepSignature, (next, prev) => {
+  // null = ยังไม่รู้สถานะ / เพิ่งเปลี่ยนบท · เปลี่ยนบท (lessonId ต่างกัน) ไม่ต้อง refresh
+  // ยังไม่มีข้อมูล my-learning = คำขอแรกยังไม่กลับ (จะได้ค่าสดอยู่แล้ว)
+  if (!next || !prev || !trackCourseId.value || !myLearning.value || !stepState.value) return
+  if (next.split('|')[0] !== prev.split('|')[0]) return
+  // ส่งงานซ้ำ (revision เปลี่ยน) จำนวนที่ส่งไม่เปลี่ยน แต่คะแนนเดิมถูกล้าง → refresh เสมอ
+  const resubmitted = next.split('|')[5] !== prev.split('|')[5]
+  if (!resubmitted && !trackIsBehind(stepState.value)) return
+  if (trackRefreshTimer) clearTimeout(trackRefreshTimer)
+  trackRefreshTimer = setTimeout(() => { trackRefreshTimer = null; refreshTrack() }, 1200)
+})
 const stepBarWrapRef = ref<HTMLElement | null>(null)
 const HEADER_HEIGHT = 64
 const stickyTop = ref(HEADER_HEIGHT)
@@ -264,6 +311,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  if (trackRefreshTimer) clearTimeout(trackRefreshTimer)
   tabsSlotObserver?.disconnect()
   tabsSlotObserver = null
   stepBarObserver?.disconnect()
@@ -331,6 +379,30 @@ watch(lesson, (newLesson) => {
 
       <!-- Lesson Content using LessonPost -->
       <div v-else-if="lesson" class="max-w-4xl mx-auto px-4">
+        <!-- แถบบทเรียนทั้งรายวิชา (P1-l) — เฉพาะสมาชิกที่ไม่ใช่ครู -->
+        <div
+          v-if="showTrackSkeleton"
+          class="mb-3 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 sm:p-6 animate-pulse"
+          aria-hidden="true"
+        >
+          <div class="h-4 w-20 rounded bg-gray-200 dark:bg-gray-700" />
+          <div class="mt-4 flex gap-6 overflow-hidden">
+            <div v-for="n in 4" :key="n" class="flex-shrink-0 flex flex-col items-center gap-2">
+              <div class="w-11 h-11 rounded-full bg-gray-200 dark:bg-gray-700" />
+              <div class="h-3 w-14 rounded bg-gray-200 dark:bg-gray-700" />
+            </div>
+          </div>
+        </div>
+        <CourseStepTrack
+          v-else-if="showTrack && myLearning"
+          class="mb-3"
+          title="บทเรียน"
+          :steps="lessonTrack"
+          :summary="lessonTrackSummary"
+          :active-url="activeTrackUrl"
+          empty-text="ยังไม่มีบทเรียน"
+        />
+
         <div
           v-if="!isCourseAdmin && stepState && !stepState.isCreator"
           ref="stepBarWrapRef"

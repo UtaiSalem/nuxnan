@@ -23,6 +23,7 @@ export type LessonStepState = {
   assignments: {
     total: number
     submitted: number
+    revision?: number
   }
   nextAction: LessonStepAction
 }
