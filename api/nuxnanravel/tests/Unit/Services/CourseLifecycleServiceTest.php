@@ -5,6 +5,8 @@ namespace Tests\Unit\Services;
 use App\Enums\CourseLifecycleState;
 use App\Models\Course;
 use App\Models\CourseMember;
+use App\Models\CourseQuiz;
+use App\Models\CourseQuizResult;
 use App\Models\User;
 use App\Services\CourseLifecycleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -234,7 +236,7 @@ class CourseLifecycleServiceTest extends TestCase
         $this->assertSame(CourseLifecycleService::REASON_WORK_LOCKED, $result->reasonCode);
     }
 
-    public function test_cannot_submit_assignment_after_grading_starts(): void
+    public function test_can_submit_assignment_during_grading(): void
     {
         $user = User::factory()->create();
         $course = Course::factory()->create(['finalization_status' => 'grading']);
@@ -247,8 +249,7 @@ class CourseLifecycleServiceTest extends TestCase
         ]);
 
         $result = $this->service->canSubmitWork($course, $member, 'assignment');
-        $this->assertFalse($result->allowed);
-        $this->assertSame(CourseLifecycleService::REASON_WORK_LOCKED, $result->reasonCode);
+        $this->assertTrue($result->allowed);
     }
 
     public function test_remediation_without_grant_is_blocked(): void
@@ -283,6 +284,35 @@ class CourseLifecycleServiceTest extends TestCase
         $result = $this->service->canSubmitWork($course, $member, 'remediation');
         $this->assertFalse($result->allowed);
         $this->assertSame(CourseLifecycleService::REASON_ARCHIVED, $result->reasonCode);
+    }
+
+    public function test_published_work_is_locked_and_retake_grants_are_scoped(): void
+    {
+        $course = Course::factory()->create(['finalization_status' => 'published']);
+        $member = CourseMember::create(['course_id' => $course->id, 'user_id' => User::factory()->create()->id, 'course_member_status' => 1]);
+        $quiz = CourseQuiz::factory()->create(['course_id' => $course->id]);
+        $result = CourseQuizResult::create(['course_id' => $course->id, 'quiz_id' => $quiz->id, 'user_id' => $member->user_id, 'retake_unlocked_at' => now()]);
+
+        foreach (['quiz', 'assignment', 'lesson_question'] as $type) {
+            $this->assertSame(CourseLifecycleService::REASON_WORK_LOCKED, $this->service->canSubmitWork($course, $member, $type)->reasonCode);
+        }
+        $this->assertFalse($this->service->canWorkOnQuiz($course, $member, $quiz, null)->allowed);
+        $this->assertTrue($this->service->canWorkOnQuiz($course, $member, $quiz, $result)->allowed);
+        $otherQuiz = CourseQuiz::factory()->create(['course_id' => $course->id]);
+        $this->assertFalse($this->service->canWorkOnQuiz($course, $member, $otherQuiz, $result)->allowed);
+        $result->user_id = User::factory()->create()->id;
+        $this->assertFalse($this->service->canWorkOnQuiz($course, $member, $quiz, $result)->allowed);
+        $result->user_id = $member->user_id;
+        $quiz->course_id = $course->id + 1;
+        $this->assertFalse($this->service->canWorkOnQuiz($course, $member, $quiz, $result)->allowed);
+        $quiz->course_id = $course->id;
+        $result->retake_used_at = now();
+        $this->assertFalse($this->service->canWorkOnQuiz($course, $member, $quiz, $result)->allowed);
+        $result->retake_used_at = null;
+        $course->finalization_status = 'finalized';
+        $this->assertTrue($this->service->canWorkOnQuiz($course, $member, $quiz, $result)->allowed);
+        $course->finalization_status = 'archived';
+        $this->assertFalse($this->service->canWorkOnQuiz($course, $member, $quiz, $result)->allowed);
     }
 
     // ---- Manager / instructor -------------------------------------------

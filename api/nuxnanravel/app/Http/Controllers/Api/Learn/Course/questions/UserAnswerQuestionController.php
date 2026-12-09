@@ -14,13 +14,13 @@ use App\Models\QuestionOption;
 use App\Models\User;
 use App\Models\UserAnswerQuestion;
 use App\Services\ContentVisibilityService;
+use App\Services\CourseLifecycleService;
 use App\Services\CourseScoreService;
 use App\Services\PointsService;
 use App\Services\QuizEfficiencyService;
 use DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
@@ -68,19 +68,6 @@ class UserAnswerQuestionController extends Controller
 
         if ($validator->fails()) {
             return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
-        }
-
-        // Lifecycle guard: block regular quiz submissions after the course ends.
-        $course = Course::find($quiz->course_id ?? $request->course_id);
-        if ($course) {
-            $gate = Gate::inspect('submitQuiz', $course);
-            if ($gate->denied()) {
-                return response()->json([
-                    'success' => false,
-                    'code' => $gate->code() ?: 'WORK_TYPE_LOCKED_AFTER_END',
-                    'message' => $gate->message() ?: 'รายวิชาสิ้นสุดแล้ว ไม่สามารถส่งคำตอบได้',
-                ], 422);
-            }
         }
 
         return DB::transaction(function () use ($quiz, $question, $request) {
@@ -275,6 +262,20 @@ class UserAnswerQuestionController extends Controller
 
         if (! $course->isAdmin(auth()->user()) && ! $this->visibility->isQuizOpen($quiz)) {
             return $this->visibility->quizNotOpenResponse($quiz);
+        }
+
+        if (! $course->isAdmin(auth()->user())) {
+            $member = $course->courseMembers()->where('user_id', auth()->id())->firstOrFail();
+            $result = CourseQuizResult::where('user_id', auth()->id())->where('quiz_id', $quiz->id)->first();
+            $decision = app(CourseLifecycleService::class)->canWorkOnQuiz($course, $member, $quiz, $result);
+            if (! $decision->allowed) {
+                return response()->json([
+                    'success' => false,
+                    'status' => false,
+                    'code' => $decision->reasonCode,
+                    'message' => $decision->message,
+                ], 422);
+            }
         }
 
         return null;
