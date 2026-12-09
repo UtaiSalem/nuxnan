@@ -261,7 +261,7 @@ const getProgressBarColor = (score, max) => {
 };
 
 const getActivityLabel = (activity, type) => {
-    if (activity?.status === 'none') return type === 'assignment' ? 'ไม่มีงาน' : 'ไม่มีข้อสอบ';
+    if (activity?.status === 'none') return type === 'assignment' ? 'ไม่มีงาน' : 'ไม่มีแบบทดสอบท้ายบท';
     const labels = {
         not_attempted: 'ยังไม่ส่ง',
         submitted: 'รอตรวจ',
@@ -930,7 +930,7 @@ const showGradeAcceptance = computed(() => {
                                       <!-- Activity scores (assignments / quizzes) -->
                                       <template v-for="activity in [
                                           { key: 'assignments', label: 'คะแนนงาน', color: 'bg-purple-500', type: 'assignment' },
-                                          { key: 'quizzes', label: 'คะแนนข้อสอบ', color: 'bg-amber-500', type: 'quiz' }
+                                          { key: 'quizzes', label: 'คะแนนแบบทดสอบท้ายบท', color: 'bg-amber-500', type: 'quiz' }
                                       ]" :key="activity.key">
                                           <div v-if="lesson.activity_progress?.[activity.key] && lesson.activity_progress[activity.key].status !== 'none'">
                                               <div class="flex items-center justify-between mb-1 text-xs">

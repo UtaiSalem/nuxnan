@@ -130,12 +130,15 @@
 | pages/Learn/Courses/[id]/gradebook/remediation.vue | 48 | `แบบทดสอบ` | `ข้อสอบ` |
 | pages/Learn/Courses/[id]/members/index.vue | 332 | `ผลการทดสอบ:` | `ผลข้อสอบ:` |
 | pages/Learn/Courses/[id]/members/index.vue | 333 | `คำตอบแบบฝึกหัด:` | `คำตอบแบบทดสอบท้ายบท:` |
+| components/learn/course/MyProgressDetails.vue | 264 | `'ไม่มีข้อสอบ'` | `'ไม่มีแบบทดสอบท้ายบท'` |
+| components/learn/course/MyProgressDetails.vue | 933 | `'คะแนนข้อสอบ'` | `'คะแนนแบบทดสอบท้ายบท'` |
 <!-- TABLE-END -->
 
 หมายเหตุ
 - `QuizDuplicateModal.vue:130`, `quizzes/index.vue:109`, `[quizId]/index.vue:108`, `LessonInteractionTabs.vue:168`, `AssignmentsList.vue:54` — คำอยู่ต้น template literal เช่น `` `แบบทดสอบ "${quiz.title}"` `` ให้แทนแค่คำ
 - บรรทัดที่เป็นข้อความเดี่ยวในแท็ก (เช่น `ProgressList.vue:1259`, `:1458`, `ProgressCard.vue:222`, `remediation.vue:41`, `:48`) — แทนเฉพาะข้อความ คงช่องว่างนำหน้าไว้เท่าเดิม
 - `[quizId]/index.vue:391` เป็นข้อความฝั่งนักเรียนที่ P1-i หลุดไป แก้รวมในชุดนี้
+- `MyProgressDetails.vue:264`, `:933` (มุมนักเรียน · เพิ่มรอบ 2) — คะแนนรายบทใน `lesson.activity_progress.quizzes` คือคำถามท้ายบท ให้ตรงกับ `ProgressList.vue` ฝั่งครู
 - `members/index.vue:333` — `question_answers` คือคำตอบของคำถามท้ายบท จึงใช้ "แบบทดสอบท้ายบท"
 
 ## ห้าม
