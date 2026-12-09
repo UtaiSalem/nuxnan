@@ -8,13 +8,16 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseQuiz;
 use App\Models\CourseQuizResult;
+use App\Models\User;
 use App\Models\UserAnswerQuestion;
 use App\Services\AttendanceEligibilityService;
 use App\Services\ContentVisibilityService;
 use App\Services\CourseLifecycleService;
 use App\Services\CoursePointAccountService;
+use App\Services\QuizLateFeeService;
 use App\Services\UsageEventService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CourseQuizResultController extends Controller
 {
@@ -102,6 +105,42 @@ class CourseQuizResultController extends Controller
             ], 201);
 
         } else {
+            if (! $isCourseAdmin) {
+                return DB::transaction(function () use ($course, $quiz, $user, $request) {
+                    $lockedUser = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+                    $existing = $course->courseQuizResults()->where('quiz_id', $quiz->id)->where('user_id', $user->id)->first();
+                    if ($existing) {
+                        return response()->json(['status' => true, 'quizResult' => $existing, 'late_fee' => null], 201);
+                    }
+
+                    $freshQuiz = CourseQuiz::whereKey($quiz->id)->firstOrFail();
+                    $freshMember = $course->courseMembers()->where('user_id', $user->id)->first();
+                    $fees = app(QuizLateFeeService::class);
+                    $lateFee = $fees->assess($freshQuiz, $lockedUser, $freshMember, false);
+                    if ($lateFee['status'] === 'due') {
+                        if ($this->acceptedLateFee($request) !== $lateFee['amount']) {
+                            return response()->json([
+                                'success' => false, 'status' => false,
+                                'code' => 'LATE_FEE_CONFIRM_REQUIRED',
+                                'message' => "ข้อสอบชุดนี้เลยกำหนดส่งแล้ว การเริ่มทำครั้งแรกมีค่าทำหลังกำหนด {$lateFee['amount']} แต้ม",
+                                'late_fee' => $lateFee,
+                            ], 409);
+                        }
+                        $lateFee = $fees->charge($freshQuiz, $lockedUser, $lateFee);
+                    }
+
+                    $quizResult = CourseQuizResult::create([
+                        'user_id' => $user->id,
+                        'course_id' => $course->id,
+                        'quiz_id' => $quiz->id,
+                        'status' => 0,
+                        'started_at' => date('Y-m-d H:i:s'),
+                    ]);
+
+                    return response()->json(['status' => true, 'quizResult' => $quizResult, 'late_fee' => $lateFee], 201);
+                });
+            }
+
             $quizResult = CourseQuizResult::create([
                 'user_id' => $user->id,
                 'course_id' => $course->id,
@@ -116,6 +155,20 @@ class CourseQuizResultController extends Controller
             ], 201);
         }
 
+    }
+
+    /** The exact integer amount confirmed by the student, or null for invalid input. */
+    private function acceptedLateFee(Request $request): ?int
+    {
+        $v = $request->input('accept_late_fee');
+        if (is_int($v)) {
+            return $v >= 0 ? $v : null;
+        }
+        if (is_string($v) && $v !== '' && ctype_digit($v)) {
+            return (int) $v;
+        }
+
+        return null;
     }
 
     public function update(Course $course, CourseQuiz $quiz, CourseQuizResult $result, Request $request)

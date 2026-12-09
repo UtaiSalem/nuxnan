@@ -24,6 +24,7 @@ use App\Services\AttendanceEligibilityService;
 use App\Services\ContentVisibilityService;
 use App\Services\CourseMediaService;
 use App\Services\CourseScoreService;
+use App\Services\QuizLateFeeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -86,9 +87,11 @@ class CourseQuizController extends Controller
             'end_date' => 'nullable|date',
             'shuffle_questions' => 'boolean',
             'passing_score' => 'nullable|integer|min:0',
+            'late_pp_fine' => 'nullable|integer|min:0|max:10000',
 
         ]);
 
+        $validated['late_pp_fine'] = (int) ($validated['late_pp_fine'] ?? 0);
         $validated['user_id'] = auth()->id();
         $validated['is_active'] = $request->boolean('is_active') ? 1 : 0;
         $validated['shuffle_questions'] = $request->boolean('shuffle_questions') ? 1 : 0;
@@ -141,6 +144,8 @@ class CourseQuizController extends Controller
         // Check Exam Eligibility for Student
         $eligibilityInfo = null;
         $canTakeExam = true;
+        $member = null;
+        $quizResult = null;
 
         if (! $isCourseAdmin) {
             $member = $course->courseMembers()->where('user_id', auth()->id())->first();
@@ -251,6 +256,8 @@ class CourseQuizController extends Controller
             'eligibility' => $eligibilityInfo,
             'canTakeExam' => $canTakeExam,
             'is_open' => $isOpen,
+            'late_fee' => $isCourseAdmin || ! $member ? null
+                : app(QuizLateFeeService::class)->assess($quiz, $user, $member, (bool) $quizResult),
             'opens_at' => $quiz->start_date,
             'questions_hidden_reason' => $questionsHiddenReason,
             'remediation_status' => $remediationStatus,
@@ -286,7 +293,14 @@ class CourseQuizController extends Controller
             'end_date' => 'nullable|date',
             'shuffle_questions' => 'boolean',
             'passing_score' => 'nullable|integer|min:0',
+            'late_pp_fine' => 'nullable|integer|min:0|max:10000',
         ]);
+
+        if ($request->has('late_pp_fine')) {
+            $validated['late_pp_fine'] = (int) ($validated['late_pp_fine'] ?? 0);
+        } else {
+            unset($validated['late_pp_fine']);
+        }
 
         $validated['user_id'] = auth()->id();
         $validated['is_active'] = $request->boolean('is_active') ? 1 : 0;

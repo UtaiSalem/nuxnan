@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CourseMember;
 use App\Models\CourseQuiz;
 use App\Models\Lesson;
+use App\Models\PointsTransaction;
 use App\Models\TopicReadProgress;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
@@ -119,6 +120,10 @@ class MyLearningService
         $maxima = DB::table('questions')->where('questionable_type', CourseQuiz::class)
             ->whereIn('questionable_id', $quizRows->pluck('id'))->groupBy('questionable_id')
             ->selectRaw('questionable_id, SUM(COALESCE(points, 1)) as real_points')->pluck('real_points', 'questionable_id');
+        $paidKeys = PointsTransaction::whereIn('idempotency_key',
+            $quizRows->map(fn ($q) => QuizLateFeeService::key($q->id, $member->user_id))->all()
+        )->pluck('idempotency_key')->flip();
+        $fees = app(QuizLateFeeService::class);
         $quizzes = [];
         foreach ($quizRows as $row) {
             $papers = $results->get($row->id, collect());
@@ -131,6 +136,7 @@ class MyLearningService
             $quizzes[] = [
                 'id' => $row->id, 'title' => $row->title, 'url' => $base.'/quizzes/'.$row->id,
                 'state' => $state, 'actionable' => $reason === null, 'lock_reason' => $reason,
+                'late_fee' => $fees->assess($row, $member->user, $member, $papers->isNotEmpty(), $paidKeys->has(QuizLateFeeService::key($row->id, $member->user_id))),
                 'opens_at' => $this->date($row->start_date), 'due_at' => $this->date($row->end_date),
                 'overdue' => $row->end_date !== null && now()->gt(Carbon::parse($row->end_date)) && $state !== 'submitted',
                 'suggested_minutes' => $row->time_limit, 'score' => $state === 'submitted' ? $paper->score : null,

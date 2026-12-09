@@ -265,7 +265,7 @@ class CourseCloneService
     {
         $allowlist = [
             'title', 'description', 'duration', 'pass_percentage', 'max_attempts',
-            'status', 'shuffle_questions', 'shuffle_options', 'view_answers',
+            'status', 'shuffle_questions', 'shuffle_options', 'view_answers', 'late_pp_fine',
         ];
 
         $data = array_intersect_key($source->getAttributes(), array_flip($allowlist));

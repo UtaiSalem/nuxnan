@@ -18,6 +18,7 @@ use App\Services\CourseLifecycleService;
 use App\Services\CourseScoreService;
 use App\Services\PointsService;
 use App\Services\QuizEfficiencyService;
+use Carbon\Carbon;
 use DB;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -275,6 +276,15 @@ class UserAnswerQuestionController extends Controller
                     'code' => $decision->reasonCode,
                     'message' => $decision->message,
                 ], 422);
+            }
+            // First late attempts must go through the locked, confirmed start endpoint.
+            if (! $result && (int) $quiz->late_pp_fine > 0 && $quiz->end_date && now()->gt(Carbon::parse($quiz->end_date))) {
+                return response()->json([
+                    'success' => false,
+                    'status' => false,
+                    'code' => 'QUIZ_START_REQUIRED',
+                    'message' => 'กรุณากดเริ่มทำจากหน้าข้อสอบก่อน',
+                ], 409);
             }
         }
 

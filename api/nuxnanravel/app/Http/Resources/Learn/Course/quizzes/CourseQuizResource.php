@@ -35,6 +35,7 @@ class CourseQuizResource extends JsonResource
             'time_limit' => $this->time_limit,
             'total_score' => $this->total_score,
             'passing_score' => $this->passing_score,
+            'late_pp_fine' => (int) ($this->late_pp_fine ?? 0),
             'is_active' => $this->is_active,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
