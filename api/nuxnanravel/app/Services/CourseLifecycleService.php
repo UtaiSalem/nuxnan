@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\CourseLifecycleState;
 use App\Models\Course;
 use App\Models\CourseMember;
+use App\Models\CourseQuiz;
 use App\Models\CourseQuizResult;
 use App\Models\User;
 
@@ -136,21 +137,40 @@ class CourseLifecycleService
             return LifecycleResult::allow();
         }
 
-        // Regular submissions (quiz / assignment / lesson_question) are only
-        // permitted while the course is still teaching (Active or EnrollmentClosed).
+        // Regular work remains open during grading, until grades are published.
         return match ($state) {
             CourseLifecycleState::Active,
-            CourseLifecycleState::EnrollmentClosed => LifecycleResult::allow(),
+            CourseLifecycleState::EnrollmentClosed,
+            CourseLifecycleState::Grading => LifecycleResult::allow(),
             CourseLifecycleState::Draft => LifecycleResult::deny(self::REASON_DRAFT, 'รายวิชายังเป็นฉบับร่าง'),
-            CourseLifecycleState::Grading,
             CourseLifecycleState::Published,
             CourseLifecycleState::Finalized,
             CourseLifecycleState::Archived => LifecycleResult::deny(
                 self::REASON_WORK_LOCKED,
-                'รายวิชาสิ้นสุดแล้ว ไม่สามารถส่งงาน/ทำแบบทดสอบปกติได้',
-                'หากต้องการสอบแก้ตัว กรุณาติดต่ออาจารย์ผู้สอน'
+                'รายวิชาประกาศเกรดแล้ว ไม่สามารถส่งงาน/ทำแบบทดสอบได้',
+                'หากต้องการสอบแก้ ให้ครูผู้สอนกด "เปิดออกเกรดใหม่" หรือปลดสิทธิ์สอบแก้ให้'
             ),
         };
+    }
+
+    public function canWorkOnQuiz(Course $course, CourseMember $member, CourseQuiz $quiz, ?CourseQuizResult $result): LifecycleResult
+    {
+        $decision = $this->canSubmitWork($course, $member, 'quiz');
+        if ($decision->allowed) {
+            return $decision;
+        }
+
+        if ($result
+            && (int) $member->course_id === (int) $course->id
+            && (int) $result->user_id === (int) $member->user_id
+            && (int) $result->quiz_id === (int) $quiz->id
+            && (int) $quiz->course_id === (int) $course->id
+            && $result->hasActiveRetakeGrant()
+            && $course->lifecycleState() !== CourseLifecycleState::Archived) {
+            return LifecycleResult::allow();
+        }
+
+        return $decision;
     }
 
     /**

@@ -67,7 +67,7 @@ class ExamRetakePhase2Test extends TestCase
         $this->assertEquals($enrollment->id, $quizResult->retake_granted_by_enrollment_id);
     }
 
-    public function test_starting_quiz_marks_retake_as_used()
+    public function test_starting_quiz_preserves_retake_until_finalize()
     {
         $teacher = User::factory()->create();
         $student = User::factory()->create();
@@ -98,7 +98,11 @@ class ExamRetakePhase2Test extends TestCase
         $response->assertStatus(201);
 
         $quizResult->refresh();
-        $this->assertNotNull($quizResult->retake_used_at);
+        $this->assertNull($quizResult->retake_used_at);
+
+        $this->putJson("/api/courses/{$course->id}/quizzes/{$quiz->id}/results/{$quizResult->id}", ['finalize' => true])
+            ->assertOk();
+        $this->assertNotNull($quizResult->fresh()->retake_used_at);
     }
 
     public function test_fail_remediation_does_not_grant_retake()

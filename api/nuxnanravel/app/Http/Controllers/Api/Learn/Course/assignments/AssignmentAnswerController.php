@@ -263,6 +263,18 @@ class AssignmentAnswerController extends Controller
             $this->visibility->assertVisibleOrFail($assignment, $user, 403);
         }
 
+        if ($course && ! $course->isAdmin($user)) {
+            $gate = Gate::inspect('submitAssignment', $course);
+            if ($gate->denied()) {
+                return response()->json([
+                    'success' => false,
+                    'status' => false,
+                    'code' => $gate->code() ?: 'WORK_TYPE_LOCKED_AFTER_END',
+                    'message' => $gate->message() ?: 'รายวิชาสิ้นสุดแล้ว ไม่สามารถส่งงานได้',
+                ], 422);
+            }
+        }
+
         try {
             DB::beginTransaction();
 

@@ -11,6 +11,7 @@ use App\Models\CourseQuizResult;
 use App\Models\UserAnswerQuestion;
 use App\Services\AttendanceEligibilityService;
 use App\Services\ContentVisibilityService;
+use App\Services\CourseLifecycleService;
 use App\Services\CoursePointAccountService;
 use App\Services\UsageEventService;
 use Illuminate\Http\Request;
@@ -74,17 +75,24 @@ class CourseQuizResultController extends Controller
             ->where('user_id', $user->id)
             ->first();
 
+        if (! $isCourseAdmin) {
+            $decision = app(CourseLifecycleService::class)->canWorkOnQuiz($course, $member, $quiz, $quizResult);
+            if (! $decision->allowed) {
+                return response()->json([
+                    'success' => false,
+                    'status' => false,
+                    'code' => $decision->reasonCode,
+                    'message' => $decision->message,
+                ], 422);
+            }
+        }
+
         if ($quizResult) {
             $updates = [
                 'status' => 0,
                 'started_at' => date('Y-m-d H:i:s'),
                 'completed_at' => null,
             ];
-
-            // Mark retake as used if student has an active grant
-            if ($quizResult->hasActiveRetakeGrant()) {
-                $updates['retake_used_at'] = now();
-            }
 
             $quizResult->update($updates);
 
@@ -115,6 +123,10 @@ class CourseQuizResultController extends Controller
         $user = auth()->user();
         $isCourseAdmin = $course->isAdmin($user);
 
+        abort_if((int) $quiz->course_id !== (int) $course->id
+            || (int) $result->quiz_id !== (int) $quiz->id
+            || (int) $result->course_id !== (int) $course->id, 404);
+
         // Ensure the result belongs to the user
         if ($result->user_id !== $user->id) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
@@ -133,6 +145,10 @@ class CourseQuizResultController extends Controller
 
         if ($request->has('finalize') && $request->finalize == true) {
             $data['completed_at'] = now();
+            CourseQuizResult::whereKey($result->id)
+                ->whereNotNull('retake_unlocked_at')
+                ->whereNull('retake_used_at')
+                ->update(['retake_used_at' => now()]);
         }
 
         if ($request->has('duration')) {
@@ -157,6 +173,7 @@ class CourseQuizResultController extends Controller
             : QuizConstants::STATUS_FAILED;
 
         $result->update($data);
+        $result->refresh();
 
         // Fire gamification events if finalized
         if ($request->has('finalize') && $request->finalize == true) {
