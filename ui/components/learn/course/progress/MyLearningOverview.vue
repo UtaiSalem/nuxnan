@@ -2,20 +2,18 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import MyProgressDetails from '@/components/learn/course/MyProgressDetails.vue'
-import MyLearningStatusBadge from '@/components/learn/course/progress/MyLearningStatusBadge.vue'
+import CourseStepTrack from '@/components/learn/course/progress/CourseStepTrack.vue'
 import {
   useMyLearning,
   formatScore,
-  lessonStatus,
-  lessonReadBadge,
-  lessonQuizBadge,
-  quizBadge,
-  assignmentBadge,
-  type MyLearningAssignment,
-  type MyLearningBadge,
+  lessonSteps,
+  quizSteps,
+  assignmentSteps,
+  lessonSummary,
+  quizSummary,
+  assignmentSummary,
   type MyLearningNextStepType,
   type MyLearningScorePair,
-  type MyLearningStatusKind,
 } from '@/composables/useMyLearning'
 
 const props = withDefaults(defineProps<{
@@ -75,19 +73,32 @@ const nextStepButton = computed(() => {
 })
 const isMutedStep = computed(() => ['waiting_open', 'awaiting_approval'].includes(nextStep.value?.type ?? ''))
 
-/** Card holding the oldest overdue item (for the backlog "ดูรายการ" link). */
-const backlogAnchor = computed<string | null>(() => {
+/** Card + step holding the oldest overdue item (for the backlog "ดูรายการ" link). */
+const backlogAnchor = computed<{ anchor: string; url: string } | null>(() => {
   const d = data.value
   if (!d) return null
-  const items: Array<{ due: number; anchor: string }> = []
+  const items: Array<{ due: number; anchor: string; url: string }> = []
   const toTime = (iso: string | null) => (iso ? new Date(iso).getTime() : Number.MAX_SAFE_INTEGER)
-  d.quizzes.filter(q => q.overdue).forEach(q => items.push({ due: toTime(q.due_at), anchor: 'my-learning-quizzes' }))
-  d.assignments.filter(a => a.overdue).forEach(a => items.push({ due: toTime(a.due_at), anchor: 'my-learning-assignments' }))
+  d.quizzes.filter(q => q.overdue).forEach(q => items.push({ due: toTime(q.due_at), anchor: 'my-learning-quizzes', url: q.url }))
+  d.assignments.filter(a => a.overdue).forEach(a => items.push({ due: toTime(a.due_at), anchor: 'my-learning-assignments', url: a.url }))
   d.lessons.forEach(l => l.assignments.filter(a => a.overdue)
-    .forEach(a => items.push({ due: toTime(a.due_at), anchor: 'my-learning-lessons' })))
+    .forEach(a => items.push({ due: toTime(a.due_at), anchor: 'my-learning-lessons', url: l.url })))
   items.sort((a, b) => a.due - b.due)
-  return items[0]?.anchor ?? null
+  return items[0] ? { anchor: items[0].anchor, url: items[0].url } : null
 })
+
+const focusAnchor = ref<string | null>(null)
+const focusUrl = ref<string | null>(null)
+const focusTick = ref(0)
+
+function jumpToBacklog() {
+  const target = backlogAnchor.value
+  if (!target) return
+  scrollToId(target.anchor)
+  focusAnchor.value = target.anchor
+  focusUrl.value = target.url
+  focusTick.value++
+}
 
 function scrollToId(id: string) {
   if (import.meta.server) return
@@ -101,19 +112,23 @@ const progressPercent = computed(() => {
   return Math.min(100, Math.max(0, (p.done / p.total) * 100))
 })
 
-// ---------- 2.4 lessons ----------
-const LESSON_STATUS_LABEL: Record<MyLearningStatusKind, string> = {
-  done: 'ครบแล้ว',
-  pending: 'เริ่มแล้วบางส่วน',
-  actionable: 'ยังไม่เริ่ม',
-  locked: 'ยังทำไม่ได้',
-  overdue: 'เลยกำหนดส่ง',
-}
+// ---------- 2.4-2.5 step tracks ----------
+const lessonTrack = computed(() => lessonSteps(data.value?.lessons ?? []))
+const quizTrack = computed(() => quizSteps(data.value?.quizzes ?? []))
+const assignmentTrack = computed(() =>
+  assignmentSteps(data.value?.assignments ?? [], data.value?.can_answer !== false),
+)
 
-function lessonAssignmentBadge(item: MyLearningAssignment): MyLearningBadge {
-  const badge = assignmentBadge(item, true, data.value?.can_answer !== false)
-  return { kind: badge.kind, text: `งาน ${item.title} · ${badge.text}` }
-}
+const lessonSum = computed(() => lessonSummary(data.value?.lessons ?? []))
+const quizSum = computed(() => quizSummary(data.value?.quizzes ?? []))
+const assignmentSum = computed(() => assignmentSummary(data.value?.assignments ?? []))
+
+const activeUrl = computed<string | null>(() => {
+  const url = data.value?.next_step?.url ?? null
+  if (!url) return null
+  const ownerLesson = data.value?.lessons.find(l => l.assignments.some(a => a.url === url))
+  return ownerLesson ? ownerLesson.url : url
+})
 
 const eligibility = computed(() => data.value?.exam_eligibility ?? null)
 const showIneligible = computed(() => eligibility.value?.status === 'ineligible' && !eligibility.value?.can_take_exam)
@@ -373,7 +388,7 @@ onBeforeUnmount(() => {
             v-if="backlogAnchor"
             type="button"
             class="flex-shrink-0 whitespace-nowrap min-h-[44px] px-2 font-medium underline underline-offset-2 text-orange-700 dark:text-orange-300"
-            @click="scrollToId(backlogAnchor)"
+            @click="jumpToBacklog"
           >
             ดูรายการ
           </button>
@@ -421,128 +436,65 @@ onBeforeUnmount(() => {
       </section>
 
       <!-- 2.4 lessons -->
-      <section
-        id="my-learning-lessons"
-        class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden scroll-mt-20"
-      >
-        <h3 class="px-3 py-3 sm:px-6 text-sm sm:text-base font-semibold text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-700">
-          บทเรียน
-        </h3>
-        <p v-if="data.lessons.length === 0" class="px-3 py-4 sm:px-6 text-sm text-gray-500 dark:text-gray-400">
-          ยังไม่มีบทเรียน
-        </p>
-        <ul v-else class="divide-y divide-gray-100 dark:divide-gray-700">
-          <li v-for="lesson in data.lessons" :key="lesson.id">
-            <NuxtLink
-              :to="lesson.url"
-              class="flex flex-col gap-1.5 min-h-[44px] px-3 py-3 sm:px-6 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-            >
-              <div class="flex items-start gap-2">
-                <span class="flex-shrink-0 whitespace-nowrap text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-px">
-                  บทที่ {{ lesson.order }}
-                </span>
-                <span class="min-w-0 flex-1 break-words text-sm sm:text-base font-medium text-gray-900 dark:text-white">
-                  {{ lesson.title }}
-                </span>
-                <MyLearningStatusBadge
-                  class="flex-shrink-0"
-                  :kind="lessonStatus(lesson)"
-                  :sr-label="LESSON_STATUS_LABEL[lessonStatus(lesson)]"
-                  icon-class="w-5 h-5"
-                />
-              </div>
-              <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                <MyLearningStatusBadge v-bind="lessonReadBadge(lesson)" />
-                <MyLearningStatusBadge v-if="lesson.quiz.total > 0" v-bind="lessonQuizBadge(lesson)" />
-                <MyLearningStatusBadge
-                  v-for="item in lesson.assignments"
-                  :key="`la-${item.id}`"
-                  v-bind="lessonAssignmentBadge(item)"
-                />
-              </div>
-            </NuxtLink>
-          </li>
-        </ul>
-      </section>
+      <CourseStepTrack
+        title="บทเรียน"
+        section-id="my-learning-lessons"
+        :steps="lessonTrack"
+        :summary="lessonSum"
+        :active-url="activeUrl"
+        :focus-url="focusAnchor === 'my-learning-lessons' ? focusUrl : null"
+        :focus-tick="focusTick"
+        empty-text="ยังไม่มีบทเรียน"
+      />
 
       <!-- 2.5 course quizzes -->
-      <section
+      <CourseStepTrack
         v-if="data.quizzes.length > 0"
-        id="my-learning-quizzes"
-        class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden scroll-mt-20"
+        title="ข้อสอบรายวิชา"
+        section-id="my-learning-quizzes"
+        :steps="quizTrack"
+        :summary="quizSum"
+        :active-url="activeUrl"
+        :focus-url="focusAnchor === 'my-learning-quizzes' ? focusUrl : null"
+        :focus-tick="focusTick"
       >
-        <h3 class="px-3 py-3 sm:px-6 text-sm sm:text-base font-semibold text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-700">
-          ข้อสอบรายวิชา
-        </h3>
-
-        <div
-          v-if="showIneligible"
-          class="mx-3 mt-3 sm:mx-6 flex flex-col gap-2 rounded-lg border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20 p-3 sm:flex-row sm:items-center"
-        >
-          <span class="min-w-0 flex-1 break-words text-sm text-orange-800 dark:text-orange-200">
-            ยังไม่มีสิทธิ์สอบ · ขาดเรียน {{ formatScore(data.exam_eligibility.absence_percent) }}%
-          </span>
-          <button
-            v-if="isOwnView"
-            type="button"
-            class="flex-shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-[36px] px-3 rounded-lg bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white text-sm font-medium"
-            @click="openDetailsAndScroll"
+        <template #notice>
+          <div
+            v-if="showIneligible"
+            class="mx-3 mt-3 sm:mx-6 flex flex-col gap-2 rounded-lg border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20 p-3 sm:flex-row sm:items-center"
           >
-            ดูวิธีปลดล็อก
-          </button>
-        </div>
-        <div
-          v-else-if="showAtRisk"
-          class="mx-3 mt-3 sm:mx-6 rounded-lg border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20 p-3 text-sm text-yellow-800 dark:text-yellow-200 break-words"
-        >
-          ใกล้หมดสิทธิ์สอบ · ขาดเรียน {{ formatScore(data.exam_eligibility.absence_percent) }}%
-        </div>
-
-        <ul class="divide-y divide-gray-100 dark:divide-gray-700" :class="{ 'mt-3': showIneligible || showAtRisk }">
-          <li v-for="quiz in data.quizzes" :key="quiz.id">
-            <NuxtLink
-              :to="quiz.url"
-              class="flex flex-col gap-1 min-h-[44px] px-3 py-3 sm:px-6 sm:flex-row sm:items-start sm:gap-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+            <span class="min-w-0 flex-1 break-words text-sm text-orange-800 dark:text-orange-200">
+              ยังไม่มีสิทธิ์สอบ · ขาดเรียน {{ formatScore(data.exam_eligibility.absence_percent) }}%
+            </span>
+            <button
+              v-if="isOwnView"
+              type="button"
+              class="flex-shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-[36px] px-3 rounded-lg bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 text-white text-sm font-medium"
+              @click="openDetailsAndScroll"
             >
-              <span class="min-w-0 flex-1 break-words text-sm sm:text-base font-medium text-gray-900 dark:text-white">
-                {{ quiz.title }}
-              </span>
-              <span class="flex flex-col gap-0.5 text-xs sm:flex-shrink-0 sm:max-w-[55%] sm:items-end sm:text-right">
-                <MyLearningStatusBadge v-bind="quizBadge(quiz)" />
-                <span v-if="quiz.suggested_minutes" class="text-gray-400 dark:text-gray-500">
-                  แนะนำ {{ quiz.suggested_minutes }} นาที
-                </span>
-              </span>
-            </NuxtLink>
-          </li>
-        </ul>
-      </section>
+              ดูวิธีปลดล็อก
+            </button>
+          </div>
+          <div
+            v-else-if="showAtRisk"
+            class="mx-3 mt-3 sm:mx-6 rounded-lg border border-yellow-200 dark:border-yellow-800 bg-yellow-50 dark:bg-yellow-900/20 p-3 text-sm text-yellow-800 dark:text-yellow-200 break-words"
+          >
+            ใกล้หมดสิทธิ์สอบ · ขาดเรียน {{ formatScore(data.exam_eligibility.absence_percent) }}%
+          </div>
+        </template>
+      </CourseStepTrack>
 
       <!-- 2.5 course assignments -->
-      <section
+      <CourseStepTrack
         v-if="data.assignments.length > 0"
-        id="my-learning-assignments"
-        class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden scroll-mt-20"
-      >
-        <h3 class="px-3 py-3 sm:px-6 text-sm sm:text-base font-semibold text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-700">
-          งาน
-        </h3>
-        <ul class="divide-y divide-gray-100 dark:divide-gray-700">
-          <li v-for="item in data.assignments" :key="item.id">
-            <NuxtLink
-              :to="item.url"
-              class="flex flex-col gap-1 min-h-[44px] px-3 py-3 sm:px-6 sm:flex-row sm:items-start sm:gap-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
-            >
-              <span class="min-w-0 flex-1 break-words text-sm sm:text-base font-medium text-gray-900 dark:text-white">
-                {{ item.title }}
-              </span>
-              <span class="flex text-xs sm:flex-shrink-0 sm:max-w-[55%] sm:justify-end sm:text-right">
-                <MyLearningStatusBadge v-bind="assignmentBadge(item, false, data.can_answer !== false)" />
-              </span>
-            </NuxtLink>
-          </li>
-        </ul>
-      </section>
+        title="งาน"
+        section-id="my-learning-assignments"
+        :steps="assignmentTrack"
+        :summary="assignmentSum"
+        :active-url="activeUrl"
+        :focus-url="focusAnchor === 'my-learning-assignments' ? focusUrl : null"
+        :focus-tick="focusTick"
+      />
 
       <!-- 2.6 score by source -->
       <section class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 sm:p-6">

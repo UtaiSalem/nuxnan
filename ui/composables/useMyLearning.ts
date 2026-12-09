@@ -14,6 +14,7 @@ export type MyLearningLessonLockReason = 'not_approved' | 'read_first' | null
 export type MyLearningQuizLockReason = 'not_approved' | 'not_open_yet' | 'not_eligible' | null
 export type MyLearningAssignmentState = 'not_submitted' | 'submitted' | 'graded'
 export type MyLearningQuizState = 'not_started' | 'in_progress' | 'submitted'
+export type MyLearningLessonState = 'done' | 'in_progress' | 'not_started'
 
 export interface MyLearningAssignment {
   id: number
@@ -34,6 +35,9 @@ export interface MyLearningLesson {
   order: number
   title: string
   url: string
+  state: MyLearningLessonState
+  earned: MyLearningNumber
+  max: MyLearningNumber
   read: { done: boolean; topics_done: number; topics_total: number }
   quiz: {
     total: number
@@ -99,6 +103,7 @@ export interface MyLearning {
     max: MyLearningNumber
     percentage: MyLearningNumber
     grade_name: string | null
+    unlisted_earned: MyLearningNumber
     by_source: {
       lesson_quiz: MyLearningScorePair
       assignment: MyLearningScorePair
@@ -348,4 +353,264 @@ export function assignmentBadge(a: MyLearningAssignment, isLessonLevel: boolean,
   if (a.overdue && a.due_at) return { kind: 'overdue', text: overdueText(a.due_at) }
   if (a.due_at) return { kind: 'actionable', text: dueText(a.due_at) }
   return { kind: 'actionable', text: 'ยังไม่ส่ง' }
+}
+
+export type StepVisual = 'done' | 'partial' | 'todo' | 'pending_grade' | 'locked' | 'overdue'
+export type StepTone = 'success' | 'primary' | 'muted' | 'warning'
+
+export interface StepItem {
+  id: number
+  label: string
+  sublabel: string | null
+  title: string
+  url: string
+  visual: StepVisual
+  caption: string
+  tone: StepTone
+  hint: string | null
+}
+
+export interface StepTrackSummary {
+  text: string
+  score: string | null
+}
+
+function toNum(v: MyLearningNumber | null | undefined): number {
+  const n = Number(v)
+  return Number.isFinite(n) ? n : 0
+}
+
+function quizLockShort(q: MyLearningQuiz): string {
+  if (q.lock_reason === 'not_open_yet') {
+    return q.opens_at ? `เปิด ${formatThaiDate(q.opens_at)}` : 'ยังไม่เปิดให้ทำ'
+  }
+  if (q.lock_reason === 'not_eligible') return 'ยังไม่มีสิทธิ์สอบ'
+  return 'รออนุมัติ'
+}
+
+export function lessonSteps(lessons: MyLearningLesson[]): StepItem[] {
+  return lessons.map((lesson) => {
+    const base = {
+      id: lesson.id,
+      label: `บทที่ ${lesson.order}`,
+      sublabel: lesson.title,
+      title: lesson.title,
+      url: lesson.url,
+      hint: null as string | null,
+    }
+
+    const hasOverdueActionable = lesson.assignments.some(
+      a => a.state === 'not_submitted' && a.overdue && !a.locked,
+    )
+    if (lesson.state !== 'done' && hasOverdueActionable) {
+      return { ...base, visual: 'overdue', caption: 'เลยกำหนด · ยังทำได้', tone: 'warning' }
+    }
+
+    const hasPendingGrade = lesson.assignments.some(a => a.state === 'submitted')
+    if (lesson.state !== 'not_started' && hasPendingGrade) {
+      return { ...base, visual: 'pending_grade', caption: 'ส่งแล้ว · รอตรวจ', tone: 'primary' }
+    }
+
+    const max = toNum(lesson.max)
+    if (max > 0) {
+      if (lesson.state === 'done') {
+        return { ...base, visual: 'done', caption: `ได้ ${formatScore(lesson.earned)} คะแนน`, tone: 'success' }
+      }
+      if (lesson.state === 'in_progress') {
+        return {
+          ...base,
+          visual: 'partial',
+          caption: `ได้ ${formatScore(lesson.earned)} / ${formatScore(lesson.max)}`,
+          tone: 'primary',
+        }
+      }
+      return { ...base, visual: 'todo', caption: `${formatScore(lesson.max)} คะแนน`, tone: 'muted' }
+    }
+
+    const visual: StepVisual = lesson.state === 'done'
+      ? 'done'
+      : lesson.state === 'in_progress'
+        ? 'partial'
+        : 'todo'
+    if (lesson.read.done) {
+      return { ...base, visual, caption: 'อ่านจบแล้ว', tone: 'success' }
+    }
+    if (lesson.read.topics_done > 0) {
+      return { ...base, visual, caption: 'อ่านไปบางส่วน', tone: 'primary' }
+    }
+    return { ...base, visual, caption: 'ยังไม่ได้อ่าน', tone: 'muted' }
+  })
+}
+
+export function quizSteps(quizzes: MyLearningQuiz[]): StepItem[] {
+  return quizzes.map((q) => {
+    const base = {
+      id: q.id,
+      label: q.title,
+      sublabel: null as string | null,
+      title: q.title,
+      url: q.url,
+    }
+
+    if (q.state === 'submitted') {
+      const hintParts: string[] = []
+      if (q.passed === true) hintParts.push('ผ่าน')
+      else if (q.passed === false) hintParts.push('ไม่ผ่าน')
+      if (q.score != null && formatScore(q.score) !== formatScore(q.counted_score)) {
+        hintParts.push(`ครั้งล่าสุด ${formatScore(q.score)}/${formatScore(q.max)}`)
+      }
+      return {
+        ...base,
+        visual: 'done',
+        caption: `ได้ ${formatScore(q.counted_score)} คะแนน`,
+        tone: 'success',
+        hint: hintParts.length > 0 ? hintParts.join(' · ') : null,
+      }
+    }
+
+    if (q.state === 'in_progress' && q.actionable) {
+      return {
+        ...base,
+        visual: 'partial',
+        caption: `ได้ ${formatScore(q.counted_score)} / ${formatScore(q.max)}`,
+        tone: 'primary',
+        hint: 'ทำค้าง',
+      }
+    }
+
+    if (q.state === 'in_progress' && !q.actionable) {
+      return {
+        ...base,
+        visual: 'locked',
+        caption: `ทำค้าง · ${quizLockShort(q)}`,
+        tone: 'muted',
+        hint: null,
+      }
+    }
+
+    if (!q.actionable) {
+      return {
+        ...base,
+        visual: 'locked',
+        caption: quizLockShort(q),
+        tone: 'muted',
+        hint: null,
+      }
+    }
+
+    if (q.overdue) {
+      return {
+        ...base,
+        visual: 'overdue',
+        caption: 'เลยกำหนด · ยังทำได้',
+        tone: 'warning',
+        hint: null,
+      }
+    }
+
+    return {
+      ...base,
+      visual: 'todo',
+      caption: `${formatScore(q.max)} คะแนน`,
+      tone: 'muted',
+      hint: q.due_at ? `กำหนดส่ง ${formatThaiDate(q.due_at)}` : null,
+    }
+  })
+}
+
+export function assignmentSteps(items: MyLearningAssignment[], canAnswer: boolean): StepItem[] {
+  return items.map((item) => {
+    const base = {
+      id: item.id,
+      label: item.title,
+      sublabel: null as string | null,
+      title: item.title,
+      url: item.url,
+    }
+
+    if (item.state === 'graded') {
+      return {
+        ...base,
+        visual: 'done',
+        caption: `ได้ ${formatScore(item.score)} คะแนน`,
+        tone: 'success',
+        hint: null,
+      }
+    }
+
+    if (item.state === 'submitted') {
+      return {
+        ...base,
+        visual: 'pending_grade',
+        caption: 'ส่งแล้ว · รอตรวจ',
+        tone: 'primary',
+        hint: null,
+      }
+    }
+
+    if (!canAnswer) {
+      return {
+        ...base,
+        visual: 'locked',
+        caption: 'รออนุมัติ',
+        tone: 'muted',
+        hint: null,
+      }
+    }
+
+    if (item.overdue) {
+      return {
+        ...base,
+        visual: 'overdue',
+        caption: 'เลยกำหนด · ยังทำได้',
+        tone: 'warning',
+        hint: null,
+      }
+    }
+
+    return {
+      ...base,
+      visual: 'todo',
+      caption: item.max != null ? `${formatScore(item.max)} คะแนน` : 'ยังไม่ส่ง',
+      tone: 'muted',
+      hint: item.due_at ? `กำหนดส่ง ${formatThaiDate(item.due_at)}` : null,
+    }
+  })
+}
+
+export function lessonSummary(lessons: MyLearningLesson[]): StepTrackSummary {
+  const done = lessons.filter(l => l.state === 'done').length
+  const earned = lessons.reduce((sum, l) => sum + toNum(l.earned), 0)
+  const max = lessons.reduce((sum, l) => sum + toNum(l.max), 0)
+  return {
+    text: `เรียนจบแล้ว ${formatScore(done)} จาก ${formatScore(lessons.length)} บท`,
+    score: max > 0 ? `ได้ ${formatScore(earned)} / ${formatScore(max)} คะแนน` : null,
+  }
+}
+
+export function quizSummary(quizzes: MyLearningQuiz[]): StepTrackSummary {
+  const submitted = quizzes.filter(q => q.state === 'submitted').length
+  const earned = quizzes.reduce((sum, q) => sum + toNum(q.counted_score), 0)
+  const max = quizzes.reduce((sum, q) => sum + toNum(q.max), 0)
+  return {
+    text: `ส่งแล้ว ${formatScore(submitted)} จาก ${formatScore(quizzes.length)} ชุด`,
+    score: max > 0 ? `ได้ ${formatScore(earned)} / ${formatScore(max)} คะแนน` : null,
+  }
+}
+
+export function assignmentSummary(items: MyLearningAssignment[]): StepTrackSummary {
+  const submitted = items.filter(a => a.state !== 'not_submitted').length
+  const pending = items.filter(a => a.state === 'submitted').length
+  const earned = items
+    .filter(a => a.state === 'graded')
+    .reduce((sum, a) => sum + toNum(a.score), 0)
+  const max = items
+    .filter(a => a.max != null)
+    .reduce((sum, a) => sum + toNum(a.max), 0)
+  const text = `ส่งแล้ว ${formatScore(submitted)} จาก ${formatScore(items.length)} ชิ้น`
+    + (pending > 0 ? ` · รอตรวจ ${formatScore(pending)}` : '')
+  return {
+    text,
+    score: max > 0 ? `ได้ ${formatScore(earned)} / ${formatScore(max)} คะแนน` : null,
+  }
 }
