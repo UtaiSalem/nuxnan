@@ -382,4 +382,249 @@ class MyLearningApiTest extends TestCase
         $this->assertLessThanOrEqual(45, $counts[0], 'Small course query count: '.$counts[0]);
         $this->assertLessThanOrEqual($counts[0] + 5, $counts[1], 'Large course query count: '.$counts[1]);
     }
+
+    public function test_lesson_scores_sum_to_grade_with_unlisted_remainder(): void
+    {
+        $lesson = $this->lesson();
+        $this->read($lesson);
+        foreach ([2, 3] as $points) {
+            $id = $this->question($lesson, $points);
+            DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $lesson->id, 'question_id' => $id, 'is_correct' => true]);
+        }
+        $this->submit($this->assignment(), 7, 'graded');
+        $this->submit($this->assignment([], $lesson), 4, 'graded');
+        $quiz = $this->quiz();
+        $this->question($quiz, 12);
+        $this->quizResult($quiz, 8);
+        $this->member->update(['bonus_points' => 2]);
+        $external = DB::table('course_external_scores')->insertGetId([
+            'course_id' => $this->course->id, 'title' => 'External', 'created_by' => $this->teacher->id, 'max_score' => 5, 'is_active' => true,
+        ]);
+        DB::table('course_external_score_entries')->insert(['external_score_id' => $external, 'course_member_id' => $this->member->id, 'scored_by' => $this->teacher->id, 'score' => 3]);
+
+        $hidden = $this->lesson(['publication_status' => 'draft']);
+        $this->read($hidden);
+        $hiddenQuestion = $this->question($hidden, 6);
+        DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $hidden->id, 'question_id' => $hiddenQuestion, 'is_correct' => true]);
+        $this->submit($this->assignment([], $hidden), 5, 'graded');
+        $inactive = $this->quiz(['is_active' => false, 'total_score' => 9]);
+        $this->quizResult($inactive, 4);
+        $this->submit($this->assignment(['target_groups' => [98765]]), 2, 'graded');
+        $this->submit($this->assignment(['status' => 0]), 1, 'graded');
+
+        $data = $this->payload();
+        $sum = collect($data['lessons'])->sum('earned')
+            + collect($data['quizzes'])->sum('counted_score')
+            + collect($data['assignments'])->sum(fn ($a) => $a['score'] ?? 0)
+            + $data['score']['by_source']['external'][0]
+            + $data['score']['by_source']['bonus']
+            + $data['score']['unlisted_earned'];
+        $this->assertEqualsWithDelta($data['score']['earned'], $sum, 0.001);
+        $this->assertGreaterThan(0, $data['score']['unlisted_earned']);
+        $this->assertEqualsWithDelta(18, $data['score']['unlisted_earned'], 0.001);
+
+        // Case without hidden content: unlisted_earned == 0
+        $this->course = Course::factory()->create(['user_id' => $this->teacher->id]);
+        $this->member = CourseMember::create([
+            'course_id' => $this->course->id, 'user_id' => $this->student->id,
+            'course_member_status' => 1, 'role' => 1, 'status' => 0,
+        ]);
+        $published = $this->lesson();
+        $this->read($published);
+        $qId = $this->question($published, 3);
+        DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $published->id, 'question_id' => $qId, 'is_correct' => true]);
+        $this->submit($this->assignment([], $published), 4, 'graded');
+        $this->submit($this->assignment(), 5, 'graded');
+        $this->quizResult($this->quiz(), 6);
+
+        $clean = $this->payload();
+        $this->assertEqualsWithDelta(0, $clean['score']['unlisted_earned'], 0.001);
+        $cleanSum = collect($clean['lessons'])->sum('earned')
+            + collect($clean['quizzes'])->sum('counted_score')
+            + collect($clean['assignments'])->sum(fn ($a) => $a['score'] ?? 0)
+            + $clean['score']['by_source']['external'][0]
+            + $clean['score']['by_source']['bonus']
+            + $clean['score']['unlisted_earned'];
+        $this->assertEqualsWithDelta($clean['score']['earned'], $cleanSum, 0.001);
+
+        // Published lesson with hidden (status = 0) lesson assignment graded 7: included in lessons[].earned, unlisted_earned stays 0
+        $hiddenLessonAssign = $this->assignment(['status' => 0, 'points' => 10], $published);
+        $this->submit($hiddenLessonAssign, 7, 'graded');
+        $withHiddenAssign = $this->payload();
+        $this->assertEqualsWithDelta(14, $withHiddenAssign['lessons'][0]['earned'], 0.001);
+        $this->assertEqualsWithDelta(0, $withHiddenAssign['score']['unlisted_earned'], 0.001);
+        $withHiddenSum = collect($withHiddenAssign['lessons'])->sum('earned')
+            + collect($withHiddenAssign['quizzes'])->sum('counted_score')
+            + collect($withHiddenAssign['assignments'])->sum(fn ($a) => $a['score'] ?? 0)
+            + $withHiddenAssign['score']['by_source']['external'][0]
+            + $withHiddenAssign['score']['by_source']['bonus']
+            + $withHiddenAssign['score']['unlisted_earned'];
+        $this->assertEqualsWithDelta($withHiddenAssign['score']['earned'], $withHiddenSum, 0.001);
+    }
+
+    public function test_moved_question_counts_once_under_current_lesson(): void
+    {
+        $lessonA = $this->lesson(['order' => 1]);
+        $lessonB = $this->lesson(['order' => 2]);
+        $this->read($lessonA);
+        $this->read($lessonB);
+
+        $questionId = $this->question($lessonA, 5);
+        DB::table('lesson_answer_questions')->insert([
+            'user_id' => $this->student->id, 'lesson_id' => $lessonA->id,
+            'question_id' => $questionId, 'is_correct' => true,
+        ]);
+
+        DB::table('questions')->where('id', $questionId)->update(['questionable_id' => $lessonB->id]);
+        DB::table('lesson_answer_questions')->insert([
+            'user_id' => $this->student->id, 'lesson_id' => $lessonB->id,
+            'question_id' => $questionId, 'is_correct' => true,
+        ]);
+
+        $data = $this->payload();
+        $rows = collect($data['lessons'])->keyBy('id');
+        $this->assertEquals(0, $rows[$lessonA->id]['earned']);
+        $this->assertEquals(0, $rows[$lessonA->id]['max']);
+        $this->assertEquals(5, $rows[$lessonB->id]['earned']);
+        $this->assertEquals(5, $rows[$lessonB->id]['max']);
+        $this->assertEqualsWithDelta(5, $data['score']['earned'], 0.001);
+        $this->assertEqualsWithDelta(0, $data['score']['unlisted_earned'], 0.001);
+    }
+
+    public function test_lesson_state_and_max_zero(): void
+    {
+        $readOnlyDone = $this->lesson(['order' => 1]);
+        $this->read($readOnlyDone);
+
+        $partialTopics = $this->lesson(['order' => 2]);
+        $topic1 = DB::table('topics')->insertGetId(['user_id' => $this->teacher->id, 'course_id' => $this->course->id, 'lesson_id' => $partialTopics->id, 'title' => 'T1', 'status' => 'published']);
+        DB::table('topics')->insert(['user_id' => $this->teacher->id, 'course_id' => $this->course->id, 'lesson_id' => $partialTopics->id, 'title' => 'T2', 'status' => 'published']);
+        DB::table('topic_read_progress')->insert(['user_id' => $this->student->id, 'course_id' => $this->course->id, 'lesson_id' => $partialTopics->id, 'topic_id' => $topic1, 'status' => 'completed']);
+
+        $incompleteQuiz = $this->lesson(['order' => 3]);
+        $this->read($incompleteQuiz);
+        $q1 = $this->question($incompleteQuiz, 2);
+        $this->question($incompleteQuiz, 3);
+        DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $incompleteQuiz->id, 'question_id' => $q1, 'is_correct' => true]);
+
+        $untouched = $this->lesson(['order' => 4]);
+        $this->question($untouched, 4);
+
+        $doneWithPending = $this->lesson(['order' => 5]);
+        $this->read($doneWithPending);
+        $qa = $this->question($doneWithPending, 3);
+        $qb = $this->question($doneWithPending, 2);
+        DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $doneWithPending->id, 'question_id' => $qa, 'is_correct' => true]);
+        DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $doneWithPending->id, 'question_id' => $qb, 'is_correct' => false]);
+        $this->submit($this->assignment(['points' => 10], $doneWithPending));
+
+        $rows = collect($this->payload()['lessons'])->keyBy('id');
+
+        $this->assertSame('done', $rows[$readOnlyDone->id]['state']);
+        $this->assertEquals(0, $rows[$readOnlyDone->id]['max']);
+        $this->assertEquals(0, $rows[$readOnlyDone->id]['earned']);
+
+        $this->assertSame('in_progress', $rows[$partialTopics->id]['state']);
+        $this->assertSame('in_progress', $rows[$incompleteQuiz->id]['state']);
+        $this->assertSame('not_started', $rows[$untouched->id]['state']);
+
+        $this->assertSame('done', $rows[$doneWithPending->id]['state']);
+        $this->assertEquals(3, $rows[$doneWithPending->id]['earned']);
+        $this->assertEquals(15, $rows[$doneWithPending->id]['max']);
+        $this->assertSame('submitted', $rows[$doneWithPending->id]['assignments'][0]['state']);
+        $this->assertNull($rows[$doneWithPending->id]['assignments'][0]['score']);
+    }
+
+    public function test_assignment_pending_grade_has_no_score_and_multi_answers_sum(): void
+    {
+        $pending = $this->assignment(['points' => 10]);
+        $this->submit($pending);
+
+        $multi = $this->assignment(['points' => 20]);
+        $this->submit($multi, 4, 'graded');
+        $this->submit($multi, 5, 'submitted');
+
+        $data = $this->payload();
+        $rows = collect($data['assignments'])->keyBy('id');
+
+        $this->assertSame('submitted', $rows[$pending->id]['state']);
+        $this->assertNull($rows[$pending->id]['score']);
+        $this->assertSame('graded', $rows[$multi->id]['state']);
+        $this->assertEquals(9, $rows[$multi->id]['score']);
+        $this->assertEqualsWithDelta($data['score']['by_source']['assignment'][0], $rows[$multi->id]['score'], 0.001);
+
+        $lesson = $this->lesson();
+        $this->read($lesson);
+        $lessonPending = $this->assignment(['points' => 10], $lesson);
+        $this->submit($lessonPending);
+        $lessonMulti = $this->assignment(['points' => 15], $lesson);
+        $this->submit($lessonMulti, 3, 'graded');
+        $this->submit($lessonMulti, 4, 'graded');
+
+        $withLesson = $this->payload();
+        $lessonAssigns = collect($withLesson['lessons'][0]['assignments'])->keyBy('id');
+        $this->assertSame('submitted', $lessonAssigns[$lessonPending->id]['state']);
+        $this->assertNull($lessonAssigns[$lessonPending->id]['score']);
+        $this->assertSame('graded', $lessonAssigns[$lessonMulti->id]['state']);
+        $this->assertEquals(7, $lessonAssigns[$lessonMulti->id]['score']);
+        $this->assertEquals(7, $withLesson['lessons'][0]['earned']);
+        $this->assertEqualsWithDelta(16, $withLesson['score']['by_source']['assignment'][0], 0.001);
+        $this->assertEqualsWithDelta(0, $withLesson['score']['unlisted_earned'], 0.001);
+    }
+
+    public function test_lesson_scores_service_matches_breakdown(): void
+    {
+        $lesson1 = $this->lesson();
+        $this->read($lesson1);
+        $q1 = $this->question($lesson1, 2.5);
+        $q2 = $this->question($lesson1);
+        DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $lesson1->id, 'question_id' => $q1, 'is_correct' => true]);
+        DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $lesson1->id, 'question_id' => $q2, 'is_correct' => true]);
+        $lessonAssign = $this->assignment(['points' => 10], $lesson1);
+        $this->submit($lessonAssign, 3, 'graded');
+        $this->submit($lessonAssign, 4, 'graded');
+
+        $lesson2 = $this->lesson();
+        $this->read($lesson2);
+
+        $draft = $this->lesson(['publication_status' => 'draft']);
+        $this->read($draft);
+        $qDraft = $this->question($draft, 4);
+        DB::table('lesson_answer_questions')->insert(['user_id' => $this->student->id, 'lesson_id' => $draft->id, 'question_id' => $qDraft, 'is_correct' => true]);
+        $this->submit($this->assignment(['status' => 0, 'points' => 8], $draft), 5, 'graded');
+
+        // Course-level items should not be included in lessonScores
+        $this->submit($this->assignment(['points' => 10]), 6, 'graded');
+        $this->quizResult($this->quiz(), 5);
+
+        $service = app(CourseScoreService::class);
+        $struct = $service->getCourseStructure($this->course->id);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $lessonScores = $service->lessonScores($this->member);
+        $queryCount = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        $breakdown = $service->computeBreakdown($this->member);
+
+        $this->assertLessThanOrEqual(4, $queryCount, 'lessonScores query count: '.$queryCount);
+        $this->assertEqualsCanonicalizing($struct['lessonIds'], array_keys($lessonScores));
+        $this->assertSame(['earned' => 0.0, 'max' => 0.0], $lessonScores[$lesson2->id]);
+        $this->assertEqualsWithDelta(10.5, $lessonScores[$lesson1->id]['earned'], 0.001);
+        $this->assertEqualsWithDelta(13.5, $lessonScores[$lesson1->id]['max'], 0.001);
+        $this->assertEqualsWithDelta(9.0, $lessonScores[$draft->id]['earned'], 0.001);
+        $this->assertEqualsWithDelta(12.0, $lessonScores[$draft->id]['max'], 0.001);
+
+        $this->assertEqualsWithDelta(
+            $breakdown->lessonQuestionEarned + $breakdown->lessonAssignmentEarned,
+            collect($lessonScores)->sum('earned'),
+            0.001
+        );
+        $this->assertEqualsWithDelta(
+            $breakdown->lessonQuestionMax + $breakdown->lessonAssignmentMax,
+            collect($lessonScores)->sum('max'),
+            0.001
+        );
+    }
 }

@@ -498,4 +498,97 @@ class CourseScoreService
             'grade_name' => $gradeName,
         ];
     }
+
+    /**
+     * Compute earned and max scores per lesson for a course member.
+     *
+     * @return array<int, array{earned: float, max: float}>
+     */
+    public function lessonScores(CourseMember $member): array
+    {
+        $userId = $member->user_id;
+        $courseId = $member->course_id;
+        $struct = $this->getCourseStructure($courseId);
+        $lessonIds = $struct['lessonIds'];
+
+        if (empty($lessonIds)) {
+            return [];
+        }
+
+        $scores = [];
+        foreach ($lessonIds as $lessonId) {
+            $scores[$lessonId] = ['earned' => 0.0, 'max' => 0.0];
+        }
+
+        // 1. Lesson Questions (grouped by current questions.questionable_id)
+        $lessonQuestionIds = $struct['lessonQuestionIds'];
+        if (! empty($lessonQuestionIds)) {
+            $questionMaxByLesson = DB::table('questions')
+                ->where('questionable_type', 'App\Models\Lesson')
+                ->whereIn('questionable_id', $lessonIds)
+                ->groupBy('questionable_id')
+                ->selectRaw('questionable_id, SUM(COALESCE(points, 1)) as total_points')
+                ->pluck('total_points', 'questionable_id');
+
+            foreach ($questionMaxByLesson as $lessonId => $maxPoints) {
+                if (isset($scores[$lessonId])) {
+                    $scores[$lessonId]['max'] += (float) $maxPoints;
+                }
+            }
+
+            $questionEarnedRows = DB::table('lesson_answer_questions')
+                ->join('questions', 'lesson_answer_questions.question_id', '=', 'questions.id')
+                ->where('lesson_answer_questions.user_id', $userId)
+                ->whereIn('lesson_answer_questions.question_id', $lessonQuestionIds)
+                ->where('lesson_answer_questions.is_correct', true)
+                ->get([
+                    'lesson_answer_questions.question_id',
+                    'questions.questionable_id as lesson_id',
+                    DB::raw('COALESCE(questions.points, 1) as current_points'),
+                ])
+                ->unique('question_id');
+
+            foreach ($questionEarnedRows as $row) {
+                if (isset($scores[$row->lesson_id])) {
+                    $scores[$row->lesson_id]['earned'] += (float) $row->current_points;
+                }
+            }
+        }
+
+        // 2. Lesson Assignments (all statuses and target groups, matching getCourseStructure)
+        $lessonAssignIds = $struct['lessonAssignIds'];
+        if (! empty($lessonAssignIds)) {
+            $lessonAssignments = DB::table('assignments')
+                ->where('assignmentable_type', 'App\Models\Lesson')
+                ->whereIn('assignmentable_id', $lessonIds)
+                ->get(['id', 'assignmentable_id', 'points']);
+
+            $assignmentToLesson = [];
+            foreach ($lessonAssignments as $assignment) {
+                $assignmentToLesson[$assignment->id] = $assignment->assignmentable_id;
+                if (isset($scores[$assignment->assignmentable_id])) {
+                    $scores[$assignment->assignmentable_id]['max'] += (float) ($assignment->points ?? 0);
+                }
+            }
+
+            $earnedByAssignment = DB::table('assignment_answers')
+                ->whereIn('assignment_id', $lessonAssignIds)
+                ->where('user_id', $userId)
+                ->where(function ($q) {
+                    $q->where('status', 'graded')->orWhereNotNull('points');
+                })
+                ->groupBy('assignment_id')
+                ->selectRaw('assignment_id, SUM(COALESCE(points, 0)) as earned_points')
+                ->pluck('earned_points', 'assignment_id');
+
+            foreach ($earnedByAssignment as $assignmentId => $earnedPoints) {
+                $lessonId = $assignmentToLesson[$assignmentId] ?? null;
+                if ($lessonId !== null && isset($scores[$lessonId])) {
+                    $scores[$lessonId]['earned'] += (float) $earnedPoints;
+                }
+            }
+        }
+
+        return $scores;
+    }
 }
