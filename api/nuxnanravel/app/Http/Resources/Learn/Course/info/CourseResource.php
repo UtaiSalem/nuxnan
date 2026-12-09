@@ -29,7 +29,7 @@ class CourseResource extends JsonResource
             'subheader' => $this->cover_subheader,
             'duration' => $this->duration,
             'start_date' => $this->start_date,
-            'end_date' => $this->end_date,
+            'end_date' => $this->end_date?->copy()->setTimezone(config('app.timezone'))->toIso8601String(),
             'tuition_fees' => $this->tuition_fees,
             'price' => $this->price,
             'discount' => $this->discount,

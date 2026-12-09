@@ -8,10 +8,10 @@ use App\Http\Resources\Learn\Course\info\CourseResource;
 use App\Models\Academy;
 use App\Models\Course;
 use App\Models\CourseMember;
+use App\Support\CourseDateInput;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
 class AcademyCourseController extends Controller
@@ -43,6 +43,8 @@ class AcademyCourseController extends Controller
                     'message' => 'ต้องเป็นสมาชิกของโรงเรียนและมีสถานะครูผู้สอน จึงจะสร้างรายวิชาได้',
                 ], 403);
             }
+
+            $dates = CourseDateInput::normalize($request);
 
             $validated = $request->validate([
                 // 'academy_id'        => 'nullable',
@@ -88,8 +90,8 @@ class AcademyCourseController extends Controller
             $newCourse->code = $request->code == 'null' || $request->code == null ? null : $request->code;
             $newCourse->description = $request->description == 'null' || $request->description == null ? null : $request->description;
             $newCourse->duration = $request->duration ?? null;
-            $newCourse->start_date = $request->start_date == 'null' || $request->start_date == 'undefined' ? null : Carbon::parse($request->start_date);
-            $newCourse->end_date = $request->end_date == 'null' || $request->end_date == 'undefined' ? null : Carbon::parse($request->end_date);
+            $newCourse->start_date = $dates['start_date'];
+            $newCourse->end_date = $dates['end_date'];
             $newCourse->credit_units = $request->credit_units ?? null;
             $newCourse->hours_per_week = $request->hours_per_week ?? null;
             $newCourse->category = $request->category == 'null' || $request->category == null ? null : $request->category;

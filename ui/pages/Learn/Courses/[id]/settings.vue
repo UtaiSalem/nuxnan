@@ -314,6 +314,11 @@ const saveSettings = async () => {
     return
   }
 
+  if (form.value.start_date && form.value.end_date && form.value.end_date < form.value.start_date) {
+    useToast().error('วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น')
+    return
+  }
+
   isSaving.value = true
   try {
     // price_type กำหนดโดยระบบเสมอ — ผู้ซื้อใช้ wallet หรือ points ตามอัตราแลกเปลี่ยน
@@ -328,7 +333,7 @@ const saveSettings = async () => {
        if (refreshCourse) refreshCourse()
     }
   } catch (err: any) {
-    useToast().error(err.data?.msg || 'ไม่สามารถบันทึกได้')
+    useToast().error(err.data?.msg || err.data?.message || 'ไม่สามารถบันทึกได้')
   } finally {
     isSaving.value = false
   }
@@ -341,6 +346,11 @@ const saveSettingsSection = async (section: string, fields: string[]) => {
   // Validation
   if (section === 'general' && !form.value.name?.trim()) {
     useToast().error('กรุณาระบุชื่อรายวิชา')
+    return
+  }
+
+  if ((fields.includes('start_date') || fields.includes('end_date')) && form.value.start_date && form.value.end_date && form.value.end_date < form.value.start_date) {
+    useToast().error('วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น')
     return
   }
 
@@ -365,7 +375,7 @@ const saveSettingsSection = async (section: string, fields: string[]) => {
       if (refreshCourse) refreshCourse()
     }
   } catch (err: any) {
-    useToast().error(err.data?.msg || `ไม่สามารถบันทึก${sectionLabels[section]}ได้`)
+    useToast().error(err.data?.msg || err.data?.message || `ไม่สามารถบันทึก${sectionLabels[section]}ได้`)
   } finally {
     savingSection.value = null
   }

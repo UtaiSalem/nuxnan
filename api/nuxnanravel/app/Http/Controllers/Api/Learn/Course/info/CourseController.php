@@ -25,8 +25,8 @@ use App\Services\CourseCloneService;
 use App\Services\CourseMediaService;
 use App\Services\CourseScoreService;
 use App\Services\Support\CourseCloneContext;
+use App\Support\CourseDateInput;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -547,6 +547,8 @@ class CourseController extends Controller
             //     'cover'                => 'nullable|image|mimes:jpg,jpeg,png,gif,svg|max:4096',
             // ]);
 
+            $dates = CourseDateInput::normalize($request);
+
             // validate for all of this request academy_id,code,name,description,category,level,credit_units,hours_per_week,start_date,end_date,auto_accept_members,saleable,price,status,cover
             $validated = $request->validate([
                 'academy_id' => ['nullable', 'integer', 'exists:academies,id'],
@@ -561,8 +563,6 @@ class CourseController extends Controller
                 'education_year' => ['nullable', 'integer', 'min:1', 'max:6'],
                 'credit_units' => 'nullable|numeric',
                 'hours_per_week' => 'nullable|numeric',
-                'start_date' => 'nullable|date',
-                'end_date' => 'nullable|date',
                 'auto_accept_members' => 'nullable|boolean',
                 'saleable' => 'nullable|boolean',
                 'price' => 'nullable|numeric|min:0',
@@ -612,8 +612,8 @@ class CourseController extends Controller
             $newCourse->education_year = $request->education_year;
             $newCourse->credit_units = $request->credit_units;
             $newCourse->hours_per_week = $request->hours_per_week;
-            $newCourse->start_date = Carbon::parse($validated['start_date'])->setTimezone('Asia/Bangkok');
-            $newCourse->end_date = Carbon::parse($validated['end_date'])->setTimezone('Asia/Bangkok');
+            $newCourse->start_date = $dates['start_date'];
+            $newCourse->end_date = $dates['end_date'];
             // $newCourse->auto_accept_members = $request->auto_accept_members;
             $newCourse->saleable = $request->saleable;
             $newCourse->price = $request->price;
@@ -724,11 +724,12 @@ class CourseController extends Controller
         ]);
 
         $validated['name'] = $request->name ?? $course->name;
-        $validated['start_date'] = $request->start_date == 'null' || $request->start_date == 'undefined' ? null : Carbon::parse($request->start_date);
-        $validated['end_date'] = $request->end_date == 'null' || $request->end_date == 'undefined' ? null : Carbon::parse($request->end_date);
+        $validated = array_merge($validated, CourseDateInput::normalize($request, $course));
 
         $validated['status'] = $request->status ?? $course->status;
-        $validated['saleable'] = $request->saleable;
+        if ($request->exists('saleable')) {
+            $validated['saleable'] = $request->boolean('saleable');
+        }
 
         foreach (['max_absence_percent', 'min_sessions_for_eligibility_check', 'allow_unlock_by_appeal', 'allow_self_unlock',
             'allow_unlock_by_points', 'unlock_points_cost', 'allow_unlock_by_reading', 'unlock_reading_minutes'] as $f) {
