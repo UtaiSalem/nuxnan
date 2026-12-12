@@ -4,17 +4,16 @@
  * หน้าสร้างรายการเยี่ยมบ้านใหม่
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const zones = ref<any[]>([])
 const students = ref<any[]>([])
 const isLoading = ref(true)
@@ -38,25 +37,14 @@ const form = ref({
 const studentSearch = ref('')
 const showStudentDropdown = ref(false)
 
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
-
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!isAdmin.value && !can('home_visits.manage')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-      
-      await Promise.all([fetchZones(), fetchStudents()])
+    if (!(isAdmin.value || can('home_visits.create') || can('home_visits.manage'))) {
+      await navigateTo(`/academies/${academyName.value}/admin/home-visits`)
+      return
     }
+
+    await Promise.all([fetchZones(), fetchStudents()])
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

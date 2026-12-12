@@ -3,19 +3,17 @@
  * Academy Admin - Store Categories Management
  * หน้าจัดการหมวดหมู่สินค้า
  */
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
-const api = useApi()
 const { getCategories, createCategory, updateCategory, deleteCategory } = useSchoolStore()
 
 // State
-const academyId = ref<number | null>(null)
 const categories = ref<any[]>([])
 const isLoading = ref(true)
 const showForm = ref(false)
@@ -30,8 +28,6 @@ const form = ref({
   sort_order: 0,
 })
 
-const { fetchMyRole } = useAcademyRole(academyId)
-
 // Popular icons for categories
 const popularIcons = [
   'fluent:book-24-regular', 'fluent:food-24-regular', 'fluent:sport-24-regular',
@@ -42,12 +38,7 @@ const popularIcons = [
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      await fetchCategories()
-    }
+    await fetchCategories()
   } catch (err) { console.error(err) }
   finally { isLoading.value = false }
 })

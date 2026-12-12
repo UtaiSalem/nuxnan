@@ -5,6 +5,7 @@
  */
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
@@ -12,10 +13,9 @@ definePageMeta({
 
 const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const departments = ref<any[]>([])
 const statistics = ref<any>(null)
 const isLoading = ref(true)
@@ -49,10 +49,6 @@ const permissionOptions = [
   { key: 'departments.manage-members', label: 'การจัดการสมาชิก', description: 'อนุญาตให้เพิ่ม/ลบ และแก้ไขบทบาทสมาชิก' }
 ]
 
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, fetchMyRole } = useAcademyRole(academyId)
-
 // Form
 const departmentForm = ref({
   name: '',
@@ -69,18 +65,10 @@ const showAddMemberModal = ref(false)
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      
-      await Promise.all([
-        fetchDepartments(),
-        fetchStatistics()
-      ])
-    }
+    await Promise.all([
+      fetchDepartments(),
+      fetchStatistics()
+    ])
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

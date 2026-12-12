@@ -5,13 +5,13 @@
  */
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, can, role: academyRole, refreshRole } = useAcademyAdminContext()
+const { isOwner } = academyRole
 
 // State
-const academy = ref<any>(null)
 const roles = ref<any[]>([])
 const isLoading = ref(true)
 
@@ -32,10 +32,6 @@ const roleForm = ref({
   icon: 'fluent:person-24-regular',
   permissions: [] as string[]
 })
-
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isOwner, fetchMyRole } = useAcademyRole(academyId)
 
 // Available permissions — SA-1d: ดึงจากแคตตาล็อกจริงของ backend (เดิมฮาร์ดโค้ด 22 คีย์)
 interface PermissionGroup {
@@ -73,20 +69,8 @@ const fetchPermissionCatalog = async () => {
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!can('roles.view') && !isOwner.value) {
-        navigateTo(`/academies/${academyName.value}/admin`)
-        return
-      }
-      
-      await fetchRoles()
-      await fetchPermissionCatalog()
-    }
+    await fetchRoles()
+    await fetchPermissionCatalog()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {
@@ -183,6 +167,7 @@ const saveRole = async () => {
     }
     showRoleModal.value = false
     await fetchRoles()
+    await refreshRole()
   } catch (err: any) {
     Swal.fire('เกิดข้อผิดพลาด', err.data?.message || 'ไม่สามารถบันทึกได้', 'error')
   } finally {
@@ -210,6 +195,7 @@ const deleteRole = async (role: any) => {
     try {
       await api.delete(`/api/academies/${academyId.value}/roles/${role.id}`)
       await fetchRoles()
+      await refreshRole()
       Swal.fire('สำเร็จ', 'ลบบทบาทเรียบร้อยแล้ว', 'success')
     } catch (err: any) {
       Swal.fire('เกิดข้อผิดพลาด', err.data?.message || 'ไม่สามารถลบได้', 'error')

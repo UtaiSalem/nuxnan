@@ -4,6 +4,7 @@
  * หน้าทะเบียนนักเรียน (Dashboard + List)
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { useStudentAccountService } from '~/services/studentAccountService'
 import StudentDataTable from '~/components/academy/student/StudentDataTable.vue'
 
@@ -11,9 +12,7 @@ definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
+const { academyId, academyName } = useAcademyAdminContext()
 const { exportInvitations } = useStudentAccountService()
 
 // Setup basic stats
@@ -78,9 +77,7 @@ const handleExportInvitations = async () => {
   }
 }
 
-watch(academyId, (id) => {
-  if (id) fetchStats()
-}, { immediate: true })
+onMounted(fetchStats)
 </script>
 
 <template>

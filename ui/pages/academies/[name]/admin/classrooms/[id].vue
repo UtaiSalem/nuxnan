@@ -6,6 +6,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import * as XLSX from 'xlsx'
 import AssignHomeroomTeacherModal from '~/components/academy/AssignHomeroomTeacherModal.vue'
 
@@ -18,11 +19,10 @@ const router = useRouter()
 const api = useApi()
 const schoolApi = useSchoolManagement()
 
-const academyName = computed(() => route.params.name as string)
+const { academy, academyName } = useAcademyAdminContext()
 const classroomId = computed(() => Number(route.params.id))
 
 // Core State
-const academy = ref<any>(null)
 const classroom = ref<any>(null)
 const students = ref<any[]>([])
 const members = ref<any[]>([])
@@ -197,10 +197,6 @@ const loadClassroom = async () => {
   isLoading.value = true
   errorMessage.value = ''
   try {
-    const academyResponse: any = await api.get(`/api/academies/${academyName.value}`)
-    if (!academyResponse.success) throw new Error('ไม่พบโรงเรียน')
-    academy.value = academyResponse.academy
-
     const response: any = await api.get(`/api/academies/${academy.value.id}/classrooms/${classroomId.value}`)
     if (!response.success || !response.classroom) throw new Error('ไม่พบห้องเรียน')
     

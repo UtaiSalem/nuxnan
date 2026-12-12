@@ -1,20 +1,17 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
 
 const isLoading = ref(true)
-const academyId = ref<number | null>(null)
 const periodSets = ref<any[]>([])
 const classrooms = ref<any[]>([])
 const uniqueGradeLevels = ref<string[]>([])
-
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
 
 // Form state
 const isFormOpen = ref(false)
@@ -52,19 +49,8 @@ const periodTypes = [
 
 onMounted(async () => {
   try {
-    const academyRes: any = await api.get('/api/academies/' + academyName.value)
-    if (academyRes?.success) {
-      academyId.value = academyRes.academy.id
-      await fetchMyRole()
-      
-      if (!isAdmin.value && !can('schedule.view') && !can('academy.view')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-
-      await fetchClassrooms()
-      await fetchPeriodSets()
-    }
+    await fetchClassrooms()
+    await fetchPeriodSets()
   } catch (error) {
     console.error(error)
   } finally {

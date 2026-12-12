@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 /**
  * ⚠️ ต้อง import component เอง ห้ามพึ่ง auto-import ด้วยชื่อไฟล์
  * เรพนี้ไม่ได้ตั้ง `components.pathPrefix: false` → Nuxt จดทะเบียนชื่อเป็น
@@ -19,16 +20,9 @@ import type { SportsDiscipline, SportsScoreEntry, SportsHouseStanding } from '~/
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
-const api = useApi()
 const houses = useHouseAssignments()
 const scoring = useSportsScoring()
-
-const academyName = computed(() => route.params.name as string)
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
-
-const { isAdmin, can, fetchMyRole } = useAcademyRole(academyId)
+const { academy, academyId, academyName, isAdmin, can } = useAcademyAdminContext()
 
 const editions = ref<SportsEdition[]>([])
 const selectedEditionId = ref<number | null>(null)
@@ -47,19 +41,6 @@ const canManage = computed(() => isAdmin.value || can('sports.manage'))
 
 onMounted(async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}`)
-    if (!res?.success) return
-    academy.value = res.academy
-    academyId.value = res.academy.id
-    
-    await fetchMyRole()
-    
-    // ด่านตรวจ: หน้านี้ "ดูได้" ด้วย sports.view — ไม่ใช่ manage อย่างเดียว
-    if (!isAdmin.value && !can('sports.view') && !can('sports.manage')) {
-      navigateTo(`/academies/${academyName.value}`)
-      return
-    }
-    
     await loadInitialData()
   } finally {
     isLoading.value = false

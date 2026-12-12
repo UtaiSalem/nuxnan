@@ -4,6 +4,7 @@
  * หน้าดูรายละเอียดบัตรนักเรียน พร้อมบัตรด้านหน้า-หลัง
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import StudentCardFront from '~/components/learn/student-card/StudentCardFront.vue'
 import StudentCardBack from '~/components/learn/student-card/StudentCardBack.vue'
 
@@ -13,35 +14,18 @@ definePageMeta({
 
 const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academy, academyId, academyName } = useAcademyAdminContext()
 const studentId = computed(() => route.params.id as string)
 
 // State
-const academy = ref<any>(null)
 const student = ref<any>(null)
 const isLoading = ref(true)
 const showBack = ref(false)
 const isUploading = ref(false)
 
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
-
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!isAdmin.value && !can('students.view')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-      
-      await fetchStudent()
-    }
+    await fetchStudent()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

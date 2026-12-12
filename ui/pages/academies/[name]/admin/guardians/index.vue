@@ -223,11 +223,10 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, type Ref } from 'vue'
 import { useRoute } from '#imports'
-import { useApi } from '../../../composables/useApi'
 import { Icon } from '@iconify/vue'
 import { useGuardianDirectory } from '../../../composables/useGuardianDirectory'
 import { errorStatus, errorMessage } from '../../../composables/useGuardianAppointment'
-import { useAcademyRole } from '../../../composables/useAcademyRole'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import GuardianDirectoryCard from '../../../components/academy/guardians/GuardianDirectoryCard.vue'
 import GuardianContactsModal from '../../../components/academy/guardians/GuardianContactsModal.vue'
 
@@ -238,15 +237,9 @@ import { useToast } from '#imports'
 definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
-const api = useApi()
 const toast = useToast()
 
-/**
- * The {academy} route parameter binds by id — the Academy model declares no route key — so the
- * slug sitting in the URL has to be exchanged for an id once before anything else can load.
- * Passing the slug straight through would 404 on every request.
- */
-const academyId = ref<number | null>(null)
+const { academyId, can } = useAcademyAdminContext()
 
 const {
   isLoading,
@@ -256,10 +249,9 @@ const {
 } = useGuardianDirectory(academyId as unknown as Ref<string | number>)
 
 // The account endpoints bind {academy} by id; route.params.name is the academy NAME,
-// which resolves only on /api/academies/{name}. Reuse the id initPage() already resolves.
+// which resolves only on /api/academies/{name}. Reuse the id from admin context.
 const { fetchRequests, cancelRequest, unlinkAccount } = useGuardianAccount(academyId as unknown as Ref<string | number>)
 
-const { can, fetchMyRole } = useAcademyRole(academyId)
 const canManageGuardians = computed(() => can('guardians.manage'))
 
 const searchQuery = ref('')
@@ -349,23 +341,9 @@ const loadPendingRequests = async () => {
 
 const initPage = async () => {
   globalError.value = null
-  try {
-    const res = await api.get(`/api/academies/${route.params.name}`)
-    // /api/academies/{name} answers { success, academy: {...} } — res.id is always undefined.
-    academyId.value = res?.academy?.id ?? res?.id ?? null
-  } catch (err: any) {
-    academyId.value = null
-  }
-
-  if (!academyId.value) {
-    globalError.value = 'ไม่พบข้อมูลโรงเรียนนี้'
-    return
-  }
-
   await Promise.all([
     loadGuardiansData(1),
     loadStatsData(),
-    fetchMyRole(),
     loadPendingRequests()
   ])
 }

@@ -3,19 +3,17 @@
  * Academy Admin - Store Products Management
  * หน้าจัดการสินค้าในร้าน
  */
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
-const api = useApi()
 const { getProducts, getCategories, createProduct, updateProduct, deleteProduct } = useSchoolStore()
 
 // State
-const academyId = ref<number | null>(null)
 const products = ref<any[]>([])
 const categories = ref<any[]>([])
 const isLoading = ref(true)
@@ -47,16 +45,9 @@ const form = ref({
   points_price: null as number | null,
 })
 
-const { can, fetchMyRole } = useAcademyRole(academyId)
-
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      await Promise.all([fetchProducts(), fetchCategories()])
-    }
+    await Promise.all([fetchProducts(), fetchCategories()])
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

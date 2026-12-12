@@ -149,3 +149,9 @@ export function visibleAdminGroups(ctx: PermissionContext): Array<AdminGroup & {
     .map(group => ({ ...group, sections: ADMIN_SECTIONS.filter(s => s.group === group.id && canViewSection(s, ctx)) }))
     .filter(group => group.sections.length > 0)
 }
+
+/** ตัดสินลิงก์ภายในแอดมิน (ปุ่มลัด/การ์ด) ด้วยกฎเดียวกับเมนู: path ต่อจาก /admin */
+export function canOpenAdminPath(relativePath: string, ctx: PermissionContext): boolean {
+  const section = findAdminSection(relativePath)
+  return section ? canViewSection(section, ctx) : ctx.isAdmin
+}

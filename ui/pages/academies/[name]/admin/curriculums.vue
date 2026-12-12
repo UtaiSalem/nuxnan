@@ -5,17 +5,16 @@
  */
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const curriculums = ref<any[]>([])
 const statistics = ref<any>(null)
 const isLoading = ref(true)
@@ -41,10 +40,6 @@ const showCoursesModal = ref(false)
 const showStudentsModal = ref(false)
 const showAddCoursesModal = ref(false)
 const selectedCurriculum = ref<any>(null)
-
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, fetchMyRole } = useAcademyRole(academyId)
 
 // Form
 const curriculumForm = ref({
@@ -95,19 +90,11 @@ const levels = ['อนุบาล', 'ประถมศึกษา', 'มั�
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      selectedAcademicYear.value = currentYear.toString()
-      await fetchMyRole()
-      
-      
-      await Promise.all([
-        fetchCurriculums(),
-        fetchStatistics()
-      ])
-    }
+    selectedAcademicYear.value = currentYear.toString()
+    await Promise.all([
+      fetchCurriculums(),
+      fetchStatistics()
+    ])
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

@@ -24,8 +24,7 @@
 
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import ImportWizard from '../../../../components/academy/student-import/ImportWizard.vue'
 
 definePageMeta({
@@ -33,6 +32,5 @@ definePageMeta({
   middleware: ['auth'],
 })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
+const { academyName } = useAcademyAdminContext()
 </script>

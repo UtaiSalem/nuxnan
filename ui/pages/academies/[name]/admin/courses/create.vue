@@ -4,6 +4,7 @@
  * หน้าสร้างรายวิชาใหม่
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import RichTextEditor from '~/components/Common/RichTextEditor.vue'
 
 definePageMeta({
@@ -12,13 +13,9 @@ definePageMeta({
   ssr: false
 })
 
-const route = useRoute()
 const router = useRouter()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
-
-// Academy data
-const academyId = ref<number | null>(null)
+const { academyId, academyName } = useAcademyAdminContext()
 
 // Form state
 const isSubmitting = ref(false)
@@ -111,16 +108,6 @@ const handleSubmit = async () => {
   }
 }
 
-onMounted(async () => {
-  try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academyId.value = response.academy.id
-    }
-  } catch (err: any) {
-    console.error('Failed to load academy:', err)
-  }
-})
 </script>
 
 <template>

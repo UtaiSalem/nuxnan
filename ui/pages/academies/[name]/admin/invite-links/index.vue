@@ -245,14 +245,10 @@
 import { Icon } from '@iconify/vue'
 import { ref, onMounted } from 'vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
-
-const route = useRoute()
 const api = useApi()
-
-const academyName = route.params.name as string
-const academyId = ref<number | null>(null)
-const { can, fetchMyRole } = useAcademyRole(academyId)
+const { academyId } = useAcademyAdminContext()
 
 // State
 const links = ref<any[]>([])
@@ -270,18 +266,6 @@ const createForm = ref({
   expires_in_days: null as number | null,
   require_approval: true,
 })
-
-// Load academy info
-const loadAcademyInfo = async () => {
-  try {
-    const response = await api.get(`/api/academies/${academyName}`)
-    if (response.success && response.academy) {
-      academyId.value = response.academy.id
-    }
-  } catch (error) {
-    console.error('Error loading academy:', error)
-  }
-}
 
 // Load links
 const loadLinks = async () => {
@@ -465,14 +449,7 @@ const getStatusLabel = (status: string) => {
   return labels[status] || status
 }
 
-onMounted(async () => {
-  await loadAcademyInfo()
-  if (!academyId.value) return
-  await fetchMyRole()
-  if (!can('members.manage')) {
-    await navigateTo(`/academies/${academyName}/admin`)
-    return
-  }
+onMounted(() => {
   loadLinks()
   loadRoles()
 })

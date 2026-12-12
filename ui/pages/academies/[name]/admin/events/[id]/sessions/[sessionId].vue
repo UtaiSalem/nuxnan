@@ -4,6 +4,7 @@
  * QR, สแกนบัตร, บันทึกด้วยตนเอง และรายชื่อผู้เช็คชื่อ ของคาบกิจกรรมหนึ่งคาบ
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 // Explicit import: the auto-import name for components/academy/activity/ would be
 // AcademyActivitySessionQRDisplay, which reads nothing like the file.
 import ActivitySessionQRDisplay from '~/components/academy/activity/ActivitySessionQRDisplay.vue'
@@ -11,13 +12,11 @@ import ActivitySessionQRDisplay from '~/components/academy/activity/ActivitySess
 definePageMeta({ layout: 'main' })
 
 const route = useRoute()
-const api = useApi()
 const eventsApi = useSchoolEvents()
+const { academyId, academyName } = useAcademyAdminContext()
 
-const academyName = computed(() => route.params.name as string)
 const eventId = computed(() => Number(route.params.id))
 const sessionId = computed(() => Number(route.params.sessionId))
-const academyId = ref<number | null>(null)
 
 const session = ref<any>(null)
 const summary = ref<any>({ total: 0, present: 0, absent: 0, late: 0 })
@@ -85,10 +84,6 @@ const loadSession = async () => {
 
 onMounted(async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}`)
-    if (!res?.success) return
-    academyId.value = res.academy.id
-
     await loadSession()
     if (!session.value) return
 

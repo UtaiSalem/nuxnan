@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import type { StudentCardRequest } from '~/types/studentCardRequest'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 definePageMeta({ layout: 'main' })
 const route = useRoute()
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
-const academyName = inject<ComputedRef<string>>('academyName', computed(() => String(route.params.name)))
+const { academyId, academyName } = useAcademyAdminContext()
 const api = useStudentCardRequests(academyId)
 const item = ref<StudentCardRequest | null>(null)
 const loading = ref(true)
@@ -16,7 +16,8 @@ const hasClassroomChanged = computed(() => Boolean(item.value?.classroom && (
 )))
 const load = async () => { if (!academyId.value) return; loading.value = true; try { item.value = (await api.show(Number(route.params.id))).data } catch (e: any) { error.value = e?.data?.message || 'โหลดคำร้องไม่สำเร็จ' } finally { loading.value = false } }
 const act = async (action: 'approve' | 'reject' | 'start' | 'complete') => { if (!item.value) return; try { await api.transition(item.value.id, action, { rejection_reason: rejectionReason.value, admin_notes: adminNotes.value }); await load() } catch (e: any) { error.value = e?.data?.message || 'ดำเนินการไม่สำเร็จ' } }
-watch(academyId, load, { immediate: true })
+
+onMounted(load)
 </script>
 
 <template><div class="mx-auto max-w-4xl space-y-6"><NuxtLink :to="`/academies/${academyName}/admin/student-cards/requests`" class="text-sm text-primary-600">← กลับรายการคำร้อง</NuxtLink><div v-if="error" class="rounded-lg bg-red-50 p-3 text-red-700">{{ error }}</div><div v-if="loading" class="py-16 text-center">กำลังโหลด...</div><template v-else-if="item"><div class="flex flex-wrap items-start justify-between gap-3"><div><h1 class="text-2xl font-bold dark:text-white">{{ item.full_name }}</h1><p class="text-gray-500">{{ item.student_number }} · {{ item.grade_level }}/{{ item.section }}</p></div><SchoolStudentCardRequestStatusBadge :status="item.status" /></div>

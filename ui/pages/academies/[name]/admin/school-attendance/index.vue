@@ -4,17 +4,12 @@
  * หน้าจัดการ sessions การเช็คชื่อนักเรียน
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
-const api = useApi()
 const schoolApi = useSchoolManagement()
-const academyName = computed(() => route.params.name as string)
-
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
-const { isAdmin, can, fetchMyRole } = useAcademyRole(academyId)
+const { academy, academyId, academyName } = useAcademyAdminContext()
 
 const sessions = ref<any[]>([])
 const isLoading = ref(true)
@@ -41,17 +36,7 @@ const stats = computed(() => ({
 
 onMounted(async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}`)
-    if (res.success) {
-      academy.value = res.academy
-      academyId.value = res.academy.id
-      await fetchMyRole()
-      if (!isAdmin.value && !can('school_attendance.manage')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-      await loadSessions()
-    }
+    await loadSessions()
   } finally {
     isLoading.value = false
   }

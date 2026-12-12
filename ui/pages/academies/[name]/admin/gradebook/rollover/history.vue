@@ -3,19 +3,16 @@ import { Icon } from '@iconify/vue'
 import { computed, onMounted, ref } from 'vue'
 import RolloverBatchHistoryCard from '~/components/academy/rollover/RolloverBatchHistoryCard.vue'
 import type { RolloverBatchDTO } from '~/types/enrollment'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main',
 })
 
-const route = useRoute()
-const api = useApi()
 const toast = useToast()
 const swal = useSweetAlert()
-const academyName = computed(() => route.params.name as string)
+const { academy, academyId, academyName } = useAcademyAdminContext()
 
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
 const isLoading = ref(true)
 const isWorking = ref(false)
 
@@ -29,7 +26,6 @@ const selectedAudit = ref<any[]>([])
 const detailOpen = ref(false)
 const detailLoading = ref(false)
 
-const { fetchMyRole } = useAcademyRole(academyId)
 const { listBatches, fetchBatch, undo, closeUndo } = useRolloverActions(academyId)
 
 const filteredBatches = computed(() => {
@@ -45,13 +41,6 @@ const counts = computed(() => ({
 
 onMounted(async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}`)
-    if (!res.success) throw new Error('Failed to load academy')
-    academy.value = res.academy
-    academyId.value = res.academy.id
-
-    await fetchMyRole()
-
     await loadBatches()
   } catch (err: any) {
     toast.error(err?.message ?? 'โหลดข้อมูลไม่สำเร็จ')

@@ -5,18 +5,17 @@
  */
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { useAuthStore } from '~/stores/auth'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, can, isAdmin } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const announcements = ref<any[]>([])
 const statistics = ref<any>(null)
 const isLoading = ref(true)
@@ -42,8 +41,6 @@ const showViewModal = ref(false)
 const selectedAnnouncement = ref<any>(null)
 
 // Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
 const authStore = useAuthStore()
 const currentUserId = computed(() => authStore.user?.id ?? null)
 
@@ -86,26 +83,13 @@ const priorities = [
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-
-      // AN-S2/G2 — ผู้จัดการ หรือ ครู (create.own) เข้าได้ · อื่น ๆ เด้งกลับ
-      if (!canManageAll.value && !canCreateOwn.value) {
-        navigateTo(`/academies/${academyName.value}/admin`)
-        return
-      }
-
-      const tasks: Promise<any>[] = [fetchAnnouncements()]
-      if (canManageAll.value) {
-        tasks.push(fetchStatistics()) // stats = manage เท่านั้น (ครูไม่ต้องยิง กัน 403)
-      } else {
-        tasks.push(fetchMyClassrooms()) // ครู: โหลดห้องที่ตนเป็นครูประจำชั้น ไว้เลือก scope
-      }
-      await Promise.all(tasks)
+    const tasks: Promise<any>[] = [fetchAnnouncements()]
+    if (canManageAll.value) {
+      tasks.push(fetchStatistics()) // stats = manage เท่านั้น (ครูไม่ต้องยิง กัน 403)
+    } else {
+      tasks.push(fetchMyClassrooms()) // ครู: โหลดห้องที่ตนเป็นครูประจำชั้น ไว้เลือก scope
     }
+    await Promise.all(tasks)
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

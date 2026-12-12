@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
@@ -8,10 +9,9 @@ const route = useRoute()
 const router = useRouter()
 const api = useApi()
 
-const academyName = computed(() => String(route.params.name))
+const { academy, academyName } = useAcademyAdminContext()
 const departmentId = computed(() => Number(route.params.id))
 
-const academy = ref<any>(null)
 const department = ref<any>(null)
 const head = ref<any>(null)
 const tree = ref<{ parent: any | null, children: any[] }>({ parent: null, children: [] })
@@ -62,10 +62,6 @@ const load = async () => {
   isLoading.value = true
   errorMessage.value = ''
   try {
-    const school: any = await api.get(`/api/academies/${academyName.value}`)
-    if (!school.success) throw new Error('ไม่พบโรงเรียน')
-    academy.value = school.academy
-    
     await loadDepartment()
 
     const validTabs = tabs.map(t => t.key)

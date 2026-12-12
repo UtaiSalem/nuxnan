@@ -5,35 +5,19 @@
  */
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
 // State
-const academyId = ref<number | null>(null)
 const pendingRequests = ref<any[]>([])
 const isLoading = ref(true)
 const processingIds = ref<Set<number>>(new Set())
 
-// Academy Role
-const { can, fetchMyRole } = useAcademyRole(academyId)
-
 onMounted(async () => {
   try {
-    // Get academy ID first
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academyId.value = response.academy.id
-      await fetchMyRole()
-
-      if (!can('members.manage')) {
-        navigateTo(`/academies/${academyName.value}/admin`)
-        return
-      }
-
-      await fetchPendingRequests()
-    }
+    await fetchPendingRequests()
   } catch (err: any) {
     console.error('Failed to load academy:', err)
   } finally {

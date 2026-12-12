@@ -5,18 +5,17 @@
  */
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import AssignHomeroomTeacherModal from '~/components/academy/AssignHomeroomTeacherModal.vue'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName, can } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const classrooms = ref<any[]>([])
 const gradeLevels = ref<any[]>([])
 const statistics = ref<any>(null)
@@ -61,10 +60,6 @@ const handleHomeroomAssigned = async () => {
   await fetchClassrooms()
   await fetchStatistics()
 }
-
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, fetchMyRole } = useAcademyRole(academyId)
 
 // Form
 const classroomForm = ref({
@@ -162,25 +157,17 @@ watch(() => classroomForm.value.academic_year, (newYear) => {
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
+    // Academic years first — the classroom and statistics filters need to know
+    // which years actually exist before they can send a year filter.
+    await fetchAcademicYears()
+    const activeYear = dbAcademicYears.value.find((y: any) => y.is_current)
+    selectedAcademicYear.value = String(activeYear?.name ?? currentYear)
 
-
-      // Academic years first — the classroom and statistics filters need to know
-      // which years actually exist before they can send a year filter.
-      await fetchAcademicYears()
-      const activeYear = dbAcademicYears.value.find((y: any) => y.is_current)
-      selectedAcademicYear.value = String(activeYear?.name ?? currentYear)
-
-      await Promise.all([
-        fetchClassrooms(),
-        fetchGradeLevels(),
-        fetchStatistics()
-      ])
-    }
+    await Promise.all([
+      fetchClassrooms(),
+      fetchGradeLevels(),
+      fetchStatistics()
+    ])
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

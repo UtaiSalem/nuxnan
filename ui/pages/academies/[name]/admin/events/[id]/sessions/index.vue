@@ -4,16 +4,15 @@
  * รายการคาบของกิจกรรมต่อเนื่อง (ชมรม, ลูกเสือ, ละหมาดรายวัน) + สร้าง/แก้ไข/ลบคาบ
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
 const route = useRoute()
-const api = useApi()
 const eventsApi = useSchoolEvents()
+const { academyId, academyName } = useAcademyAdminContext()
 
-const academyName = computed(() => route.params.name as string)
 const eventId = computed(() => Number(route.params.id))
-const academyId = ref<number | null>(null)
 
 const event = ref<any>(null)
 const sessions = ref<any[]>([])
@@ -162,10 +161,6 @@ const exportAttendance = async () => {
 
 onMounted(async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}`)
-    if (!res?.success) return
-    academyId.value = res.academy.id
-
     const eventRes: any = await eventsApi.getEvent(academyId.value!, eventId.value)
     event.value = eventRes?.data || null
     await loadSessions()

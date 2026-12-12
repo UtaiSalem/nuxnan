@@ -4,6 +4,7 @@
  * หน้าแก้ไขข้อมูลบัตรนักเรียน
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
@@ -11,11 +12,10 @@ definePageMeta({
 
 const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
 const studentId = computed(() => route.params.id as string)
 
 // State
-const academy = ref<any>(null)
 const student = ref<any>(null)
 const isLoading = ref(true)
 const isSaving = ref(false)
@@ -38,29 +38,18 @@ const form = ref({
   card_expiry_date: '',
 })
 
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
-
 // Photo Upload
 const photoFile = ref<File | null>(null)
 const photoPreview = ref<string | null>(null)
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!isAdmin.value && !can('students.manage')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-      
-      await fetchStudent()
+    if (!(isAdmin.value || can('students.manage'))) {
+      await navigateTo(`/academies/${academyName.value}/admin/student-cards`)
+      return
     }
+
+    await fetchStudent()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

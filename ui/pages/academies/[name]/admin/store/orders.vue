@@ -3,19 +3,17 @@
  * Academy Admin - Store Orders Management
  * หน้าจัดการคำสั่งซื้อ
  */
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
-const api = useApi()
 const { getOrders, confirmOrder, processOrder, markOrderReady, completeOrder, cancelOrder } = useSchoolStore()
 
 // State
-const academyId = ref<number | null>(null)
 const orders = ref<any[]>([])
 const isLoading = ref(true)
 const meta = ref<any>({})
@@ -27,8 +25,6 @@ const cancelReason = ref('')
 const statusFilter = ref('')
 const search = ref('')
 const currentPage = ref(1)
-
-const { fetchMyRole } = useAcademyRole(academyId)
 
 const statusOptions = [
   { value: '', label: 'ทุกสถานะ' },
@@ -52,12 +48,7 @@ const statusColors: Record<string, string> = {
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      await fetchOrders()
-    }
+    await fetchOrders()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {
