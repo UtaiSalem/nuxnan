@@ -1,5 +1,14 @@
 # Work Log — nuxnan project
 
+## 🟡 2026-12-13 — ค่าทำหลังกำหนดของข้อสอบ (P2-a) · backend อยู่บน main แล้ว · หน้าเว็บ (P2-a2) เปิด PR รอ merge · ลบ process-grades (#94) แล้ว
+- **P2-a1 backend** (`course_quizzes.late_pp_fine`, `QuizLateFeeService`, 409 `LATE_FEE_CONFIRM_REQUIRED` / `QUIZ_START_REQUIRED`) ถูก fast-forward เข้า `main` ตั้งแต่ 12-10 06:08 (ไม่ได้ผ่าน PR) · migration `2026_12_10_000000` รันบน dev แล้ว
+- **P2-a2 หน้าเว็บ** branch `feat/student-learning-p2a2` · สเปค rev 2 หลัง Codex วิจารณ์ 9 ข้อ: ยืนยันค่าที่ `attempt.vue` ที่เดียวด้วยจำนวนจาก 409 · URL ไม่นับเป็นการยินยอม · ทั้งสองจุด POST · ไม่แสดงกระดาษก่อนมีผลสอบ
+- ทดสอบจอจริง (user 2, ข้อสอบ 66 วิชา 23): ปุ่มการ์ด/หน้ารายละเอียด · URL `?accept_late_fee=10` ยังถาม · ยกเลิกไม่หัก · ครูเปลี่ยนค่า 10→15 ระหว่างกล่องเปิด → ถามใหม่ 15 → หัก 15 ครั้งเดียว + toast · "ทำต่อ" ไม่ถาม · ครูแก้เฉพาะค่าบันทึกได้ · คืนข้อมูลทดสอบหมดแล้ว (ค่า 0 ทุกข้อ แต้ม user 2 = 197,568)
+- **ยังไม่ได้ทดสอบบนจอ:** กิ่ง "สอบแก้" (โค้ดเดียวกับเริ่มครั้งแรก) · กู้คืน `QUIZ_START_REQUIRED` · modal สร้างข้อสอบ · dark mode แบบเห็นด้วยตา
+- 🔴 **ห้ามตั้งค่าทำหลังกำหนดบน prod จนกว่า P2-a2 จะ deploy** — หน้าทำข้อสอบเก่าไม่รู้จัก 409 · deploy backend ต้อง `php artisan migrate`
+- กับดัก: บัญชีใน browser pane สลับจาก user 2 เป็น user 1 กลางทาง (cookie ร่วม) → super admin ไม่ถูกหักเลยดูเหมือนไม่ถามยืนยัน — เช็ค `sub` ใน token ก่อนทดสอบทุกครั้ง
+- PR #94 (ลบ endpoint process-grades ที่ไม่มีด่านสิทธิ์) merge แล้ว `52a8eadb` · deploy โค้ดอย่างเดียว · `GradesAuthzTest` ตก 2 ข้อบน main อยู่ก่อนแล้ว (ไม่เกี่ยว)
+
 ## 🟡 2026-12-10 — แถบลำดับขั้นในหน้าบทเรียน (P1-l) + หน้าข้อสอบ (P1-m) · merge PR #92 (`09cccbad`) + #93 (`7b670748`) · รอ deploy
 
 > แผน = `.agents/plans/student-learning-ux.md` §5.1.1 (ฉบับเต็มอยู่ใน PR #76 branch `docs/learning-timeline-plan` — **ยังไม่ merge**)
