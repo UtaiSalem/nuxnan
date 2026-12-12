@@ -163,23 +163,23 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { formatScore } from '~/utils/scoreFormat'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, type PropType } from 'vue'
 import ImageGalleryModal from '@/components/ImageGalleryModal.vue'
 import Swal from 'sweetalert2'
 import { useQuestionAnswersStore } from '@/stores/questionAnswers'
 import { useAuthStore } from '@/stores/auth'
 
 const showGallery = ref(false)
-const galleryImages = ref([])
+const galleryImages = ref<any[]>([])
 const galleryIndex = ref(0)
 const galleryTitle = ref('')
 
-const openGallery = (images, index, title = 'รูปภาพประกอบข้อสอบ') => {
-    galleryImages.value = (images || []).map(img => ({ ...img, url: img.full_url || img.image_url }))
-    galleryIndex.value = index
+const openGallery = (images: any[], index: number | string, title = 'รูปภาพประกอบข้อสอบ') => {
+    galleryImages.value = (images || []).map((img: any) => ({ ...img, url: img.full_url || img.image_url }))
+    galleryIndex.value = Number(index)
     galleryTitle.value = title
     showGallery.value = true
 }
@@ -192,11 +192,14 @@ const closeGallery = () => {
 
 const props = defineProps({
     courseId: { type: [Number, String], required: false },
-    questions: { type: Array, required: true },
+    questions: { type: Array as PropType<any[]>, required: true },
     quizId: { type: Number, required: true },
     quiz: { type: Object, required: true },
     quizResult: { type: Object, required: false }
 })
+
+const emit = defineEmits<{ 'start-required': [] }>()
+const startRequiredEmitted = ref(false)
 
 const api = useApi()
 const { user } = useAuth()
@@ -204,22 +207,22 @@ const authStore = useAuthStore()
 const store = useQuestionAnswersStore()
 
 // Local state for editing mode
-const editingQuestions = ref({}) // { questionId: boolean }
+const editingQuestions = ref<Record<string, boolean>>({}) // { questionId: boolean }
 
 // Helper to check if a question is already answered (Confirmed)
-const isAnswered = (questionId) => store.isQuestionAnswered(props.quizId, questionId)
+const isAnswered = (questionId: number | string) => store.isQuestionAnswered(props.quizId, questionId)
 
 // Helper to check if we are currently editing a question
-const isEditing = (questionId) => !!editingQuestions.value[questionId]
+const isEditing = (questionId: number | string) => !!editingQuestions.value[questionId]
 
 // Locked = Answered AND Not Editing
-const isLocked = (questionId) => isAnswered(questionId) && !isEditing(questionId)
+const isLocked = (questionId: number | string) => isAnswered(questionId) && !isEditing(questionId)
 
 // Local cache for created IDs in this session (since store only tracks option IDs currently)
 // Used to store the Answer ID returned from the API so we can use it for PUT updates later.
-const localUserAnswerIds = ref({}); 
+const localUserAnswerIds = ref<Record<string, any>>({});
 // Local cache for earned points (Freshly updated)
-const localEarnedPoints = ref({});
+const localEarnedPoints = ref<Record<string, any>>({});
 
 onMounted(() => {
     // Initialize store from props
@@ -246,7 +249,7 @@ onMounted(() => {
 })
 
 // Check if an option is currently selected (Temporary state OR Confirmed state)
-const isSelected = (questionId, optionId) => {
+const isSelected = (questionId: number | string, optionId: number | string) => {
     const tempAnswer = store.getTemporaryAnswer(props.quizId, questionId);
     if (tempAnswer) {
         return tempAnswer === optionId;
@@ -255,20 +258,20 @@ const isSelected = (questionId, optionId) => {
     return store.getAnswerForQuestion(props.quizId, questionId) === optionId;
 }
 
-const getOptionClass = (questionId, optionId) => {
+const getOptionClass = (questionId: number | string, optionId: number | string) => {
     // Selected state with Dark Mode support
     return isSelected(questionId, optionId) 
         ? 'border-blue-600 border-2 bg-blue-100 dark:bg-blue-900/60 dark:border-blue-500 ring-1 ring-blue-600 dark:ring-blue-500 shadow-md z-10' 
         : 'border-gray-200 dark:border-gray-700';
 }
 
-const selectOption = (question, option) => {
+const selectOption = (question: any, option: any) => {
     // Update Temporary State in Store
     if (isLocked(question.id)) return; // Double check
     store.setTemporaryAnswer(props.quizId, question.id, option.id);
 }
 
-const hasUnconfirmedChanges = (questionId) => {
+const hasUnconfirmedChanges = (questionId: number | string) => {
     // Show confirm if:
     // 1. We have a temp selection
     // 2. AND (Answer is NOT confirmed yet OR Temp selection != Confirmed Answer)
@@ -285,13 +288,13 @@ const hasUnconfirmedChanges = (questionId) => {
 }
 
 // Check if user has enough pp (Plearnd Points) to edit an answer
-const hasEnoughPpForEdit = (ppFine) => {
+const hasEnoughPpForEdit = (ppFine: number) => {
     const userPp = Number(user.value?.points) || 0;
     return userPp >= (ppFine || 0);
 }
 
 // Request editing with pp_fine confirmation
-const requestEditing = async (question) => {
+const requestEditing = async (question: any) => {
     const ppFine = question.pp_fine || 0;
     
     if (ppFine > 0) {
@@ -312,11 +315,11 @@ const requestEditing = async (question) => {
     startEditing(question.id);
 }
 
-const startEditing = (questionId) => {
+const startEditing = (questionId: number | string) => {
     editingQuestions.value[questionId] = true;
 }
 
-const cancelEditing = (questionId) => {
+const cancelEditing = (questionId: number | string) => {
     // Revert temporary selection to the confirmed answer
     const confirmed = store.getAnswerForQuestion(props.quizId, questionId);
     if (confirmed) {
@@ -326,7 +329,7 @@ const cancelEditing = (questionId) => {
 }
 
 // Helper to get earned points (Priority: Local Fresh > Prop)
-const getEarnedPoints = (question) => {
+const getEarnedPoints = (question: any) => {
     if (localEarnedPoints.value[question.id] !== undefined) {
         return localEarnedPoints.value[question.id];
     }
@@ -338,7 +341,7 @@ const getEarnedPoints = (question) => {
     return null;
 }
 
-const confirmAnswer = async (question, { silent = false } = {}) => {
+const confirmAnswer = async (question: any, { silent = false } = {}) => {
     const selectedOptionId = store.getTemporaryAnswer(props.quizId, question.id);
     if (!selectedOptionId) return false;
 
@@ -397,7 +400,14 @@ const confirmAnswer = async (question, { silent = false } = {}) => {
             return true;
         }
 
-    } catch (e) {
+    } catch (e: any) {
+        if (e?.data?.code === 'QUIZ_START_REQUIRED') {
+            if (!startRequiredEmitted.value) {
+                startRequiredEmitted.value = true;
+                emit('start-required');
+            }
+            return false;
+        }
         // Handle 422 (Answer already exists)
         // Check various properties for status code as it depends on the fetch client wrapper
         const status = e.statusCode || e.status || e.response?.status;
@@ -432,7 +442,8 @@ const confirmAnswer = async (question, { silent = false } = {}) => {
     return false;
 }
 
-const handleSuccess = async (questionId, optionId, userAnswerId, points, responseData = {}, { silent = false } = {}) => {
+const handleSuccess = async (questionId: number | string, optionId: number | string, userAnswerId: any, points: any, responseData: any = {}, { silent = false } = {}) => {
+    startRequiredEmitted.value = false;
     // Update Store
     store.setAnsweredQuestion(props.quizId, questionId, optionId);
     
@@ -467,8 +478,8 @@ const handleSuccess = async (questionId, optionId, userAnswerId, points, respons
 // ใช้ตอนกด "ส่งข้อสอบ" (attempt.vue): บันทึกข้อที่เลือกค้างไว้แต่ยังไม่เคยบันทึก (ตอบครั้งแรก = ฟรี)
 // ข้อที่กำลังแก้ (มีค่าแก้) ไม่แตะเด็ดขาด · บันทึกทีละข้อตามลำดับ (ห้ามยิงพร้อมกัน — แถวผลสร้างด้วย firstOrCreate)
 const savePendingFirstAnswers = async () => {
-    const saved = []
-    const failed = []
+    const saved: (number | string)[] = []
+    const failed: (number | string)[] = []
     for (const q of props.questions) {
         if (store.isQuestionAnswered(props.quizId, q.id)) continue
         if (!store.getTemporaryAnswer(props.quizId, q.id)) continue

@@ -73,6 +73,7 @@ const form = reactive({
     end_date: null as Date | null,
     time_limit: 60,
     passing_score: 50,
+    late_pp_fine: 0,
     is_active: true,
     shuffle_questions: false
 })
@@ -94,6 +95,7 @@ const isDirty = computed(() => {
         form.description !== orig.description ||
         form.time_limit !== orig.time_limit ||
         form.passing_score !== orig.passing_score ||
+        form.late_pp_fine !== orig.late_pp_fine ||
         form.is_active !== orig.is_active ||
         form.shuffle_questions !== orig.shuffle_questions ||
         form.start_date?.getTime() !== orig.start_date?.getTime() ||
@@ -114,6 +116,7 @@ const fetchData = async () => {
         form.end_date = quiz.value.end_date ? new Date(quiz.value.end_date) : null
         form.time_limit = quiz.value.time_limit
         form.passing_score = quiz.value.passing_score
+        form.late_pp_fine = quiz.value.late_pp_fine ?? 0
         form.is_active = !!quiz.value.is_active
         form.shuffle_questions = !!quiz.value.shuffle_questions
 
@@ -136,6 +139,15 @@ onMounted(() => {
     fetchAccount()
 })
 
+const normalizedLateFee = computed(() => {
+  const value = Number(form.late_pp_fine)
+  return Number.isNaN(value) ? 0 : value
+})
+const isLateFeeValid = computed(() => {
+  const value = normalizedLateFee.value
+  return Number.isInteger(value) && value >= 0 && value <= 10000
+})
+
 // Validation with per-field errors
 const validationErrors = computed(() => {
     const errs: string[] = []
@@ -143,6 +155,7 @@ const validationErrors = computed(() => {
     if (!form.time_limit || form.time_limit <= 0) errs.push('เวลาแนะนำต้องมากกว่า 0 นาที')
     if (form.passing_score < 0 || form.passing_score > 100) errs.push('เกณฑ์ผ่านต้องอยู่ระหว่าง 0-100%')
     if (form.start_date && form.end_date && new Date(form.end_date) <= new Date(form.start_date)) errs.push('กำหนดส่งต้องอยู่หลังวันเปิดให้ทำ')
+    if (!isLateFeeValid.value) errs.push('ค่าทำหลังกำหนดต้องเป็นจำนวนเต็ม 0–10000')
     return errs
 })
 
@@ -150,6 +163,7 @@ const isFormValid = computed(() => validationErrors.value.length === 0)
 
 // Update Settings
 const handleUpdate = async () => {
+  form.late_pp_fine = normalizedLateFee.value
   hasAttemptedSubmit.value = true
 
   if (!isFormValid.value) {
@@ -183,6 +197,7 @@ const handleUpdate = async () => {
         description: form.description,
         time_limit: form.time_limit,
         passing_score: form.passing_score,
+        late_pp_fine: normalizedLateFee.value,
         is_active: form.is_active,
         shuffle_questions: form.shuffle_questions,
         start_date: form.start_date ? form.start_date.toISOString() : null,
@@ -623,6 +638,12 @@ const deleteQuestion = async (qId: number) => {
                         <span class="absolute right-3 top-2.5 text-gray-500">%</span>
                     </div>
                     <p v-if="hasAttemptedSubmit && (form.passing_score < 0 || form.passing_score > 100)" class="mt-1 text-xs text-red-500">เกณฑ์ผ่านต้องอยู่ระหว่าง 0-100%</p>
+                </div>
+                <div class="min-w-0">
+                  <label for="quiz-edit-late-fee" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ค่าทำหลังกำหนด (แต้ม)</label>
+                  <input id="quiz-edit-late-fee" v-model.number="form.late_pp_fine" type="number" inputmode="numeric" min="0" max="10000" step="1" class="min-h-[44px] w-full min-w-0 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent" />
+                  <p class="mt-1 text-xs break-words text-gray-500 dark:text-gray-400">หักครั้งเดียวตอนนักเรียนเริ่มทำครั้งแรกหลังกำหนดส่ง · 0 = ไม่มีค่า · คนที่สมัครหลังกำหนดหรือแต้มไม่พอได้รับยกเว้น · ทำต่อและสอบแก้ไม่เสียเพิ่ม</p>
+                  <p v-if="!isLateFeeValid" class="mt-1 text-xs break-words text-amber-600 dark:text-amber-400">ค่าทำหลังกำหนดต้องเป็นจำนวนเต็ม 0–10000</p>
                 </div>
             </div>
             <div class="space-y-4">

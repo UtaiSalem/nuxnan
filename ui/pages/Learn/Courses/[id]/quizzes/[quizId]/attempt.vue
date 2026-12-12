@@ -9,6 +9,7 @@ import ContentLoader from '@/components/accessories/ContentLoader.vue'
 import { formatScore } from '~/utils/scoreFormat'
 
 import { useQuestionAnswersStore } from '@/stores/questionAnswers'
+import { confirmLateFee, lateFeeExemptText, type QuizLateFee } from '@/composables/useQuizLateFee'
 
 const route = useRoute()
 const courseId = route.params.id
@@ -23,6 +24,7 @@ const stickyBarRef = ref<HTMLElement | null>(null)
 const quiz = ref<any>(null)
 const quizResult = ref<any>(null)
 const isLoading = ref(true)
+const isStarting = ref(false)
 const isSubmitting = ref(false)
 const eligibility = ref<any>(null)
 const questionsHiddenReason = ref<string | null>(null)
@@ -65,8 +67,66 @@ const formattedTime = computed(() => {
   ].join(':')
 })
 
+const notifyLateFee = (fee: QuizLateFee | null | undefined, accept: number | undefined) => {
+  if (fee?.status === 'paid' && accept !== undefined) {
+    swal.toast(`หักค่าทำหลังกำหนด ${fee.amount} แต้มแล้ว`, 'success')
+  } else if (fee?.status === 'exempt') {
+    swal.toast(lateFeeExemptText(fee), 'info')
+  }
+}
+
+// Callers hold isStarting throughout fetching, confirmation and result creation.
+const startResult = async (): Promise<any | null> => {
+  let accept: number | undefined
+  for (let round = 0; round < 3; round++) {
+    try {
+      const res = await api.post(`/api/courses/${courseId}/quizzes/${quizId}/results`, accept === undefined ? {} : { accept_late_fee: accept })
+      notifyLateFee(res?.late_fee, accept)
+      return res.quizResult
+    } catch (err: any) {
+      if (err?.data?.code !== 'LATE_FEE_CONFIRM_REQUIRED') throw err
+      const amount = Number(err.data?.late_fee?.amount)
+      if (!Number.isInteger(amount) || amount <= 0) throw err
+      if (!(await confirmLateFee(amount))) return null
+      accept = amount
+    }
+  }
+  swal.toast('ค่าทำหลังกำหนดเปลี่ยนบ่อยเกินไป กรุณาลองใหม่', 'warning')
+  return null
+}
+
+const returnToDetails = async () => {
+  isLeavingConfirmed.value = true
+  await router.replace(`/Learn/Courses/${courseId}/quizzes/${quizId}`)
+}
+
+const restartFromStartRequired = async () => {
+  if (isStarting.value) return
+  isStarting.value = true
+  try {
+    const result = await startResult()
+    if (result == null) {
+      await returnToDetails()
+      return
+    }
+    quizResult.value = result
+    swal.toast('เริ่มทำแล้ว กด บันทึกคำตอบ อีกครั้ง', 'info')
+  } catch (err: any) {
+    if (err?.data?.code === 'QUIZ_NOT_OPEN') {
+      await swal.info(err.data.opens_at ? `ข้อสอบนี้เปิดให้ทำ ${formatThaiDateTime(err.data.opens_at)}` : 'ข้อสอบนี้ยังไม่เปิดให้ทำ', 'ยังไม่ถึงเวลาเปิด')
+      await returnToDetails()
+      return
+    }
+    swal.error(err?.data?.message || 'เริ่มทำข้อสอบไม่สำเร็จ กรุณาลองใหม่')
+  } finally {
+    isStarting.value = false
+  }
+}
+
 // Fetch Data
 const initQuiz = async () => {
+      if (isStarting.value) return
+      isStarting.value = true
       try {
         const res = await api.get(`/api/courses/${courseId}/quizzes/${quizId}`)
         if (res.is_open === false) {
@@ -114,8 +174,12 @@ const initQuiz = async () => {
                 })
 
                 if (retry.isConfirmed) {
-                    const resultRes = await api.post(`/api/courses/${courseId}/quizzes/${quizId}/results`, {})
-                    quizResult.value = resultRes.quizResult
+                    const result = await startResult()
+                    if (result == null) {
+                        await returnToDetails()
+                        return
+                    }
+                    quizResult.value = result
                 } else {
                     isLeavingConfirmed.value = true
                     router.replace(`/Learn/Courses/${courseId}/quizzes/${quizId}`)
@@ -126,8 +190,12 @@ const initQuiz = async () => {
             }
         } else {
             // Start new attempt
-            const resultRes = await api.post(`/api/courses/${courseId}/quizzes/${quizId}/results`, {})
-            quizResult.value = resultRes.quizResult
+            const result = await startResult()
+            if (result == null) {
+                await returnToDetails()
+                return
+            }
+            quizResult.value = result
         }
     
         // Init Timer logic (Count Up)
@@ -156,6 +224,7 @@ const initQuiz = async () => {
         Swal.fire('เกิดข้อผิดพลาด', err?.data?.message || 'โหลดข้อสอบไม่สำเร็จ กรุณาลองใหม่', 'error')
       } finally {
         isLoading.value = false
+        isStarting.value = false
       }
     }
 
@@ -346,7 +415,7 @@ const submitAttempt = async () => {
       <!-- Loading (ContentLoader) -->
       <ContentLoader v-if="isLoading" />
 
-      <div v-else-if="quiz" class="relative">
+      <div v-else-if="quiz && quizResult" class="relative">
           <!-- Header with Timer & Actions -->
           <div ref="stickyBarRef" class="sticky top-[152px] sm:top-40 z-20 bg-white/95 dark:bg-gray-800/95 backdrop-blur-sm rounded-xl shadow-xl border border-blue-100 dark:border-gray-700 p-2 sm:p-4 mb-4 sm:mb-6 flex flex-col gap-2 transition-all duration-300">
               <div class="flex w-full flex-col lg:flex-row items-center justify-between gap-2 lg:gap-4">
@@ -526,6 +595,7 @@ const submitAttempt = async () => {
                 :courseId="parseInt(courseId as string)"
                 :quiz="quiz"
                 :quizResult="quizResult"
+                @start-required="restartFromStartRequired"
                 :questionApiRoute="`/api/quizs/${quizId}`"
             />
             
