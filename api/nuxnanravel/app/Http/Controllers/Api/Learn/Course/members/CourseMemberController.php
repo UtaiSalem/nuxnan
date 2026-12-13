@@ -34,6 +34,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class CourseMemberController extends Controller
 {
@@ -542,9 +543,23 @@ class CourseMemberController extends Controller
 
     public function setActiveTab(Course $course, CourseMember $member, Request $request)
     {
-        $member->update([
-            'last_accessed_tab' => $request->tab,
+        if ($member->course_id !== $course->id) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลสมาชิก'], 404);
+        }
+
+        if ($member->user_id !== auth()->id()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $request->validate([
+            'tab' => 'required|integer|between:0,20',
         ]);
+
+        $member->update([
+            'last_accessed_tab' => (int) $request->tab,
+        ]);
+
+        return response()->json(['success' => true], 200);
     }
 
     // function update
@@ -558,7 +573,7 @@ class CourseMemberController extends Controller
             'member_name' => 'nullable|string|max:255',
             'order_number' => 'nullable|numeric',
             'member_code' => 'nullable|string|max:50',
-            'group_id' => 'nullable|exists:course_groups,id',
+            'group_id' => ['nullable', Rule::exists('course_groups', 'id')->where('course_id', $course->id)],
             'course_member_status' => 'nullable|in:0,1',
         ]);
 
@@ -1677,6 +1692,10 @@ class CourseMemberController extends Controller
      */
     public function updateOwnProfile(Course $course, CourseMember $member, Request $request)
     {
+        if ($member->course_id !== $course->id) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลสมาชิก'], 404);
+        }
+
         // Check if the authenticated user is the owner of this member record
         if ($member->user_id !== auth()->id()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
@@ -1691,8 +1710,13 @@ class CourseMemberController extends Controller
             'member_name' => 'nullable|string|max:255',
             'order_number' => 'nullable|numeric',
             'member_code' => 'nullable|string|max:50',
-            'group_id' => 'nullable|exists:course_groups,id',
+            'group_id' => ['nullable', Rule::exists('course_groups', 'id')->where('course_id', $course->id)],
         ]);
+
+        if ($request->has('group_id') && $request->group_id != $member->group_id
+            && $course->courseGroups()->whereKey($request->group_id)->where('privacy', 'private')->exists()) {
+            return response()->json(['success' => false, 'message' => 'กลุ่มนี้เป็นกลุ่มปิด ต้องส่งคำขอเข้าร่วมจากหน้ากลุ่ม'], 422);
+        }
 
         // Handle group_id change
         if ($request->has('group_id') && $request->group_id != $member->group_id) {
@@ -1703,11 +1727,19 @@ class CourseMemberController extends Controller
             }
         }
 
-        $member->update([
-            'member_name' => $request->member_name,
-            'order_number' => $request->filled('order_number') ? (int) $request->order_number : null,
-            'member_code' => $request->member_code,
-        ]);
+        $data = [];
+
+        if ($request->has('member_name')) {
+            $data['member_name'] = $request->member_name;
+        }
+        if ($request->has('order_number')) {
+            $data['order_number'] = $request->filled('order_number') ? (int) $request->order_number : null;
+        }
+        if ($request->has('member_code')) {
+            $data['member_code'] = $request->member_code;
+        }
+
+        $member->update($data);
 
         return response()->json([
             'success' => true,
