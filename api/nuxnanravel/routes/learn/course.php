@@ -325,6 +325,7 @@ Route::middleware(['auth:api', 'verified'])->prefix('/courses/{course}/members')
     Route::post('/{member}/set-active-tab', [CourseMemberController::class, 'setActiveTab']);
     Route::patch('/{member}/update', [CourseMemberController::class, 'update']);
     Route::patch('/{member}/update-own-profile', [CourseMemberController::class, 'updateOwnProfile'])->name('course.member.update-own-profile');
+    Route::get('/{member}/own-profile', [CourseMemberController::class, 'ownProfile'])->name('course.member.own-profile');
     Route::patch('/{member}/bonus-points', [CourseMemberController::class, 'updateBonusPoints']);
     Route::patch('/{member}/grade_progress', [CourseMemberController::class, 'updateGradeProgress']);
     Route::patch('/{member}/notes-comments', [CourseMemberController::class, 'updateNotesComments']);

@@ -6,7 +6,8 @@
 ## สถานะ (2026-12-14) · สาขา `feat/course-tab-own-profile`
 - ✅ **P2-b1 แท็บ** — agy (gemini-4-neon-high) · ตรวจแล้ว: 4 ไฟล์ +5/-5 · เกณฑ์ grep 6 ข้อผ่าน · `[id].vue` ไม่ถูกแตะ (D-D)
 - ✅ **P2-b2.1 ปิดช่องโหว่ backend** — codex (`task-mxmf9lgq-p6t8ta`) · ตรวจแล้ว: controller +40/-8 · เทสต์ใหม่ `CourseMemberOwnProfileTest` 9/9 ผ่านบน MySQL จริง · กันถอยหลัง `CourseMemberRemovalTest` 7/7 + `CourseGroup*` 17/17 ผ่าน · pint สะอาด (6 ไฟล์ที่ pint ตีกลับเป็นหนี้เดิม ไม่ใช่ของงานนี้)
-- ⬜ P2-b2 ที่เหลือ (`lockedFields` + endpoint `own-profile`) · ⬜ P2-b3 (การ์ดในแท็บข้อมูล)
+- ✅ **P2-b2 กติกาล็อก + `own-profile`** — codex (`task-mxmgc2u4-3zahre`) · ตรวจแล้ว: 3 ไฟล์ `+111/-7` + เทสต์ใหม่ `CourseMemberIdentityLockTest` 14/14 · `CourseMemberOwnProfileTest` 9/9 ยังเขียว · กันถอยหลัง `CourseGroupClassroomImportTest` 11/11 + `ClassroomStudent*` 10/10 · pint สะอาด (Claude แก้ line ending ของ `routes/learn/course.php` ที่ codex เขียนเป็น CRLF ทั้งไฟล์ — git normalize ให้อยู่แล้ว diff จึงเหลือ 1 บรรทัด) · **ยังไม่ commit**
+- ⬜ P2-b3 (การ์ดในแท็บข้อมูล) — พร้อมเริ่ม: หน้าเว็บอ่าน `data.locked[field].locked` กับ `.reason` จาก `GET /api/courses/{course}/members/{member}/own-profile` และต้องจัดการ 422 ที่มี `locked_fields`
 
 ## 0. โจทย์ (คำสั่งเจ้าของ)
 1. นักเรียนคุ้นกับคำว่า **"ผลการเรียน"** มากกว่า "ภาพรวม" → เปลี่ยนชื่อแท็บ
