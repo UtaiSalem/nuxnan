@@ -32,7 +32,7 @@ const targetMemberId = computed<number | null>(() => {
     <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3 sm:p-4">
       <h2 class="text-base sm:text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
         <Icon icon="fluent:hat-graduation-24-regular" class="w-5 h-5 flex-shrink-0 text-primary-600 dark:text-primary-400" />
-        <span class="min-w-0 flex-1 break-words">ภาพรวมการเรียน</span>
+        <span class="min-w-0 flex-1 break-words">ผลการเรียน</span>
       </h2>
     </div>
 

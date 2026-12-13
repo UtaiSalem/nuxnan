@@ -148,7 +148,7 @@ const canContinue = computed(() => {
               :to="overviewUrl"
               class="flex items-center justify-center w-full min-h-[44px] text-center text-xs font-bold text-gray-500 dark:text-gray-400 hover:text-vikinger-purple dark:hover:text-vikinger-cyan transition-colors"
             >
-              ดูภาพรวมการเรียน
+              ดูผลการเรียน
             </NuxtLink>
           </template>
           <NuxtLink
@@ -156,7 +156,7 @@ const canContinue = computed(() => {
             :to="overviewUrl"
             class="flex items-center justify-center gap-2 w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 hover:-translate-y-0.5 transition-all font-bold text-xs sm:text-sm"
           >
-            <span class="whitespace-nowrap">ดูภาพรวมการเรียน</span>
+            <span class="whitespace-nowrap">ดูผลการเรียน</span>
             <Icon icon="fluent:chevron-right-24-filled" class="w-4 h-4 flex-shrink-0" />
           </NuxtLink>
         </div>
