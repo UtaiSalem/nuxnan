@@ -287,6 +287,7 @@
 </template>
 
 <script setup lang="ts">
+import { isLateFeeDue } from '~/composables/useQuizLateFee'
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
 import MyLearningStatusBadge from '~/components/learn/course/progress/MyLearningStatusBadge.vue'
@@ -530,7 +531,9 @@ const studentCta = computed<StudentCta>(() => {
   }
   return {
     kind: 'button',
-    label: 'เริ่มทำ',
+    label: isLateFeeDue(props.learning?.late_fee)
+      ? `เริ่มทำ · ค่าทำหลังกำหนด ${props.learning!.late_fee.amount} แต้ม`
+      : 'เริ่มทำ',
     icon: 'fluent:play-circle-24-filled',
     variant: 'primary',
     action: 'start',

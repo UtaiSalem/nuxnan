@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { isLateFeeDue, lateFeeNote, type QuizLateFee } from '~/composables/useQuizLateFee'
 import RadialProgress from '~/components/Common/RadialProgress.vue';
 import QuizDuplicateModal from '~/components/learn/course/quiz/QuizDuplicateModal.vue';
 import ExamEligibilityPanel from '~/components/learn/course/ExamEligibilityPanel.vue';
@@ -50,6 +51,8 @@ const groups = ref<any[]>([])
 const selectedGroupId = ref<number | null>(null)
 const canTakeExam = ref(true)
 const eligibility = ref<any>(null)
+const lateFee = ref<QuizLateFee | null>(null)
+const lateFeeText = computed(() => lateFeeNote(lateFee.value))
 const remediationStatus = ref<any>(null)
 const retakeStatus = ref<any>(null)
 const remediationSessionsEnabled = false
@@ -59,6 +62,7 @@ const { data: quiz, refresh, pending } = await useAsyncData(
   `course-quiz-${quizId}`,
   async () => {
     const res = await api.get(`/api/courses/${courseId}/quizzes/${quizId}`)
+    lateFee.value = res.late_fee ?? null
     if (res.groups) {
       groups.value = res.groups
     }
@@ -228,7 +232,9 @@ const startLabel = computed(() => {
   if (notOpen.value) return `เปิดให้ทำ ${formatDate(quiz.value?.start_date)}`
   if (inProgress.value) return 'ทำต่อ'
   if (isSubmitted.value) return 'สอบแก้'
-  return 'เริ่มทำ'
+  return isLateFeeDue(lateFee.value)
+    ? `เริ่มทำ · ค่าทำหลังกำหนด ${lateFee.value!.amount} แต้ม`
+    : 'เริ่มทำ'
 })
 
 </script>
@@ -497,7 +503,7 @@ const startLabel = computed(() => {
               :class="notOpen ? 'cursor-not-allowed bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400' : 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white transition-all duration-300 hover:scale-105 hover:shadow-lg'"
             >
               <Icon :icon="notOpen ? 'fluent:lock-closed-24-filled' : isSubmitted ? 'fluent:arrow-rotate-clockwise-24-filled' : 'fluent:play-circle-24-filled'" class="w-8 h-8 flex-shrink-0" />
-              {{ startLabel }}
+              <span class="min-w-0 break-words">{{ startLabel }}</span>
             </button>
             <ul v-if="!isSubmitted" class="mx-auto mt-4 max-w-md space-y-2 text-left text-sm text-gray-600 dark:text-gray-300">
               <li v-if="quiz.time_limit" class="flex items-start gap-2">
@@ -515,6 +521,10 @@ const startLabel = computed(() => {
               <li class="flex items-start gap-2">
                 <Icon icon="fluent:checkmark-circle-16-regular" class="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-500" />
                 <span class="min-w-0 flex-1 break-words">กด "ส่งข้อสอบ" เมื่อทำเสร็จ แล้วรู้คะแนนทันที</span>
+              </li>
+              <li v-if="lateFeeText" class="flex items-start gap-2">
+                <Icon icon="fluent:coin-multiple-24-regular" class="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+                <span class="min-w-0 flex-1 break-words">{{ lateFeeText }}</span>
               </li>
               <li v-if="isOverdue" class="flex items-start gap-2">
                 <Icon icon="fluent:checkmark-circle-16-regular" class="mt-0.5 h-4 w-4 flex-shrink-0 text-indigo-500" />

@@ -38,6 +38,7 @@ const form = reactive({
   end_date: null as Date | null,
   time_limit: 60,
   passing_score: 50,
+  late_pp_fine: 0,
   is_active: true,
   shuffle_questions: false
 })
@@ -107,6 +108,7 @@ const applyQuizValues = (quiz: any) => {
   form.description = quiz.description || ''
   form.time_limit = quiz.time_limit || 60
   form.passing_score = quiz.passing_score || 50
+  form.late_pp_fine = 0
   form.shuffle_questions = Boolean(quiz.shuffle_questions)
   form.is_active = Boolean(quiz.is_active)
   
@@ -180,17 +182,28 @@ const duplicateQuiz = async (quiz: any) => {
   showSuggestions.value = false
 }
 
+const normalizedLateFee = computed(() => {
+  const value = Number(form.late_pp_fine)
+  return Number.isNaN(value) ? 0 : value
+})
+const isLateFeeValid = computed(() => {
+  const value = normalizedLateFee.value
+  return Number.isInteger(value) && value >= 0 && value <= 10000
+})
+
 // Validation
 const isFormValid = computed(() => {
   return form.title.trim() !== '' && 
          form.time_limit > 0 && 
          form.passing_score >= 0 && 
          form.passing_score <= 100 &&
+         isLateFeeValid.value &&
          (!form.start_date || !form.end_date || new Date(form.end_date) > new Date(form.start_date))
 })
 
 // Submit Handler
 const handleSubmit = async () => {
+  form.late_pp_fine = normalizedLateFee.value
   if (!isFormValid.value || isLoading.value) return
   
   isLoading.value = true
@@ -202,6 +215,7 @@ const handleSubmit = async () => {
         description: form.description,
         time_limit: form.time_limit,
         passing_score: form.passing_score,
+        late_pp_fine: normalizedLateFee.value,
         is_active: form.is_active,
         shuffle_questions: form.shuffle_questions,
         start_date: form.start_date ? form.start_date.toISOString() : null,
@@ -421,6 +435,12 @@ const handleSubmit = async () => {
                 />
                 <span class="absolute right-3 top-2.5 text-gray-500">%</span>
               </div>
+            </div>
+            <div class="min-w-0">
+              <label for="quiz-create-late-fee" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ค่าทำหลังกำหนด (แต้ม)</label>
+              <input id="quiz-create-late-fee" v-model.number="form.late_pp_fine" type="number" inputmode="numeric" min="0" max="10000" step="1" class="min-h-[44px] w-full min-w-0 px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent" />
+              <p class="mt-1 text-xs break-words text-gray-500 dark:text-gray-400">หักครั้งเดียวตอนนักเรียนเริ่มทำครั้งแรกหลังกำหนดส่ง · 0 = ไม่มีค่า · คนที่สมัครหลังกำหนดหรือแต้มไม่พอได้รับยกเว้น · ทำต่อและสอบแก้ไม่เสียเพิ่ม</p>
+              <p v-if="!isLateFeeValid" class="mt-1 text-xs break-words text-amber-600 dark:text-amber-400">ค่าทำหลังกำหนดต้องเป็นจำนวนเต็ม 0–10000</p>
             </div>
           </div>
 

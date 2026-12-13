@@ -1,4 +1,5 @@
 import { computed, unref, watch, type ComputedRef, type Ref } from 'vue'
+import type { QuizLateFee } from '~/composables/useQuizLateFee'
 
 /**
  * Student learning overview — single source of truth for
@@ -50,6 +51,7 @@ export interface MyLearningLesson {
 }
 
 export interface MyLearningQuiz {
+  late_fee: QuizLateFee
   id: number
   title: string
   url: string
