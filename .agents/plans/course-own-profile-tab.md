@@ -4,10 +4,11 @@
 > ฐานโค้ด: `main` @ `15ad9ebe` · ผ่านการวิจารณ์โดยผู้ช่วยตรวจ 2026-12-14 (แก้แล้ว 12 ข้อ)
 
 ## สถานะ (2026-12-14) · สาขา `feat/course-tab-own-profile`
-- ✅ **P2-b1 แท็บ** — agy (gemini-4-neon-high) · ตรวจแล้ว: 4 ไฟล์ +5/-5 · เกณฑ์ grep 6 ข้อผ่าน · `[id].vue` ไม่ถูกแตะ (D-D)
-- ✅ **P2-b2.1 ปิดช่องโหว่ backend** — codex (`task-mxmf9lgq-p6t8ta`) · ตรวจแล้ว: controller +40/-8 · เทสต์ใหม่ `CourseMemberOwnProfileTest` 9/9 ผ่านบน MySQL จริง · กันถอยหลัง `CourseMemberRemovalTest` 7/7 + `CourseGroup*` 17/17 ผ่าน · pint สะอาด (6 ไฟล์ที่ pint ตีกลับเป็นหนี้เดิม ไม่ใช่ของงานนี้)
-- ✅ **P2-b2 กติกาล็อก + `own-profile`** — codex (`task-mxmgc2u4-3zahre`) · ตรวจแล้ว: 3 ไฟล์ `+111/-7` + เทสต์ใหม่ `CourseMemberIdentityLockTest` 14/14 · `CourseMemberOwnProfileTest` 9/9 ยังเขียว · กันถอยหลัง `CourseGroupClassroomImportTest` 11/11 + `ClassroomStudent*` 10/10 · pint สะอาด (Claude แก้ line ending ของ `routes/learn/course.php` ที่ codex เขียนเป็น CRLF ทั้งไฟล์ — git normalize ให้อยู่แล้ว diff จึงเหลือ 1 บรรทัด) · **ยังไม่ commit**
-- ⬜ P2-b3 (การ์ดในแท็บข้อมูล) — พร้อมเริ่ม: หน้าเว็บอ่าน `data.locked[field].locked` กับ `.reason` จาก `GET /api/courses/{course}/members/{member}/own-profile` และต้องจัดการ 422 ที่มี `locked_fields`
+- ✅ **P2-b1 แท็บ** (commit `93f83b42`) — agy (gemini-4-neon-high) · ตรวจแล้ว: 4 ไฟล์ +5/-5 · เกณฑ์ grep 6 ข้อผ่าน · `[id].vue` ไม่ถูกแตะ (D-D)
+- ✅ **P2-b2.1 ปิดช่องโหว่ backend** (commit `220af751`) — codex (`task-mxmf9lgq-p6t8ta`) · ตรวจแล้ว: controller +40/-8 · เทสต์ใหม่ `CourseMemberOwnProfileTest` 9/9 ผ่านบน MySQL จริง · กันถอยหลัง `CourseMemberRemovalTest` 7/7 + `CourseGroup*` 17/17 ผ่าน · pint สะอาด (6 ไฟล์ที่ pint ตีกลับเป็นหนี้เดิม ไม่ใช่ของงานนี้)
+- ✅ **P2-b2 กติกาล็อก + `own-profile`** — codex (`task-mxmgc2u4-3zahre`) · ตรวจแล้ว: 3 ไฟล์ `+111/-7` + เทสต์ใหม่ `CourseMemberIdentityLockTest` 14/14 · `CourseMemberOwnProfileTest` 9/9 ยังเขียว · กันถอยหลัง `CourseGroupClassroomImportTest` 11/11 + `ClassroomStudent*` 10/10 · pint สะอาด (Claude แก้ line ending ของ `routes/learn/course.php` ที่ codex เขียนเป็น CRLF ทั้งไฟล์ — git normalize ให้อยู่แล้ว diff จึงเหลือ 1 บรรทัด) · commit `ba6e0bf4`
+- ✅ **P2-b3 การ์ดในแท็บข้อมูล** — codex (`task-mxmh435j-p12owl`) · ตรวจแล้ว: 4 ไฟล์ `+48/-122` (ลบการ์ดเก่า+ฟอร์ม ไม่แตะส่วนคะแนน) · เกณฑ์ 7 ข้อผ่าน · SFC ทั้ง 4 ไฟล์ parse + compileTemplate ผ่าน · **ยังไม่ commit**
+  - ⚠️ **ยังไม่ได้ตรวจจอจริง** — ต้องล็อกอินเป็นนักเรียน (user 2) ซึ่งเจ้าของทำเอง · สิ่งที่ต้องดู: การ์ดอยู่เหนือพับที่ 375px หรือไม่ (ถ้าไม่ ให้ส่ง `compact` ให้ `CourseHero` ของแท็บนี้ตาม P2-b3 ข้อ 4) · ความกว้างแท็บ "ผลการเรียน" · ฟิลด์ที่ล็อกต้องเป็นกล่องอ่านอย่างเดียวไม่ใช่ input
 
 ## 0. โจทย์ (คำสั่งเจ้าของ)
 1. นักเรียนคุ้นกับคำว่า **"ผลการเรียน"** มากกว่า "ภาพรวม" → เปลี่ยนชื่อแท็บ

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import MyCourseProfileCard from '~/components/learn/course/members/MyCourseProfileCard.vue'
 import CourseSupportPanel from '~/components/learn/course/points/CourseSupportPanel.vue'
 
 // Props from parent route
@@ -15,6 +16,7 @@ const injectedCourse = inject<Ref<any>>('course')
 const injectedAcademy = inject<Ref<any>>('academy')
 const injectedIsCourseAdmin = inject<Ref<boolean>>('isCourseAdmin')
 const injectedCourseMemberOfAuth = inject<Ref<any>>('courseMemberOfAuth')
+const courseMemberOfAuth = computed(() => injectedCourseMemberOfAuth?.value)
 const refreshCourse = inject<(force?: boolean) => void>('refreshCourse')
 
 // Unsaved changes guard
@@ -329,6 +331,13 @@ const respondToInvitation = async (accept: boolean) => {
 
 <template>
   <div v-if="course" class="flex flex-col gap-6">
+    <MyCourseProfileCard
+      v-if="courseMemberOfAuth?.id"
+      id="my-course-profile"
+      class="scroll-mt-20"
+      :course-id="course.id"
+      :member-id="courseMemberOfAuth.id"
+    />
     <!-- Invitation Alert Card -->
     <div v-if="pendingInvitation" class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl px-0 py-6 sm:px-6 relative overflow-hidden">
       <div class="absolute top-0 right-0 p-4 opacity-10">
