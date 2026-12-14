@@ -115,15 +115,6 @@ const fetchData = async () => {
             ...res
         };
         
-        // Populate form
-        if (data.value.member) {
-            form.value = {
-                member_name: data.value.member.member_name ?? '',
-                member_code: data.value.member.member_code != null ? String(data.value.member.member_code) : '',
-                order_number: data.value.member.order_number != null ? data.value.member.order_number : '',
-                group_id: data.value.member.group_id ?? null,
-            };
-        }
     } catch (e) {
         console.error(e);
     } finally {
@@ -191,58 +182,6 @@ const stats = computed(() => {
         scorePercent,
     };
 });
-
-// Profile Editing
-const form = ref({
-    member_name: '',
-    member_code: '',
-    order_number: '',
-    group_id: null,
-});
-const isSaving = ref(false);
-const saveSuccess = ref(false);
-
-const saveProfile = async () => {
-    isSaving.value = true;
-    saveSuccess.value = false;
-    try {
-        const payload = {
-            member_name: form.value.member_name || null,
-            member_code: form.value.member_code != null ? String(form.value.member_code) : null,
-            order_number: form.value.order_number !== '' ? Number(form.value.order_number) : null,
-            group_id: form.value.group_id ?? null,
-        };
-        await api.patch(`/api/courses/${props.courseId}/members/${props.memberId}/update-own-profile`, payload);
-        
-        // Update local data without refresh
-        if (data.value && data.value.member) {
-            Object.assign(data.value.member, payload);
-            // Update group details if needed
-            if (data.value.groups) {
-                if (payload.group_id) {
-                    const group = data.value.groups.find(g => g.id === payload.group_id);
-                    if (group) data.value.member.group = group;
-                } else {
-                    data.value.member.group = null;
-                }
-            }
-        }
-
-        swal.success('บันทึกข้อมูลเรียบร้อย');
-        saveSuccess.value = true;
-        setTimeout(() => saveSuccess.value = false, 3000);
-    } catch (e) {
-        console.error(e);
-        const status = e.response?.status || e.status;
-        if (status === 403) {
-            swal.error('คุณไม่มีสิทธิ์แก้ไขข้อมูลนี้ (Forbidden)', 'Access Denied');
-        } else {
-            swal.error(e.message || 'บันทึกข้อมูลไม่สำเร็จ', 'Error');
-        }
-    } finally {
-        isSaving.value = false;
-    }
-};
 
 const getScoreColor = (score, max) => {
     if (!max) return 'text-gray-500';
@@ -503,66 +442,41 @@ const showGradeAcceptance = computed(() => {
 
         <div v-else-if="data" class="animate-fade-in">
              
-             <!-- Profile Settings Card -->
-             <div class="bg-white dark:bg-gray-800 p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 mb-6">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-                    <div>
-                         <h3 class="text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                             <Icon icon="fluent:person-edit-24-filled" class="text-blue-500" />
-                             ข้อมูลส่วนตัว
-                             <span v-if="data.member?.role === 4" class="px-2 py-0.5 text-[10px] font-bold bg-purple-100 text-purple-700 rounded-full border border-purple-200">
-                                 ผู้ดูแลระบบ (Admin)
-                             </span>
-                             <span v-else class="px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-700 rounded-full border border-blue-200">
-                                 นักเรียน (Student)
-                             </span>
-                             <span v-if="sourceBadge" :class="['px-2 py-0.5 text-[10px] font-bold rounded-full border', sourceBadge.class]">
-                                 {{ sourceBadge.label }}
-                             </span>
-                         </h3>
-                         <p class="text-sm text-gray-500">แก้ไขข้อมูลพื้นฐานของคุณในรายวิชานี้ (หากเว้นว่างจะใช้ข้อมูลกลาง)</p>
-                    </div>
-                    <div class="px-4 py-2 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-lg text-sm font-medium">
-                        กลุ่มเรียน: {{ stats.groupName }}
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">เลขที่ (Order No.)</label>
-                        <input v-model="form.order_number" type="number" class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-sm focus:ring-blue-500 focus:border-blue-500" :placeholder="data.member?.effective_order_number || 'ระบุเลขที่...'" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">รหัสประจำตัว (Student ID)</label>
-                        <input v-model="form.member_code" type="text" class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-sm focus:ring-blue-500 focus:border-blue-500" :placeholder="data.member?.effective_member_code || 'ระบุรหัสประจำตัว...'" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ชื่อ-นามสกุล (Name)</label>
-                        <input v-model="form.member_name" type="text" class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-sm focus:ring-blue-500 focus:border-blue-500" :placeholder="data.member?.effective_member_name || 'ระบุชื่อ-นามสกุล...'" />
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">กลุ่มเรียน (Group)</label>
-                        <select v-model="form.group_id" class="w-full rounded-lg border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-sm focus:ring-blue-500 focus:border-blue-500">
-                            <option :value="null">-- ไม่ระบุกลุ่ม --</option>
-                            <option v-for="group in data.groups" :key="group.id" :value="group.id">
-                                {{ group.name }}
-                            </option>
-                        </select>
-                    </div>
-                </div>
-                
-                <div class="mt-6 flex items-center justify-end gap-3">
-                     <span v-if="saveSuccess" class="text-green-600 text-sm flex items-center animate-fade-in">
-                         <Icon icon="fluent:checkmark-circle-24-filled" class="mr-1" /> บันทึกเรียบร้อย
+             <!-- Course Profile Summary -->
+             <div class="bg-white dark:bg-gray-800 p-3 sm:p-6 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 mb-6">
+                 <div class="flex flex-wrap items-center gap-2 mb-4">
+                     <h3 class="min-w-0 flex-1 break-words text-lg font-bold text-gray-800 dark:text-white">ข้อมูลในรายวิชา</h3>
+                     <span v-if="data.member?.role === 4" class="flex-shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-bold bg-purple-100 text-purple-700 rounded-full border border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800">
+                         ผู้ดูแลระบบ (Admin)
                      </span>
-                     <button 
-                        @click="saveProfile" 
-                        :disabled="isSaving"
-                        class="min-h-[44px] sm:min-h-0 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center disabled:opacity-50 disabled:cursor-not-allowed">
-                        <Icon v-if="isSaving" icon="eos-icons:loading" class="mr-2 animate-spin" />
-                        {{ isSaving ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง' }}
-                     </button>
-                </div>
+                     <span v-else class="flex-shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-bold bg-blue-100 text-blue-700 rounded-full border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800">
+                         นักเรียน (Student)
+                     </span>
+                     <span v-if="sourceBadge" :class="['flex-shrink-0 whitespace-nowrap px-2 py-0.5 text-[10px] font-bold rounded-full border dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600', sourceBadge.class]">
+                         {{ sourceBadge.label }}
+                     </span>
+                 </div>
+                 <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm sm:text-base">
+                     <div class="min-w-0 break-words">
+                         <dt class="text-gray-500 dark:text-gray-400">เลขที่</dt>
+                         <dd class="text-gray-800 dark:text-gray-100">{{ data.member?.effective_order_number ?? '-' }}</dd>
+                     </div>
+                     <div class="min-w-0 break-words">
+                         <dt class="text-gray-500 dark:text-gray-400">รหัสประจำตัว</dt>
+                         <dd class="text-gray-800 dark:text-gray-100">{{ data.member?.effective_member_code || '-' }}</dd>
+                     </div>
+                     <div class="min-w-0 break-words">
+                         <dt class="text-gray-500 dark:text-gray-400">ชื่อ-นามสกุล</dt>
+                         <dd class="text-gray-800 dark:text-gray-100">{{ data.member?.effective_member_name || '-' }}</dd>
+                     </div>
+                     <div class="min-w-0 break-words">
+                         <dt class="text-gray-500 dark:text-gray-400">กลุ่มเรียน</dt>
+                         <dd class="text-gray-800 dark:text-gray-100">{{ stats.groupName }}</dd>
+                     </div>
+                 </dl>
+                 <NuxtLink v-if="!isCourseAdmin" :to="`/Learn/Courses/${props.courseId}#my-course-profile`" class="mt-4 inline-flex min-h-[44px] items-center text-sm text-blue-600 dark:text-blue-400">
+                     แก้ไขข้อมูลของฉัน →
+                 </NuxtLink>
              </div>
 
              <!-- Warning for No Order Number -->
@@ -570,9 +484,12 @@ const showGradeAcceptance = computed(() => {
                  <Icon icon="fluent:warning-24-filled" class="w-12 h-12 text-yellow-500 mx-auto mb-2" />
                  <h3 class="text-lg font-bold text-yellow-800 dark:text-yellow-200">ยังไม่มีเลขที่ (Order Number)</h3>
                  <p class="text-yellow-700 dark:text-yellow-300 mt-1">
-                     กรุณาระบุเลขที่ของคุณ หรือติดต่อผู้สอนเพื่อตรวจสอบข้อมูล <br>
+                     กรุณาไปที่แท็บข้อมูลเพื่อระบุเลขที่ของคุณ หรือติดต่อผู้สอนเพื่อตรวจสอบข้อมูล <br>
                      (ระบบแสดงคะแนนสำหรับนักเรียนที่มีเลขที่แล้วเท่านั้น)
                  </p>
+                 <NuxtLink :to="`/Learn/Courses/${props.courseId}#my-course-profile`" class="inline-flex min-h-[44px] items-center text-sm text-blue-600 dark:text-blue-400">
+                     ไปกรอกเลขที่
+                 </NuxtLink>
              </div>
 
              <!-- Header Stats (Only Show if canShowScore) -->

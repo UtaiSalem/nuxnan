@@ -539,7 +539,7 @@ onBeforeUnmount(() => {
           @click="toggleDetails"
         >
           <span class="min-w-0 flex-1 break-words text-sm sm:text-base font-semibold text-gray-900 dark:text-white">
-            รายละเอียดเพิ่มเติม · ข้อมูลของฉันในรายวิชา
+            รายละเอียดคะแนนรายข้อ
           </span>
           <Icon
             icon="fluent:chevron-down-24-regular"

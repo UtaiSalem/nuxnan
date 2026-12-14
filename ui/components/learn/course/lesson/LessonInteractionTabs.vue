@@ -1058,7 +1058,7 @@ const submitReply = async (parentComment: any) => {
           </template>
           <template v-else-if="nextAction === 'progress'">
             <Icon icon="fluent:checkmark-circle-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
-            <span class="min-w-0 text-center break-words">ทำครบทุกขั้นที่เปิดอยู่แล้ว · ดูภาพรวมการเรียน</span>
+            <span class="min-w-0 text-center break-words">ทำครบทุกขั้นที่เปิดอยู่แล้ว · ดูผลการเรียน</span>
           </template>
           <template v-else-if="nextAction === 'done'">
             <Icon icon="fluent:checkmark-circle-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />

@@ -34,6 +34,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class CourseMemberController extends Controller
 {
@@ -373,7 +374,7 @@ class CourseMemberController extends Controller
         return response()->json([
             'isCourseAdmin' => $course->isAdmin(auth()->user()),
             'course' => new CourseResource($course),
-            'member' => new CourseMemberResource($member),
+            'member' => new CourseMemberResource($this->attachIdentity($member)),
             'groups' => CourseGroupResource::collection($course->courseGroups),
             'lessons' => $lessons,
             'assignments' => $assignments,
@@ -542,9 +543,23 @@ class CourseMemberController extends Controller
 
     public function setActiveTab(Course $course, CourseMember $member, Request $request)
     {
-        $member->update([
-            'last_accessed_tab' => $request->tab,
+        if ($member->course_id !== $course->id) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลสมาชิก'], 404);
+        }
+
+        if ($member->user_id !== auth()->id()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $request->validate([
+            'tab' => 'required|integer|between:0,20',
         ]);
+
+        $member->update([
+            'last_accessed_tab' => (int) $request->tab,
+        ]);
+
+        return response()->json(['success' => true], 200);
     }
 
     // function update
@@ -558,7 +573,7 @@ class CourseMemberController extends Controller
             'member_name' => 'nullable|string|max:255',
             'order_number' => 'nullable|numeric',
             'member_code' => 'nullable|string|max:50',
-            'group_id' => 'nullable|exists:course_groups,id',
+            'group_id' => ['nullable', Rule::exists('course_groups', 'id')->where('course_id', $course->id)],
             'course_member_status' => 'nullable|in:0,1',
         ]);
 
@@ -727,6 +742,10 @@ class CourseMemberController extends Controller
     {
         $members = $course->courseMembers()->with(['user' => fn ($q) => $q->withCardCounts(), 'group'])->where('course_member_status', 0)->latest()->paginate();
 
+        foreach ($members as $member) {
+            $this->attachIdentity($member);
+        }
+
         return response()->json([
             'course' => new CourseResource($course),
             'groups' => CourseGroupResource::collection($course->courseGroups),
@@ -774,7 +793,7 @@ class CourseMemberController extends Controller
             'read_status' => false,
         ]);
 
-        return new CourseMemberResource($member->load('user', 'group'));
+        return new CourseMemberResource($this->attachIdentity($member->load('user', 'group')));
     }
 
     public function rejectRequest(Course $course, CourseMember $member)
@@ -888,7 +907,7 @@ class CourseMemberController extends Controller
             'course' => new CourseResource($course),
             'lessons' => LessonResource::collection($course->courseLessons),
             'groups' => CourseGroupResource::collection($course->courseGroups),
-            'member' => new CourseMemberResource($course_member),
+            'member' => new CourseMemberResource($this->attachIdentity($course_member)),
             'assignments' => AssignmentResource::collection($course->courseAssignments),
             'quizzes' => CourseQuizResource::collection($course->courseQuizzes),
             'courseMemberOfAuth' => $course->courseMembers()->where('user_id', auth()->id())->first(),
@@ -1096,7 +1115,7 @@ class CourseMemberController extends Controller
             'course' => new CourseResource($course),
             'lessons' => $lessons,
             'groups' => CourseGroupResource::collection($course->courseGroups),
-            'member' => new CourseMemberResource($course_member),
+            'member' => new CourseMemberResource($this->attachIdentity($course_member)),
             'assignments' => $assignments,
             'quizzes' => $quizzes->concat($lessonQuizList),
             'courseMemberOfAuth' => $course_member,
@@ -1171,7 +1190,7 @@ class CourseMemberController extends Controller
 
         return response()->json([
             'success' => true,
-            'member' => new CourseMemberResource($member),
+            'member' => new CourseMemberResource($this->attachIdentity($member)),
             'stats' => $stats,
         ]);
     }
@@ -1198,7 +1217,7 @@ class CourseMemberController extends Controller
 
         return response()->json([
             'success' => true,
-            'member' => new CourseMemberResource($member),
+            'member' => new CourseMemberResource($this->attachIdentity($member)),
         ]);
     }
 
@@ -1231,7 +1250,7 @@ class CourseMemberController extends Controller
 
         return response()->json([
             'success' => true,
-            'member' => new CourseMemberResource($member),
+            'member' => new CourseMemberResource($this->attachIdentity($member)),
             'completion_percentage' => $completionPercentage,
         ]);
     }
@@ -1672,11 +1691,56 @@ class CourseMemberController extends Controller
         }
     }
 
+    private function attachIdentity(CourseMember $member): CourseMember
+    {
+        $member->identity_data = $this->identityService->resolve($member->user, $member->course);
+
+        return $member;
+    }
+
+    public function ownProfile(Course $course, CourseMember $member)
+    {
+        if ($member->course_id !== $course->id) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลสมาชิก'], 404);
+        }
+
+        if ($member->user_id !== auth()->id()) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        $identity = $this->identityService->resolve($member->user, $member->course);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'member_id' => $member->id,
+                'values' => [
+                    'member_name' => $member->member_name,
+                    'member_code' => $member->member_code,
+                    'order_number' => $member->order_number,
+                    'group_id' => $member->group_id,
+                ],
+                'effective' => [
+                    'member_name' => $identity['member_name'],
+                    'member_code' => $identity['member_code'],
+                    'order_number' => $identity['order_number'],
+                ],
+                'identity_source' => $identity['source'],
+                'locked' => $this->identityService->lockedFields($member),
+                'groups' => $course->courseGroups()->reorder('sort_order')->orderBy('name')->get(['id', 'name']),
+            ],
+        ]);
+    }
+
     /**
      * Update own profile - allows students to update their own member information
      */
     public function updateOwnProfile(Course $course, CourseMember $member, Request $request)
     {
+        if ($member->course_id !== $course->id) {
+            return response()->json(['success' => false, 'message' => 'ไม่พบข้อมูลสมาชิก'], 404);
+        }
+
         // Check if the authenticated user is the owner of this member record
         if ($member->user_id !== auth()->id()) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
@@ -1691,8 +1755,30 @@ class CourseMemberController extends Controller
             'member_name' => 'nullable|string|max:255',
             'order_number' => 'nullable|numeric',
             'member_code' => 'nullable|string|max:50',
-            'group_id' => 'nullable|exists:course_groups,id',
+            'group_id' => ['nullable', Rule::exists('course_groups', 'id')->where('course_id', $course->id)],
         ]);
+
+        if ($request->has('group_id') && $request->group_id != $member->group_id
+            && $course->courseGroups()->whereKey($request->group_id)->where('privacy', 'private')->exists()) {
+            return response()->json(['success' => false, 'message' => 'กลุ่มนี้เป็นกลุ่มปิด ต้องส่งคำขอเข้าร่วมจากหน้ากลุ่ม'], 422);
+        }
+
+        $locked = $this->identityService->lockedFields($member);
+        $lockedNames = [];
+        foreach ($locked as $field => $state) {
+            if ($state['locked'] === true && $request->has($field) && $request->input($field) != $member->{$field}) {
+                $lockedNames[] = $field;
+            }
+        }
+
+        if ($lockedNames) {
+            return response()->json([
+                'success' => false,
+                'message' => 'ข้อมูลบางรายการมาจากทะเบียนของโรงเรียน แก้ไขเองไม่ได้',
+                'locked_fields' => $lockedNames,
+                'locked' => $locked,
+            ], 422);
+        }
 
         // Handle group_id change
         if ($request->has('group_id') && $request->group_id != $member->group_id) {
@@ -1703,11 +1789,19 @@ class CourseMemberController extends Controller
             }
         }
 
-        $member->update([
-            'member_name' => $request->member_name,
-            'order_number' => $request->filled('order_number') ? (int) $request->order_number : null,
-            'member_code' => $request->member_code,
-        ]);
+        $data = [];
+
+        if ($request->has('member_name')) {
+            $data['member_name'] = $request->member_name;
+        }
+        if ($request->has('order_number')) {
+            $data['order_number'] = $request->filled('order_number') ? (int) $request->order_number : null;
+        }
+        if ($request->has('member_code')) {
+            $data['member_code'] = $request->member_code;
+        }
+
+        $member->update($data);
 
         return response()->json([
             'success' => true,

@@ -70,6 +70,8 @@ class LearnerIdentityService
                 if ($student) {
                     $classroomStudent = ClassroomStudent::where('student_id', $student->id)
                         ->where('academic_year_id', $currentYear->id)
+                        ->where('status', 'active')
+                        ->orderBy('id')
                         ->first();
 
                     if ($classroomStudent && ! empty($classroomStudent->student_number)) {
@@ -85,6 +87,45 @@ class LearnerIdentityService
         }
 
         return $identity;
+    }
+
+    public function lockedFields(CourseMember $member): array
+    {
+        $course = $member->course;
+        $user = $member->user;
+        $locked = array_fill_keys(['member_name', 'member_code', 'order_number', 'group_id'], [
+            'locked' => false, 'reason' => null,
+        ]);
+
+        if (! $course->academy_id || (int) $member->role === 4 || $course->isAdmin($user)) {
+            return $locked;
+        }
+
+        if (! empty($member->order_number)) {
+            $currentYear = AcademicYear::where('academy_id', $course->academy_id)
+                ->where('is_current', true)->first();
+            $student = Student::where('user_id', $user->id)
+                ->where('academy_id', $course->academy_id)->first();
+
+            if ($currentYear && $student && ClassroomStudent::where('student_id', $student->id)
+                ->where('academic_year_id', $currentYear->id)
+                ->where('status', 'active')
+                ->whereNotNull('student_number')->where('student_number', '!=', 0)->exists()) {
+                $locked['order_number'] = ['locked' => true, 'reason' => 'เลขที่มาจากทะเบียนห้องเรียน · แจ้งครูผู้สอนเพื่อแก้ไข'];
+            }
+        }
+
+        if (! empty($member->member_code) && AcademyMember::where('academy_id', $course->academy_id)
+            ->where('user_id', $user->id)->where('status', 2)
+            ->whereNotNull('member_code')->whereNotIn('member_code', ['', '0'])->exists()) {
+            $locked['member_code'] = ['locked' => true, 'reason' => 'รหัสประจำตัวมาจากทะเบียนสถาบัน · แจ้งครูผู้สอนเพื่อแก้ไข'];
+        }
+
+        if (! empty($member->group_id) && $member->group?->classroom_synced_at !== null) {
+            $locked['group_id'] = ['locked' => true, 'reason' => 'กลุ่มเรียนกำหนดจากห้องเรียน · แจ้งครูผู้สอนเพื่อแก้ไข'];
+        }
+
+        return $locked;
     }
 
     /**
