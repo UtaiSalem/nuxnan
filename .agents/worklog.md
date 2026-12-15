@@ -5303,3 +5303,10 @@ Q3 scope รอบนี้ (ปิด P0+P1 ของ staff ก่อน · G15
   - Vitest: 9 test files, 81 tests passed (added 11 tests in `tests/typing-routing.spec.ts`).
   - PHPUnit: `TypingCurriculumTest` 7 tests, 5,691 assertions passed.
   - `@vue/compiler-sfc`: All 7 related SFC components compiled cleanly.
+
+
+## 2026-12-16 — DS4 documentation clarification (documentation only)
+- User requested documenting the later approved course direct donation claim policy; no application code changed.
+- Updated `.agents/school-tier-monetization.md`: campaign claims still pay full `points_per_claim`; direct donation claims use the four-way percentage split (210/30/20/10 at cost 270), missing-referrer fallback, rounding and reservation.
+- Evidence: Claude session `9d64d5dc-e477-49b5-a872-cdcc4edd8580`, lines 606/610 (explicit split proposal followed by implementation approval), 835/839 (reported split followed by commit approval), 1187 (merge approval); course implementation commit `fc7c5b02`.
+- Validation: scoped documentation diff/read-back and archive tag hash check; no runtime tests needed. Archive tag preserved; no commit created.

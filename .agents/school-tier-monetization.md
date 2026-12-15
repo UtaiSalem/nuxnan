@@ -70,7 +70,40 @@
 | **DS1** | **ยุบ `campaign_type=support` ทิ้ง** — บริจาคผ่าน `course_donates`/`academy_donates` เท่านั้น | ลบ support path ใน `SupportPaymentService::distributeSupport`/`payWithWallet`, `CampaignController::store` (support branch), `StoreCampaignRequest` (type=support) → `adverts` เหลือ "โฆษณา" อย่างเดียว · แก้บั๊กจ่ายซ้ำ ~190% หายเอง |
 | **DS2** | **โฆษณาโรงเรียนใช้ delivery pipeline + RevenueSharePolicy** (student 60 / course 25 / academy 10 / platform 5 เข้ากองทุนวิชา) — ต่างจาก public โดยตั้งใจ | ใช้ `AdDeliveryService` + `RewardDistributionService` (สร้างแล้ว) · **ต้อง verify จริงเพราะ 0 rows ไม่เคยรัน** · public คง legacy แยก |
 | **DS3** | **ถอนเงินรายวิชา = จ่าย pp เข้าเจ้าของ** (คงโค้ดปัจจุบัน `CoursePointWithdrawalService::markPaid`) เจ้าของแปลง pp→wallet→ธนาคารเอง | ⚠️ **payout-proof slip ที่ markPaid บังคับอยู่ = ซ้ำซ้อน** (การโอนเงินจริงเกิดที่ wallet withdrawal ที่มี KYC แล้ว) → เสนอลบ requirement นี้ (รอ confirm — ดู §4c) |
-| **DS4** | **การกดรับแต้มรายวิชา: ไม่หักส่วนแบ่ง** จ่าย `points_per_claim` เต็มให้ผู้เรียน | คง `grantCampaignClaim` เดิม (ไม่ใส่ platform/suggester cut แบบ public) · แพลตฟอร์มได้จากขาโฆษณา 5% เท่านั้นในระดับวิชา |
+| **DS4** | **Campaign claim รายวิชาจ่ายเต็ม** `points_per_claim`; **direct donation claim แบ่ง 4 ทาง** ตามมติภายหลัง 2026-08-05 | `grantCampaignClaim` ไม่หักส่วนแบ่ง; `CourseClaimService` แบ่งผู้กดรับ/ผู้แนะนำ/รายวิชา/platform เป็น 210/30/20/10 เมื่อหักกอง 270 PP — ดูรายละเอียดและหลักฐานด้านล่าง |
+
+### DS4 — แยกสอง flow ตามมติภายหลัง (2026-08-05)
+
+มติ 2026-07-24 ยังคงใช้กับ **campaign claim**; การอนุมัติภายหลังเพิ่ม **direct donation claim** เป็นอีก flow จึงไม่ใช้ข้อความเดิมว่าแพลตฟอร์มมีรายได้จากโฆษณา 5% เท่านั้นกับทุก flow ของรายวิชา
+
+| Flow | แหล่งแต้มและการจ่าย | Implementation |
+|---|---|---|
+| Campaign claim (manual / lesson / quiz) | หักกองทุนตาม `points_per_claim` และจ่ายจำนวนเดียวกันเต็มให้ผู้เรียน ไม่มีส่วนแบ่งผู้แนะนำ/รายวิชา/platform ใน claim นี้ | `CoursePointAccountService::grantCampaignClaim` — คง DS4 เดิม |
+| Direct donation claim | สมาชิกกดรับจากรายการบริจาคแต้มโดยไม่ต้องให้เจ้าของสร้าง campaign; `cost = min(remaining_points, 270)`; ใช้สัดส่วน 77.78% / 11.11% / 7.41% / ยอดเศษให้ platform | `CourseClaimService` — เมื่อ cost=270 และมีผู้แนะนำที่เข้าเงื่อนไข: ผู้กดรับ 210 / ผู้แนะนำ 30 / กองทุนรายวิชา 20 / platform 10 |
+
+- ถ้าไม่มีผู้แนะนำที่เข้าเงื่อนไข ส่วนผู้แนะนำเข้ากองทุนรายวิชา: ที่ cost=270 เป็น **210/0/50/10**
+- ก้อนเล็กกว่า 270 คำนวณตามสัดส่วนและปัดเป็น PP จำนวนเต็ม; platform รับยอดคงเหลือเพื่อให้ผลรวมเท่ากับ cost ไม่ใช่จ่าย 210/30/20/10 ตายตัวทุกก้อน
+- แต้มบริจาคสำหรับ direct claim ถูกกันไว้ใน `reserved_balance`; ตอน claim หักบัญชีกองทุนและปล่อยยอดกันก่อนแจก เพื่อไม่ให้ถอน/ใช้ยอดเดียวกันซ้ำ
+- สูตรนี้เป็นของ donation claim ไม่ใช่สูตร ad revenue ตาม DS2 และไม่เปลี่ยนให้ campaign claim ต้องแบ่งสี่ทาง
+
+**หลักฐานการอนุมัติ (เวลาประเทศไทย UTC+07:00):**
+
+Session Claude `9d64d5dc-e477-49b5-a872-cdcc4edd8580` ที่ `C:/Users/Bhupha/.claude/projects/C--wamp64-www-nuxnan/9d64d5dc-e477-49b5-a872-cdcc4edd8580.jsonl`:
+
+1. 2026-08-05 06:16 (บรรทัด 408): ผู้ใช้ขอ flow รายวิชาที่ไม่ต้องสร้าง campaign เอง โดยตอนแรกกล่าวถึง 240 แต้ม; ผู้ช่วยชี้แจงตัวเลขจริงของ public/academy ที่ 06:18 (บรรทัด 423)
+2. 06:52 (บรรทัด 606): ผู้ช่วยเสนอชัดเจนว่า “บริจาคเข้าเป็นก้อน FIFO, กดรับปุ่มเดียว, แบ่ง 210/30/20 รายวิชา/10, ไม่มีชั้นแคมเปญ” และถามให้เขียนแผนแล้วส่ง agy
+3. **07:08 (บรรทัด 610): ผู้ใช้ตอบ “เขียนแผนแล้วส่ง agy ต่อเลย”** — อนุมัติให้ดำเนินการหลังข้อเสนอที่ระบุสูตรโดยตรง ไม่ใช่ผู้ใช้พิมพ์สูตรซ้ำเอง
+4. 07:52 (บรรทัด 835): รายงานผลทดสอบ `210 / 30 / 20 วิชา / 10 = 270`; **08:09 (บรรทัด 839): ผู้ใช้สั่ง “แยก commit ตามนี้เลย”**
+5. 08:12 (บรรทัด 876): รายงาน commit `fc7c5b02`; **13:14 (บรรทัด 1187): ผู้ใช้สั่ง “merge เข้า main เลย”**
+
+**Commit อ้างอิง:**
+
+- `5ade3581e4ea336f128130b02f7bcfd31174c529` — PR #10, DS4 และ school-tier เดิม; snapshot ก่อนการเปลี่ยน flow คือ `b49a2d2f5e34ebaa950c4baffe9e6a5b7ba44bb7`
+- `a063cec9fc478d56683f09f61d75ec30ddf0e416` — academy direct claim เป็นต้นแบบ; ขณะนั้นระบุว่า course ยัง campaign-based
+- `72d27936f8daab2f7e0831df15436fc2bc6bd955` — แก้ academy claim ให้หักกองทุนจริงและกันยอด ไม่ได้เปลี่ยนสูตรแบ่ง
+- `fc7c5b02389ff5911f3cac2072196a11508bbada` — เพิ่ม course direct FIFO donation claim พร้อมสูตรแบ่งสี่ทางและ reservation โดยเก็บ manual campaign เดิมไว้
+
+หมายเหตุการตรวจหลักฐาน 2026-12-16: เป็นการปรับเอกสารให้ตรงกับคำอนุมัติใน session และ implementation ที่มีอยู่ ไม่ใช่มติเปลี่ยนสูตรใหม่ในวันนี้; tag `archive/codex-monetization-2026-07` คงไว้เป็นหลักฐานเดิม
 
 ## 4c. มติเพิ่มเติม (user, 2026-07-24)
 - **DS5:** ถอนวิชา = pp เข้าเจ้าของ (ภายใน) → **ลบ payout-proof slip requirement ที่ `markPaid`** (การโอนเงินจริง+KYC+สลิป เกิดตอนเจ้าของถอน wallet→ธนาคาร ที่มีอยู่แล้ว) · maker-checker คงไว้ได้
@@ -87,7 +120,7 @@
 3. **P0 #1** `CourseDonateService::createPointDonation` เซ็ต `remaining_points = points_amount` (donor-mode claim ถึงจะทำงาน)
 4. **DS5** ลบ payout-proof requirement ที่ `CoursePointWithdrawalAdminController::markPaid` + FormRequest
 5. **DS2** verify ad delivery pipeline + revenue split (student 60/course 25/academy 10/platform 5) ด้วยข้อมูลทดสอบ (0 rows = ไม่เคยรัน)
-6. **DS3/DS4** = คงเดิม ไม่แตะ
+6. **DS3/DS4** = คงเดิมใน Batch A–E; DS4 สำหรับ direct donation claim มีมติภายหลัง 2026-08-05 ตามรายละเอียดด้านบน
 7. **DS7** เปิด guest บริจาค: ผ่อน auth ที่ slip path ของ course/academy donation + lock beneficiary ฝั่ง server (donor_id = null เมื่อ guest) · guest โฆษณา → epic D4 แยก
 8. **DS8** สร้าง `AcademyPointWithdrawal` (mirror CoursePointWithdrawal, pp→owner, ไม่มี payout-proof)
 9. schedule `risk:scan` (P1 #18 — ยกมาจาก public ด้วย)

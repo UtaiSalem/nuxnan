@@ -5240,3 +5240,10 @@ async function submitCardRequest(studentId, requestType, reason?, requester?) {
 - Reproduction: compiled and executed actual SFC setup in memory with mocked API returning unlocked stage 20 (level 2, th), initial state level 1/en; after openStage and nextTick: activeStage=20, selectedLevel=2, selectedLang=th, viewState=map. Suggested fix: separate manual map-filter changes from stage synchronization or await watcher/map refresh before prepareStageRound, then add actual-component regression coverage.
 - Verification: 19 tests passed across typing-routing, typing-curriculum and typing-input; 6 changed/new routing SFCs compiled; installed route generator reports no duplicate course names after catch-all param rename; git diff --check passed (CRLF warnings only).
 - Test gap: typing-routing.spec.ts constructs its own route table and copies syncModeFromQuery rather than executing page middleware/components, so it cannot catch the confirmed watcher regression. Full build/browser navigation not independently rerun in this review.
+
+
+## 2026-12-16 — DS4 documentation clarification (documentation only)
+- User requested documenting the later approved course direct donation claim policy; no application code changed.
+- Updated `.agents/school-tier-monetization.md`: campaign claims still pay full `points_per_claim`; direct donation claims use the four-way percentage split (210/30/20/10 at cost 270), missing-referrer fallback, rounding and reservation.
+- Evidence: Claude session `9d64d5dc-e477-49b5-a872-cdcc4edd8580`, lines 606/610 (explicit split proposal followed by implementation approval), 835/839 (reported split followed by commit approval), 1187 (merge approval); course implementation commit `fc7c5b02`.
+- Validation: scoped documentation diff/read-back and archive tag hash check; no runtime tests needed. Archive tag preserved; no commit created.
