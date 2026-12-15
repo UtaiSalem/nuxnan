@@ -129,6 +129,32 @@ class LearnerIdentityService
     }
 
     /**
+     * Rejection payload for a learner changing their OWN group, or null when they
+     * are free to move.
+     *
+     * The lock follows the member's CURRENT group: once the school registry owns
+     * it (course_groups.classroom_synced_at), only a teacher may move them. Every
+     * self-service path that writes course_members.group_id asks this method, so
+     * the rule and its wording stay in one place. Teachers are exempt through
+     * lockedFields() — no academy, role 4, or Course::isAdmin() locks nothing.
+     */
+    public function groupLockPayload(CourseMember $member): ?array
+    {
+        $state = $this->lockedFields($member)['group_id'];
+
+        if ($state['locked'] !== true) {
+            return null;
+        }
+
+        return [
+            'success' => false,
+            'message' => $state['reason'],
+            'locked_fields' => ['group_id'],
+            'locked' => ['group_id' => $state],
+        ];
+    }
+
+    /**
      * Auto-populate course member identity fields if they are empty
      */
     public function autoPopulate(CourseMember $member): void

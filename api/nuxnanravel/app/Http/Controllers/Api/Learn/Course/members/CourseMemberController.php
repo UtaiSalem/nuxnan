@@ -397,6 +397,13 @@ class CourseMemberController extends Controller
             ->first();
 
         if ($existingMember) {
+            // Moving yourself to another group is a self-service group change:
+            // blocked once the school registry owns your current group.
+            if ($request->group_id && $request->group_id != $existingMember->group_id
+                && ($lock = $this->identityService->groupLockPayload($existingMember))) {
+                return response()->json($lock, 422);
+            }
+
             if ($request->group_id) {
                 $existingMember->group_id = $request->group_id;
                 $existingMember->save();
