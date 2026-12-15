@@ -9,11 +9,14 @@ use App\Models\Course;
 use App\Models\CourseGroup;
 use App\Models\CourseGroupMember;
 use App\Models\CourseMember;
+use App\Services\LearnerIdentityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class CourseGroupMemberController extends Controller
 {
+    public function __construct(protected LearnerIdentityService $identityService) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -36,6 +39,17 @@ class CourseGroupMemberController extends Controller
     public function store(Course $course, CourseGroup $group)
     {
         $user = auth()->user();
+
+        // Resolved before any write: joining another group is a self-service group
+        // change, blocked once the school registry owns the current one.
+        $courseMember = CourseMember::where('course_id', $course->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($courseMember && $group->id != $courseMember->group_id
+            && ($lock = $this->identityService->groupLockPayload($courseMember))) {
+            return response()->json($lock, 422);
+        }
 
         // Check if already a member
         $existingMember = CourseGroupMember::where('group_id', $group->id)
@@ -86,7 +100,6 @@ class CourseGroupMemberController extends Controller
         // For now, let's keep logic similar to before but safe.
         $courseAutoAcceptMembers = ($course->courseSettings->auto_accept_members ?? 1) === 0 ? 0 : 1;
 
-        $courseMember = CourseMember::where('course_id', $course->id)->where('user_id', $user->id)->first();
         if ($courseMember) {
             // Only switch focus if approved
             if ($requestStatus === 'approved') {
@@ -272,6 +285,17 @@ class CourseGroupMemberController extends Controller
     public function leave(Course $course, CourseGroup $group)
     {
         $userId = auth()->id();
+
+        // Walking out of the registry-owned group you are actually in is a
+        // self-service group change; a teacher has to move you out.
+        $courseMember = CourseMember::where('course_id', $course->id)
+            ->where('user_id', $userId)
+            ->first();
+
+        if ($courseMember && (int) $courseMember->group_id === $group->id
+            && ($lock = $this->identityService->groupLockPayload($courseMember))) {
+            return response()->json($lock, 422);
+        }
 
         $left = DB::transaction(function () use ($course, $group, $userId) {
             // Remove the group membership row (approved or pending)
