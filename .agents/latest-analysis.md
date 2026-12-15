@@ -5247,3 +5247,8 @@ async function submitCardRequest(studentId, requestType, reason?, requester?) {
 - Updated `.agents/school-tier-monetization.md`: campaign claims still pay full `points_per_claim`; direct donation claims use the four-way percentage split (210/30/20/10 at cost 270), missing-referrer fallback, rounding and reservation.
 - Evidence: Claude session `9d64d5dc-e477-49b5-a872-cdcc4edd8580`, lines 606/610 (explicit split proposal followed by implementation approval), 835/839 (reported split followed by commit approval), 1187 (merge approval); course implementation commit `fc7c5b02`.
 - Validation: scoped documentation diff/read-back and archive tag hash check; no runtime tests needed. Archive tag preserved; no commit created.
+
+
+## 2026-12-16 — Monetization audit final handoff for Claude
+- See `.agents/monetization-audit-handoff-2026-12-16.md` for full evidence, session approval, worktree absence and verification of origin/main b7cbca48 plus unchanged archive tag at b49a2d2f.
+- Prepared at user request after successful commit/tag pushes; handoff documents are not committed/pushed. Direct notification to Claude was unavailable; receipt is not confirmed.
