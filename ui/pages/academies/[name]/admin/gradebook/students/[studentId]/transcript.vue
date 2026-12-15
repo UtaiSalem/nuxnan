@@ -4,6 +4,7 @@
  * หน้าดูรายละเอียดผลการเรียนนักเรียนสำหรับ Admin
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
@@ -11,12 +12,10 @@ definePageMeta({
 
 const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 const studentId = computed(() => route.params.studentId as string)
 
 // State
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
 const isLoading = ref(true)
 const student = ref<any>(null)
 const transcripts = ref<any[]>([])
@@ -24,19 +23,9 @@ const selectedTranscript = ref<any>(null)
 const annualTranscripts = ref<any[]>([])
 const viewMode = ref<'semester' | 'annual'>('semester')
 
-const { fetchMyRole } = useAcademyRole(academyId)
-
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      
-      await fetchData()
-    }
+    await fetchData()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

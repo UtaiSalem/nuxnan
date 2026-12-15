@@ -5,13 +5,12 @@
  */
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName, can } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const members = ref<any[]>([])
 const roles = ref<any[]>([])
 const tags = ref<any[]>([])
@@ -134,10 +133,6 @@ const activeFiltersCount = computed(() => {
   if (selectedMemberType.value) count++
   return count
 })
-
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
 
 // Stats
 const stats = ref({
@@ -275,42 +270,30 @@ const groupedMembers = computed(() => {
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!can('members.view')) {
-        navigateTo(`/academies/${academyName.value}/admin`)
-        return
-      }
-      
-      // Check if student filter cookie exists (from /students page)
-      const studentFilter = useCookie('academy-members-student-filter')
-      if (studentFilter.value === 'student') {
-        selectedMemberType.value = 'student'
-        // Clear the cookie after applying the filter
-        studentFilter.value = null
-      }
-      
-      // Make API calls more resilient - if one fails, the others should still work
-      // fetchMembers and fetchStats are critical, fetchTags and fetchFilterOptions are secondary
-      const criticalCalls = [fetchMembers(), fetchStats()]
-      const secondaryCalls = [fetchRoles(), fetchTags(), fetchFilterOptions()]
-      
-      // Wait for critical calls to complete
-      await Promise.allSettled(criticalCalls)
-      
-      // Secondary calls can fail without breaking the page
-      await Promise.allSettled(secondaryCalls)
-      
-      // Check if critical data loaded successfully
-      if (members.value.length === 0 && !isLoadingMembers.value) {
-        // Members failed to load, set error state
-        hasError.value = true
-        error.value = 'Failed to load members data. Please try again.'
-      }
+    // Check if student filter cookie exists (from /students page)
+    const studentFilter = useCookie('academy-members-student-filter')
+    if (studentFilter.value === 'student') {
+      selectedMemberType.value = 'student'
+      // Clear the cookie after applying the filter
+      studentFilter.value = null
+    }
+    
+    // Make API calls more resilient - if one fails, the others should still work
+    // fetchMembers and fetchStats are critical, fetchTags and fetchFilterOptions are secondary
+    const criticalCalls = [fetchMembers(), fetchStats()]
+    const secondaryCalls = [fetchRoles(), fetchTags(), fetchFilterOptions()]
+    
+    // Wait for critical calls to complete
+    await Promise.allSettled(criticalCalls)
+    
+    // Secondary calls can fail without breaking the page
+    await Promise.allSettled(secondaryCalls)
+    
+    // Check if critical data loaded successfully
+    if (members.value.length === 0 && !isLoadingMembers.value) {
+      // Members failed to load, set error state
+      hasError.value = true
+      error.value = 'Failed to load members data. Please try again.'
     }
   } catch (err) {
     // Set error state for user-friendly feedback

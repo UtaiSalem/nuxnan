@@ -1,22 +1,17 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
-const academy = ref<any>(null)
 const isLoading = ref(true)
 const isLoadingWorkload = ref(false)
-
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
-const canView = computed(() => isAdmin.value || can('schedule.view') || can('academy.view'))
 
 const academicYears = ref<any[]>([])
 const selectedAcademicYear = ref<number | null>(null)
@@ -45,19 +40,7 @@ const availableSemesters = computed(() => {
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!canView.value) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-      
-      await fetchAcademicYears()
-    }
+    await fetchAcademicYears()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

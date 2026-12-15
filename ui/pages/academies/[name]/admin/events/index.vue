@@ -4,20 +4,16 @@
  * รายการกิจกรรม + filter + สร้าง/แก้ไขผ่าน EventFormModal
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import EventFormModal from '~/components/academy/events/EventFormModal.vue'
 import EventTypeBadge from '~/components/academy/events/EventTypeBadge.vue'
 import { schoolEventTypesByGroup } from '~/constants/schoolEventTypes'
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
 const api = useApi()
 const eventsApi = useSchoolEvents()
-const academyName = computed(() => route.params.name as string)
-
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
-const { isAdmin, can, fetchMyRole } = useAcademyRole(academyId)
+const { academy, academyId, academyName } = useAcademyAdminContext()
 
 const events = ref<any[]>([])
 const groups = ref<any[]>([])
@@ -47,17 +43,7 @@ const stats = computed(() => {
 
 onMounted(async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}`)
-    if (res.success) {
-      academy.value = res.academy
-      academyId.value = res.academy.id
-      await fetchMyRole()
-      if (!isAdmin.value && !can('events.manage')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-      await Promise.all([loadEvents(), loadGroups()])
-    }
+    await Promise.all([loadEvents(), loadGroups()])
   } finally {
     isLoading.value = false
   }

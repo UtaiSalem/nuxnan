@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { useStudentImportService } from '~/services/studentImportService'
 
 definePageMeta({
   layout: 'main',
 })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
+const { academyId, academyName } = useAcademyAdminContext()
 
 const { listBatches } = useStudentImportService()
 
@@ -50,9 +49,7 @@ const formatDate = (dateStr: string) => {
   return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }) + ' ' + d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 }
 
-watch(academyId, (id) => {
-  if (id) fetchBatches()
-}, { immediate: true })
+onMounted(fetchBatches)
 </script>
 
 <template>

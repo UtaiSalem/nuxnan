@@ -136,10 +136,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
 import MemberTagFormModal from '~/components/learn/member/MemberTagFormModal.vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 interface Tag {
   id: number
@@ -152,12 +152,8 @@ interface Tag {
   sort_order: number
 }
 
-const route = useRoute()
 const api = useApi()
-const { can, fetchMyRole } = useAcademyRole(academyId)
-
-const academyName = computed(() => route.params.name as string)
-const academyId = ref<number | null>(null)
+const { academyId, academyName, can } = useAcademyAdminContext()
 
 const loading = ref(true)
 const tags = ref<Tag[]>([])
@@ -169,25 +165,8 @@ const selectedTag = ref<Tag | null>(null)
 const canManage = computed(() => can('members.manage'))
 
 onMounted(async () => {
-  await fetchAcademyId()
-  await fetchMyRole()
-  if (!can('members.view')) {
-    await navigateTo(`/academies/${academyName.value}/admin`)
-    return
-  }
   await fetchTags()
 })
-
-async function fetchAcademyId() {
-  try {
-    const response = await api.get(`/api/academies/${academyName.value}`)
-    if (response?.academy) {
-      academyId.value = response.academy.id
-    }
-  } catch (error) {
-    console.error('Failed to fetch academy:', error)
-  }
-}
 
 async function fetchTags() {
   if (!academyId.value) return

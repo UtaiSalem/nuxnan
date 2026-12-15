@@ -4,6 +4,7 @@
  * หน้าจัดการบัตรนักเรียน - มี 2 โหมด: ดูตามห้อง / ดูรายชื่อ
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import StudentCardRoomManager from '~/components/academy/student-card/StudentCardRoomManager.vue'
 
 definePageMeta({
@@ -12,14 +13,7 @@ definePageMeta({
 
 const api = useApi()
 
-// Consume parent-provided academy context to avoid re-fetching (and to avoid
-// racing an extra useAcademyRole watcher against admin.vue's own instance —
-// two concurrent /my-role calls collide with the JWT refresh path in useApi
-// and can leave this page stuck when arriving from a page that already had
-// requests in flight, e.g. the students registry).
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
-const academyName = inject<ComputedRef<string>>('academyName', computed(() => String(useRoute().params.name)))
-const academy = inject<Ref<any>>('academy', ref(null))
+const { academy, academyId, academyName, can, isAdmin } = useAcademyAdminContext()
 
 // State
 const students = ref<any[]>([])
@@ -32,10 +26,6 @@ const totalPages = ref(1)
 
 // View Mode: 'rooms' = browse by classroom, 'list' = search all
 const viewMode = ref<'rooms' | 'list'>('rooms')
-
-// Academy Role — reuse parent academyId so the watcher inside useAcademyRole
-// does not re-reset/re-fetch just because this page mounted.
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
 
 // Statistics
 const stats = ref({
@@ -64,16 +54,6 @@ const initializePage = async () => {
   listError.value = null
   isLoading.value = true
   try {
-    // Parent (admin.vue) already resolved my-role, but our local useAcademyRole
-    // instance still needs its own copy. Await once — no watcher race because
-    // academyId was set before this composable's watcher was even registered.
-    await fetchMyRole()
-
-    if (!isAdmin.value && !can('students.view')) {
-      pageError.value = 'คุณไม่มีสิทธิ์เข้าถึงหน้านี้'
-      return
-    }
-
     await fetchStatistics()
     hasLoaded.value = true
   } catch (err: any) {
@@ -82,20 +62,6 @@ const initializePage = async () => {
   } finally {
     isLoading.value = false
   }
-}
-
-// academyId may already be resolved by parent (typical navigation from a
-// sibling admin page) or may arrive a tick later (deep link / hard refresh).
-// Handle both without double-firing.
-if (academyId.value) {
-  onMounted(initializePage)
-} else {
-  const stop = watch(academyId, (id) => {
-    if (id) {
-      stop()
-      initializePage()
-    }
-  })
 }
 
 const fetchStatistics = async () => {
@@ -222,6 +188,8 @@ const statTiles = computed(() => [
 const getProfileImage = (student: any) => {
   return student.profile_image_url || null
 }
+
+onMounted(initializePage)
 </script>
 
 <template>

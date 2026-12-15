@@ -6,6 +6,7 @@
 import { Icon } from '@iconify/vue'
 import AcademyAdminForbidden from '~/components/academy/admin/AcademyAdminForbidden.vue'
 import AcademyAdminNav from '~/components/academy/admin/AcademyAdminNav.vue'
+import AcademyAdminState from '~/components/academy/admin/AcademyAdminState.vue'
 import { provideAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import {
   adminRelativePath,
@@ -29,6 +30,7 @@ const academyName = computed(() => route.params.name as string)
 // State
 const academy = ref<any>(null)
 const isLoading = ref(true)
+const loadFailed = ref(false)
 const isDrawerOpen = ref(false)
 const badges = ref<Record<string, number>>({})
 const drawerElement = ref<HTMLElement | null>(null)
@@ -65,6 +67,7 @@ provideAcademyAdminContext({
 
 // SA-1 — เมนูและด่านสิทธิ์มาจาก utils/academyAdminNav.ts ที่เดียว
 const permissionCtx = computed(() => ({ isAdmin: isAdmin.value, can }))
+const isReady = computed(() => !isLoading.value && !loadFailed.value && academyId.value !== null && canEnterAcademyAdmin(permissionCtx.value))
 const navGroups = computed(() => visibleAdminGroups(permissionCtx.value))
 const sectionTo = (path: string) =>
   path ? `/academies/${academyName.value}/admin/${path}` : `/academies/${academyName.value}/admin`
@@ -81,6 +84,11 @@ const canViewCurrent = computed(() =>
 // มือถือ: ปิด drawer เองหลังเลือกเมนู
 watch(() => route.fullPath, () => {
   isDrawerOpen.value = false
+  fetchMyRole()
+})
+
+watch(() => canEnterAcademyAdmin(permissionCtx.value), ok => {
+  if (!ok && !isLoading.value && !loadFailed.value && academyId.value !== null) navigateTo(`/academies/${academyName.value}`)
 })
 
 let previousBodyOverflow: string | null = null
@@ -142,27 +150,37 @@ onBeforeUnmount(() => {
 })
 
 // Fetch data
-onMounted(async () => {
+const loadShell = async () => {
+  isLoading.value = true
+  loadFailed.value = false
   try {
     const response: any = await api.get(`/api/academies/${academyName.value}`)
     if (response.success) {
       academy.value = response.academy
       academyId.value = response.academy.id
       await fetchMyRole()
+      if (academyRole.error.value !== null) {
+        loadFailed.value = true
+        return
+      }
       
       // SA-1 — ประตูเดียว: isAdmin หรือถือ admin.access
       if (!canEnterAcademyAdmin(permissionCtx.value)) {
-        navigateTo(`/academies/${academyName.value}`)
+        await navigateTo(`/academies/${academyName.value}`)
         return
       }
+    } else {
+      loadFailed.value = true
     }
   } catch (err) {
     console.error('Failed to load academy:', err)
-    navigateTo('/academies')
+    loadFailed.value = true
   } finally {
     isLoading.value = false
   }
-})
+}
+
+onMounted(loadShell)
 
 </script>
 
@@ -173,7 +191,18 @@ onMounted(async () => {
       <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
     </div>
 
-    <div v-else>
+    <AcademyAdminState v-else-if="loadFailed" state="error" title="โหลดหน้าจัดการโรงเรียนไม่สำเร็จ" @retry="loadShell">
+      <template #action>
+        <NuxtLink
+          :to="`/academies/${academyName}`"
+          class="inline-flex min-h-[44px] items-center rounded-lg px-4 py-2 text-primary-600 hover:bg-primary-500/10 dark:text-primary-400 dark:hover:bg-primary-400/10"
+        >
+          กลับหน้าโรงเรียน
+        </NuxtLink>
+      </template>
+    </AcademyAdminState>
+
+    <div v-else-if="isReady">
       <!-- Academy Header Card -->
       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 mb-4 sm:mb-6">
         <div class="p-3 sm:p-4 flex items-center gap-3">

@@ -5,6 +5,7 @@
  * โหลดจาก GET /api/courses/{id}/basic-info · บันทึกด้วย PATCH /api/courses/{id} (POST + _method spoof รองรับไฟล์ปก)
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import RichTextEditor from '~/components/Common/RichTextEditor.vue'
 
 definePageMeta({
@@ -16,7 +17,7 @@ definePageMeta({
 const route = useRoute()
 const router = useRouter()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyName } = useAcademyAdminContext()
 const courseId = computed(() => route.params.id as string)
 
 const isLoading = ref(true)

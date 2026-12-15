@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
-const academyName = inject<ComputedRef<string>>('academyName', computed(() => ''))
+const { academyId, academyName } = useAcademyAdminContext()
 const api = useApi()
 
 const isLoading = ref(true)
@@ -34,10 +34,6 @@ const fetchOverview = async () => {
     isLoading.value = false
   }
 }
-
-watch(academyId, (id) => {
-  if (id) fetchOverview()
-}, { immediate: true })
 
 const reportSections = computed(() => [
   {
@@ -79,6 +75,8 @@ const reportSections = computed(() => [
     ]
   },
 ])
+
+onMounted(fetchOverview)
 </script>
 
 <template>

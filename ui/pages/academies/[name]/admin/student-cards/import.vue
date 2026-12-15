@@ -4,17 +4,16 @@
  * หน้านำเข้าข้อมูลนักเรียน
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const isLoading = ref(true)
 const isUploading = ref(false)
 const uploadProgress = ref(0)
@@ -26,22 +25,11 @@ const fileError = ref('')
 const updateExisting = ref(false)
 const selectedLevel = ref('')
 
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
-
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!isAdmin.value && !can('students.manage')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
+    if (!(isAdmin.value || can('students.manage'))) {
+      await navigateTo(`/academies/${academyName.value}/admin/student-cards`)
+      return
     }
   } catch (err) {
     console.error('Failed to load:', err)

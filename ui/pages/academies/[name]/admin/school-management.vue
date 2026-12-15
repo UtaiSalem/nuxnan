@@ -5,6 +5,7 @@
  */
 import { ref, computed, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
@@ -12,11 +13,9 @@ definePageMeta({
 
 const route = useRoute()
 const router = useRouter()
-const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const isLoading = ref(true)
 const activeTab = computed({
   get: () => {
@@ -25,10 +24,6 @@ const activeTab = computed({
   },
   set: (value: string) => router.replace({ query: { ...route.query, tab: value } }),
 })
-
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
 
 // Tabs
 const tabs = [
@@ -96,24 +91,8 @@ const studentQuickActions = computed(() => [
   },
 ])
 
-onMounted(async () => {
-  try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!isAdmin.value && !can('settings.manage')) {
-        navigateTo(`/academies/${academyName.value}/admin`)
-        return
-      }
-    }
-  } catch (err) {
-    console.error('Failed to load:', err)
-  } finally {
-    isLoading.value = false
-  }
+onMounted(() => {
+  isLoading.value = false
 })
 </script>
 

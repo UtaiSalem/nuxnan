@@ -6,6 +6,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
@@ -13,19 +14,14 @@ definePageMeta({
 
 const route = useRoute()
 const api = useApi()
+const { academyId, academyName } = useAcademyAdminContext()
 
-const academyName = computed(() => route.params.name as string)
 const memberId = computed(() => route.params.memberId as string)
 
 // State
-const academy = ref<any>(null)
 const member = ref<any>(null)
 const isLoading = ref(true)
 const activeTab = ref('overview')
-
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
 
 // Tabs
 const tabs = [
@@ -45,20 +41,7 @@ const isLoadingActivity = ref(false)
 
 onMounted(async () => {
   try {
-    // Load academy info
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!can('members.view')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-      
-      await loadMemberProfile()
-    }
+    await loadMemberProfile()
   } catch (err) {
     console.error('Failed to load:', err)
     navigateTo(`/academies/${academyName.value}/admin/members`)

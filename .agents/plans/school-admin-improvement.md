@@ -371,3 +371,14 @@
     แต่คำสั่ง exit 1 เพราะ **drift เก่าที่ไม่เกี่ยวกับ SA-2a:** director/admin เกินในฐาน 6 คีย์ (`students.create/import/lifecycle/activate_account/export/delete`) · registrar เกิน 2 (`students.manage/delete`)
     ต้นเหตุ: migration `2026_10_11_000001_grant_student_registry_permissions` (#33) เติมในฐานแต่ไม่ได้เติมใน `SYSTEM_ROLES`
     ⇒ ติดตั้งใหม่ (`AcademyRoleSeeder` อ่านจาก `SYSTEM_ROLES`) จะไม่ได้คีย์ G4 ของเมนู #15 — **งานแยก** (สเปค SA-2a ห้ามแตะคีย์อื่นในอาเรย์)
+
+- **2026-12-13 SA-5 ✅ (worktree `feat/school-admin-sa5` · ยังไม่ commit)** — สเปค `specs/SA-5-admin-context-migration.spec.md` ผ่าน Codex วิจารณ์ 2 รอบ (รอบ 1 เจอ BLOCKER: ลบ `fetchMyRole()` แล้วแดชบอร์ดชน TDZ)
+  - ผู้เขียน: Codex = 5f · 5b1 · 5c · 5e2 · รอบแก้ 1 · agy (gemini-4-neon-high) = 5a · 5b2 · 5d · 5e1
+  - ตัววัด: ดึงโรงเรียนด้วยชื่อ 58→0 · `fetchMyRole()` 54→0 · `useAcademyRole(` 54→0 · inject เดิม 13→0 · `watch(academyId` 9→0 · ใช้ context 0→72
+  - Claude ตรวจ: compile 73 ไฟล์ · vitest 43/43 · vue-tsc ไม่มี TS2304 และ error 32 จุดไม่อยู่บนบรรทัดที่เพิ่ม · อ่าน diff · ด่านที่คง 5 หน้า
+  - จอจริง (dev worktree :3001): เจ้าของ 58 หน้าโหลดได้ ไม่มี error จาก SA-5 · เปลี่ยนหน้าไม่ดึงโรงเรียนซ้ำ · 375px ไม่ล้น ·
+    staff (user 2): เมนู 9 · ลิงก์บนแดชบอร์ดเปิดได้ทุกอัน · ไม่ยิง `pending-requests` · ไม่มีปุ่ม "สร้างประกาศ" · `/admin/gradebook` ขึ้นหน้าไม่มีสิทธิ์ในกรอบ
+  - รอบแก้ 1: `students.vue` root เป็น `<NuxtPage />` → ออกจาก `students/*` แล้วหน้าอื่นว่าง (บั๊กเดิมบน main) ห่อ `<div>` แล้วยืนยันบนจอ · การ์ดที่กดไม่ได้ไม่มี hover · แผงกิจกรรมเต็มแถว
+  - บั๊กเดิมที่เจอ (ยังไม่แก้): `StepAdmission.vue` / `ImportWizard.vue` ยิง `academic-years`/`classrooms` ด้วยชื่อโรงเรียน → 404 ·
+    `StudentDataTable` ยิง `classrooms?all_years=1` ได้ 403 สำหรับ staff (ไม่มี `groups.view`)
+  - ค้าง: SA-5g ซ่อนปุ่มเขียนในหน้าที่เปิดด้วยคีย์ view

@@ -7,17 +7,16 @@
  */
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, can, isAdmin } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const staff = ref<any[]>([])
 const positions = ref<any[]>([])
 const departments = ref<any[]>([])
@@ -45,8 +44,6 @@ const showPositionModal = ref(false)
 const selectedStaff = ref<any>(null)
 
 // Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
 const canManage = computed(() => isAdmin.value || can('staff.manage'))
 
 // Form (ตรงกับ schema จริง: employment_type / department_id)
@@ -94,25 +91,12 @@ const employeeTypes = [
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-
-      // เปิดหน้าให้ผู้ถือ staff.view (ไม่ใช่แค่ admin) — Q3
-      if (!isAdmin.value && !can('staff.view')) {
-        navigateTo(`/academies/${academyName.value}/admin`)
-        return
-      }
-
-      await Promise.all([
-        fetchStaff(),
-        fetchPositions(),
-        fetchDepartments(),
-        fetchSummary()
-      ])
-    }
+    await Promise.all([
+      fetchStaff(),
+      fetchPositions(),
+      fetchDepartments(),
+      fetchSummary()
+    ])
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

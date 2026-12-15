@@ -4,7 +4,8 @@
  * สำหรับผู้บริหารและครูฝ่ายปกครองติดตามนักเรียนกลุ่มเสี่ยง
  */
 
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { Icon } from '@iconify/vue'
 
 definePageMeta({
@@ -12,10 +13,8 @@ definePageMeta({
   middleware: ['auth']
 })
 
-const route = useRoute()
 const schoolApi = useSchoolManagement()
-const academyName = computed(() => route.params.name as string)
-const academyId = ref<number | null>(null)
+const { academyId } = useAcademyAdminContext()
 
 const students = ref<any[]>([])
 const isLoading = ref(true)
@@ -23,11 +22,7 @@ const threshold = ref(80)
 
 onMounted(async () => {
   try {
-    const response: any = await useApi().get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academyId.value = response.academy.id
-      await fetchAtRiskStudents()
-    }
+    await fetchAtRiskStudents()
   } catch (err) {
     console.error('Failed to load academy:', err)
   } finally {

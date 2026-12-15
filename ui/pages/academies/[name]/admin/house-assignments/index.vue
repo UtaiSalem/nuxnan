@@ -9,6 +9,7 @@
  * ชุดเดียว ไม่ได้แยกตามโหมด
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 /**
  * ⚠️ ต้อง import เอง — auto-import ของเรพนี้จดชื่อเป็น `AcademySportsEditionPanel`
  * (โฟลเดอร์ academy/sports + ชื่อไฟล์) เพราะไม่ได้ตั้ง `components.pathPrefix: false`
@@ -20,14 +21,8 @@ import type { HouseAssignmentBatch, HouseAssignmentRow, HouseRowStatus } from '~
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
-const api = useApi()
 const houses = useHouseAssignments()
-const academyName = computed(() => route.params.name as string)
-
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
-const { isAdmin, can, fetchMyRole } = useAcademyRole(academyId)
+const { academy, academyId, academyName } = useAcademyAdminContext()
 
 const isLoading = ref(true)
 const isWorking = ref(false)
@@ -110,15 +105,6 @@ const problemCount = computed(() => {
 
 onMounted(async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}`)
-    if (!res?.success) return
-    academy.value = res.academy
-    academyId.value = res.academy.id
-    await fetchMyRole()
-    if (!isAdmin.value && !can('sports.manage')) {
-      navigateTo(`/academies/${academyName.value}`)
-      return
-    }
     await Promise.all([loadHouses(), refreshEditionState()])
   } finally {
     isLoading.value = false

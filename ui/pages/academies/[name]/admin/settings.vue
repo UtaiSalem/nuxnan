@@ -6,24 +6,22 @@
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
 import { onBeforeRouteLeave } from 'vue-router'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academy, academyId, academyName, can, role } = useAcademyAdminContext()
+const { isOwner } = role
 
 // State
-const academy = ref<any>(null)
 const isLoading = ref(true)
 const isSaving = ref(false)
 const activeTab = ref('general')
 
 // Academy Role
-const academyId = ref<number | null>(null)
-const { can, isOwner, fetchMyRole } = useAcademyRole(academyId)
 const canManage = computed(() => isOwner.value || can('settings.manage'))
 const isReadOnly = computed(() => ! canManage.value)
 
@@ -192,20 +190,8 @@ watch(tabs, (list) => {
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!can('settings.view') && !canManage.value) {
-        navigateTo(`/academies/${academyName.value}/admin`)
-        return
-      }
-      
-      // Populate form
-      populateForm()
-    }
+    // Populate form
+    populateForm()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

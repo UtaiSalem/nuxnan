@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import ElectionFormModal from '~/components/academy/elections/ElectionFormModal.vue'
 definePageMeta({ layout: 'main' })
-const route = useRoute()
-const api = useApi()
 const { listElections } = useElections()
-const academyName = computed(() => route.params.name as string)
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
+const { academyId, academyName, can } = useAcademyAdminContext()
 const loading = ref(true)
 const error = ref('')
 const elections = ref<any[]>([])
@@ -56,28 +53,12 @@ const load = async () => {
     loading.value = false
   }
 }
-const initialize = async () => {
-  await fetchMyRole()
-  if (!(isAdmin.value || can('elections.view') || can('elections.manage'))) {
-    await navigateTo(`/academies/${academyName.value}`)
-    return
-  }
-  await load()
-}
-watch([academyId, selectedStatus], () => {
-  if (academyId.value) {
-    page.value = 1
-    load()
-  }
+watch(selectedStatus, () => {
+  page.value = 1
+  load()
 })
 watch(page, load)
-watch(
-  academyId,
-  (value) => {
-    if (value) initialize()
-  },
-  { immediate: true }
-)
+onMounted(load)
 </script>
 <template>
   <div class="space-y-5 px-4 sm:px-0">

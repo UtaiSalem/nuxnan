@@ -18,6 +18,7 @@ import type {
   StudentSummaryDTO,
 } from '~/types/enrollment'
 import { ENROLLMENT_STATUS } from '~/types/enrollment'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
@@ -26,12 +27,10 @@ definePageMeta({
 const route = useRoute()
 const api = useApi()
 const toast = useToast()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 const classroomId = computed(() => route.params.id as string)
 
 // State
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
 const classroom = ref<any>(null)
 const isLoading = ref(true)
 const isSaving = ref(false)
@@ -126,19 +125,9 @@ const filteredAvailable = computed(() => {
   )
 })
 
-const { fetchMyRole } = useAcademyRole(academyId)
-
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-
-      await fetchData()
-    }
+    await fetchData()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

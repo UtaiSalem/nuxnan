@@ -4,6 +4,7 @@
  * หน้าจัดการรายวิชาของสถาบัน
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import CourseMarketCard from '~/components/academy/CourseMarketCard.vue'
 import CourseMarketCardSkeleton from '~/components/academy/CourseMarketCardSkeleton.vue'
 import CoursePurchaseModal from '~/components/academy/CoursePurchaseModal.vue'
@@ -15,10 +16,9 @@ definePageMeta({
   ssr: false,
 })
 
-const route = useRoute()
 const api = useApi()
 const swal = useSweetAlert()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
 // Tabs State
 const activeTab = ref('academy') // 'academy' | 'marketplace'
@@ -33,7 +33,6 @@ const currentPage = ref(1)
 const totalPages = ref(1)
 const perPage = ref(10)
 const totalCourses = ref(0)
-const academyId = ref<number | null>(null)
 
 // Marketplace State
 const marketCourses = ref<any[]>([])
@@ -251,11 +250,7 @@ const getStatusLabel = (status: string | number) => {
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academyId.value = response.academy.id
-      await fetchCourses()
-    }
+    await fetchCourses()
   } catch (err: any) {
     console.error('Failed to load academy:', err)
     isLoading.value = false

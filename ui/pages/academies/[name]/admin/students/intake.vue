@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import IntakeWizard from '~/components/academy/student-intake/IntakeWizard.vue'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
+const { academyName } = useAcademyAdminContext()
 </script>
 
 <template>

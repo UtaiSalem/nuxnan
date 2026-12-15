@@ -3,17 +3,15 @@ import AcademyAdminRevenueWidget from '~/components/academy/revenue/AcademyAdmin
 import AcademyCampaignManagementTable from '~/components/academy/revenue/AcademyCampaignManagementTable.vue'
 import AcademySupportReviewTable from '~/components/academy/revenue/AcademySupportReviewTable.vue'
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   ssr: false
 })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
-
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
-const { can, isOwner, isAdmin, fetchMyRole } = useAcademyRole(academyId)
-const { canViewRevenue, canManageRevenue, fetchRevenueDashboard, revenueDashboard } = useAcademyRevenue(academyId)
+const { academyId, academyName, can, isAdmin, role } = useAcademyAdminContext()
+const { isOwner } = role
+const { canManageRevenue, fetchRevenueDashboard, revenueDashboard } = useAcademyRevenue(academyId)
 
 const activeTab = ref('overview')
 const isLoading = ref(true)
@@ -30,13 +28,6 @@ const visibleTabs = computed(() => tabs.value.filter(tab => can(tab.permission) 
 async function initRevenuePage() {
   if (!academyId.value) return
   try {
-    await fetchMyRole()
-
-    if (!can('finance.view') && !isOwner.value && !isAdmin.value) {
-      navigateTo(`/academies/${academyName.value}/admin`)
-      return
-    }
-
     await fetchRevenueDashboard()
   } catch (err) {
     console.error('Failed to load revenue page:', err)
@@ -46,7 +37,7 @@ async function initRevenuePage() {
   }
 }
 
-watch(academyId, () => { initRevenuePage() }, { immediate: true })
+onMounted(initRevenuePage)
 </script>
 
 <template>

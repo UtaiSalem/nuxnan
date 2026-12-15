@@ -4,15 +4,15 @@
  * แสดง QR Code, บันทึกด้วยตนเอง, และรายชื่อผู้เช็คชื่อ
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
 const route = useRoute()
 const api = useApi()
 const schoolApi = useSchoolManagement()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 const sessionId = computed(() => Number(route.params.id))
-const academyId = ref<number | null>(null)
 
 const session = ref<any>(null)
 const summary = ref<any>({ total: 0, present: 0, absent: 0, late: 0, leave: 0 })
@@ -129,11 +129,7 @@ const manualRecords = ref<ManualRecord[]>([])
 
 onMounted(async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}`)
-    if (res.success) {
-      academyId.value = res.academy.id
-      await Promise.all([loadSession(), loadStudents()])
-    }
+    await Promise.all([loadSession(), loadStudents()])
   } finally {
     isLoading.value = false
   }

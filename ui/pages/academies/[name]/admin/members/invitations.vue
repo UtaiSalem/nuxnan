@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
-const route = useRoute()
 const api = useApi()
-const academyName = String(route.params.name)
-const academyId = ref<number | null>(null)
-const { can, fetchMyRole } = useAcademyRole(academyId)
+const { academyId, academyName } = useAcademyAdminContext()
 const rows = ref<any[]>([])
 const q = ref('')
 const action = ref('')
@@ -26,10 +24,6 @@ const load = async (page = 1) => {
 }
 
 onMounted(async () => {
-  const academy: any = await api.get(`/api/academies/${academyName}`)
-  academyId.value = academy.academy?.id
-  await fetchMyRole()
-  if (!academyId.value || !can('members.view')) return navigateTo(`/academies/${academyName}/admin/members`)
   await load()
 })
 

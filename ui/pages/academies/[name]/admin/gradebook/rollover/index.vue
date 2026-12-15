@@ -16,6 +16,7 @@ import type {
   RolloverPreviewEntryDTO,
   RolloverSummaryDTO,
 } from '~/types/enrollment'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main',
@@ -45,14 +46,10 @@ interface WizardState {
   batch: RolloverBatchDTO | null
 }
 
-const route = useRoute()
-const api = useApi()
 const toast = useToast()
 const swal = useSweetAlert()
-const academyName = computed(() => route.params.name as string)
+const { academy, academyId, academyName } = useAcademyAdminContext()
 
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
 const isLoading = ref(true)
 const isWorking = ref(false)
 const isCreatingYear = ref(false)
@@ -89,7 +86,6 @@ const state = reactive<WizardState>({
   batch: null,
 })
 
-const { fetchMyRole } = useAcademyRole(academyId)
 const {
   preview,
   plan,
@@ -191,18 +187,6 @@ function buildMappingPayload() {
     action: entry.action,
     reason: entry.reason ?? null,
   }))
-}
-
-async function loadAcademy() {
-  const response: any = await api.get(`/api/academies/${academyName.value}`)
-  if (!response.success) {
-    throw new Error('Failed to load academy')
-  }
-
-  academy.value = response.academy
-  academyId.value = response.academy.id
-  await fetchMyRole()
-
 }
 
 async function loadBaseData() {
@@ -458,7 +442,6 @@ watch(() => state.step, (step) => {
 
 onMounted(async () => {
   try {
-    await loadAcademy()
     restoreState()
     await loadBaseData()
 

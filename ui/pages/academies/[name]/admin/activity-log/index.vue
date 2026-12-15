@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
+const { academyId } = useAcademyAdminContext()
 const api = useApi()
 const { getAvatarUrl } = useAvatar()
 
@@ -191,13 +192,11 @@ const iconColor: Record<string, string> = {
 const getIconBgClass = (color: string) => iconBg[color] || iconBg.gray
 const getIconColorClass = (color: string) => iconColor[color] || iconColor.gray
 
-watch(academyId, (id) => {
-  if (id) {
-    loadAvailableActions()
-    loadLogs()
-    loadStats()
-  }
-}, { immediate: true })
+onMounted(() => {
+  loadAvailableActions()
+  loadLogs()
+  loadStats()
+})
 </script>
 
 <template>

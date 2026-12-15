@@ -5,6 +5,7 @@ import {
   ADMIN_SECTIONS,
   adminRelativePath,
   canEnterAcademyAdmin,
+  canOpenAdminPath,
   canViewSection,
   findAdminSection,
   hasPermission,
@@ -181,5 +182,22 @@ describe('registry integrity', () => {
       .filter(s => s.view.includes('academy.view') || (s.manage ?? []).includes('academy.view'))
       .map(s => s.id)
     expect(offenders).toEqual([])
+  })
+})
+
+describe('canOpenAdminPath', () => {
+  it.each([
+    ['classrooms', 'staff', false],
+    ['students', 'staff', true],
+    ['nope', 'staff', false],
+    ['nope', 'owner', true],
+    ['gradebook', 'teacher', false],
+    ['school-attendance', 'teacher', true],
+  ] as const)('opens %s for %s: %s', (path, role, expected) => {
+    expect(canOpenAdminPath(path, ctxFor(role))).toBe(expected)
+  })
+
+  it.each(['members', 'roles', 'settings'])('lets admins open %s without permission keys', path => {
+    expect(canOpenAdminPath(path, { isAdmin: true, can: () => false })).toBe(true)
   })
 })

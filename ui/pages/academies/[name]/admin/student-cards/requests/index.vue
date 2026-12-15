@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import type { StudentCardRequest, StudentCardRequestStatus, ClassroomSummary } from '~/types/studentCardRequest'
 import type { PaginationMeta, SubmitCardRequestPayload } from '~/composables/useStudentCardRequests'
 
 definePageMeta({ layout: 'main' })
 
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
-const academyName = inject<ComputedRef<string>>('academyName', computed(() => String(useRoute().params.name)))
+const { academyId, academyName } = useAcademyAdminContext()
 const api = useStudentCardRequests(academyId)
 const apiClient = useApi()
 
@@ -109,7 +109,6 @@ const loadList = async () => {
 watch([status, academicYearId, gradeLevel, classroomId], () => { page.value = 1 })
 watch(academicYearId, () => { gradeLevel.value = ''; classroomId.value = null })
 watch(gradeLevel, () => { classroomId.value = null })
-watch(academyId, () => { loadOptions(); loadList() }, { immediate: true })
 watch([status, academicYearId, gradeLevel, classroomId, page], loadList)
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null
@@ -269,6 +268,8 @@ const countFor = (v: StudentCardRequestStatus | '' | 'active') => {
   if (!v) return Object.values(counts.value).reduce((s, n) => s + (n || 0), 0)
   return counts.value[v] || 0
 }
+
+onMounted(() => { loadOptions(); loadList() })
 </script>
 
 <template>

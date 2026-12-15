@@ -4,17 +4,16 @@
  * หน้าส่งออกข้อมูลการเยี่ยมบ้าน
  */
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
 // State
-const academy = ref<any>(null)
 const zones = ref<any[]>([])
 const isLoading = ref(true)
 const isExporting = ref(false)
@@ -29,25 +28,9 @@ const exportOptions = ref({
   date_to: ''
 })
 
-// Academy Role
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
-
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      
-      if (!isAdmin.value && !can('home_visits.view')) {
-        navigateTo(`/academies/${academyName.value}`)
-        return
-      }
-      
-      await fetchZones()
-    }
+    await fetchZones()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

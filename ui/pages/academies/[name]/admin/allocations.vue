@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { computed, inject, onMounted, ref, watch, type Ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { useAcademyAllocations, type AcademyAllocation } from '~/composables/useAcademyAllocations'
 import { useAcademyRevenue } from '~/composables/useAcademyRevenue'
 import AllocationBalanceCard from '~/components/academy/allocations/AllocationBalanceCard.vue'
@@ -12,13 +13,10 @@ import type { AvailableFilters, CourseFilters } from '~/types/allocation'
 
 definePageMeta({ layout: 'main', middleware: 'auth' })
 
-const route = useRoute()
 const api = useApi()
 const { allocateToCourse, fetchAllocations } = useAcademyAllocations()
 
-// admin.vue (parent) provides the resolved academy id — fall back to resolving by name
-const injectedAcademyId = inject<Ref<number | null>>('academyId', ref(null))
-const academyId = ref<number | null>(injectedAcademyId?.value ?? null)
+const { academyId, academyName } = useAcademyAdminContext()
 
 const { supportSummary, fetchSupportSummary } = useAcademyRevenue(academyId)
 
@@ -44,8 +42,6 @@ const isLoadingBalance = ref(true)
 const isSubmitting = ref(false)
 
 const formRef = ref<InstanceType<typeof AllocationForm> | null>(null)
-
-const academyName = computed(() => route.params.name as string)
 
 const availablePoints = computed(() => supportSummary.value?.available_point_balance ?? 0)
 const pointBalance = computed(() => supportSummary.value?.point_balance ?? 0)
@@ -108,12 +104,6 @@ const loadBalance = async () => {
   }
 }
 
-const resolveAcademyId = async () => {
-  if (academyId.value) return
-  const res: any = await api.get(`/api/academies/${academyName.value}`)
-  academyId.value = res?.academy?.id || res?.data?.id || res?.id || null
-}
-
 const handleSubmit = async (payload: { course_id: number; amount: number; purpose?: string }) => {
   if (!academyId.value || isSubmitting.value) return
 
@@ -144,13 +134,7 @@ const handleSubmit = async (payload: { course_id: number; amount: number; purpos
   }
 }
 
-// Parent resolves the academy asynchronously; pick it up as soon as it lands
-watch(injectedAcademyId, (id) => {
-  if (id && !academyId.value) academyId.value = id
-})
-
 onMounted(async () => {
-  await resolveAcademyId()
   if (!academyId.value) {
     isLoadingCourses.value = false
     isLoadingHistory.value = false

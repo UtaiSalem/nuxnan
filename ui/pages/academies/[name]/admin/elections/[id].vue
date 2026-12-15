@@ -6,14 +6,14 @@ import ElectionStationsTab from '~/components/academy/elections/ElectionStations
 import ElectionResultsTab from '~/components/academy/elections/ElectionResultsTab.vue'
 import ElectionAuditTab from '~/components/academy/elections/ElectionAuditTab.vue'
 import ElectionFormModal from '~/components/academy/elections/ElectionFormModal.vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { electionStatusLabel } from '~/constants/electionLabels'
 
 definePageMeta({ layout: 'main' })
 
 const route = useRoute()
 const router = useRouter()
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
 const { getElection, getTurnout, transitionStatus, deleteElection } = useElections()
 const showEdit = ref(false)
 const electionId = computed(() => Number(route.params.id))
@@ -55,26 +55,13 @@ const transition = async (status: string) => {
 const remove = async () => {
   if (confirm('ยืนยันการลบการเลือกตั้งหรือไม่')) {
     await deleteElection(academyId.value!, electionId.value)
-    await navigateTo(`/academies/${route.params.name}/admin/elections`)
+    await navigateTo(`/academies/${academyName.value}/admin/elections`)
   }
 }
 const edit = () => {
   showEdit.value = true
 }
-watch(
-  academyId,
-  async (value) => {
-    if (value) {
-      await fetchMyRole()
-      if (!(isAdmin.value || can('elections.view') || can('elections.manage'))) {
-        await navigateTo(`/academies/${route.params.name}`)
-        return
-      }
-      await load()
-    }
-  },
-  { immediate: true }
-)
+onMounted(load)
 </script>
 <template>
   <div class="space-y-5 px-4 sm:px-0">

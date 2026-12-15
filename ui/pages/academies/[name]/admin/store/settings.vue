@@ -3,25 +3,21 @@
  * Academy Admin - Store Settings
  * หน้าตั้งค่าร้านค้า
  */
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({ layout: 'main' })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
+const { academyId, academyName } = useAcademyAdminContext()
 
-const api = useApi()
 const { getStore, updateStore } = useSchoolStore()
 
 // State
-const academyId = ref<number | null>(null)
 const store = ref<any>(null)
 const isLoading = ref(true)
 const isSaving = ref(false)
 const saveMessage = ref('')
-
-const { fetchMyRole } = useAcademyRole(academyId)
 
 // Form
 const form = ref({
@@ -35,12 +31,7 @@ const form = ref({
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academyId.value = response.academy.id
-      await fetchMyRole()
-      await fetchStoreData()
-    }
+    await fetchStoreData()
   } catch (err) { console.error(err) }
   finally { isLoading.value = false }
 })

@@ -1,20 +1,14 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
-const router = useRouter()
 const api = useApi()
-const academyName = computed(() => route.params.name as string)
-
-// useAcademyRole ต้องได้ ref ของ academyId และไม่มี `academy` ในตัว — โหลด academy เองแบบเดียวกับ admin/schedule.vue
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
-const { can, isAdmin, fetchMyRole } = useAcademyRole(academyId)
+const { academy, academyName, can, isAdmin } = useAcademyAdminContext()
 
 const canView = computed(() => isAdmin.value || can('schedule.view') || can('academy.view'))
 const canManage = computed(() => isAdmin.value || can('schedule.manage'))
@@ -288,19 +282,6 @@ const groupedHistory = computed(() => {
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (!response.success) return
-
-    academyId.value = response.academy.id
-    await fetchMyRole()
-
-    if (!canView.value) {
-      router.push(`/academies/${academyName.value}`)
-      return
-    }
-
-    // ตั้ง academy หลังตรวจสิทธิ์ — template แสดงผลเมื่อ academy มีค่าเท่านั้น
-    academy.value = response.academy
     await loadAllTeachers()
     await loadDailySchedules()
   } catch (err) {

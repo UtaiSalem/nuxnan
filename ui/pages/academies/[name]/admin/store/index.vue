@@ -5,29 +5,23 @@
  */
 import { ref, computed, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 definePageMeta({
   layout: 'main'
 })
 
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
+const { academy, academyId, academyName } = useAcademyAdminContext()
 
 // Composables
-const api = useApi()
-const { getStore, createStore, getStoreStats } = useSchoolStore()
+const { getStore, createStore } = useSchoolStore()
 
 // State
-const academy = ref<any>(null)
-const academyId = ref<number | null>(null)
 const store = ref<any>(null)
 const stats = ref<any>(null)
 const isLoading = ref(true)
 const showCreateModal = ref(false)
 const isSaving = ref(false)
-
-// Academy Role
-const { can, fetchMyRole } = useAcademyRole(academyId)
 
 // Create store form
 const storeForm = ref({
@@ -116,15 +110,7 @@ const statsCards = computed(() => [
 
 onMounted(async () => {
   try {
-    const response: any = await api.get(`/api/academies/${academyName.value}`)
-    if (response.success) {
-      academy.value = response.academy
-      academyId.value = response.academy.id
-      await fetchMyRole()
-
-
-      await fetchStoreData()
-    }
+    await fetchStoreData()
   } catch (err) {
     console.error('Failed to load:', err)
   } finally {

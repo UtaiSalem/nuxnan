@@ -5,20 +5,20 @@
  */
 import { Icon } from '@iconify/vue'
 import AcademyAdminRevenueWidget from '~/components/academy/revenue/AcademyAdminRevenueWidget.vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
+import { canOpenAdminPath } from '~/utils/academyAdminNav'
 
 definePageMeta({
   layout: 'main',
   ssr: false // Disable SSR to avoid hydration issues with auth
 })
 
-const route = useRoute()
 const api = useApi()
 const { getAvatarUrl } = useAvatar()
 
 // Academy is resolved once by the parent layout (admin.vue) and provided down.
-const academyId = inject<Ref<number | null>>('academyId', ref(null))
-const academyName = inject<ComputedRef<string>>('academyName', computed(() => route.params.name as string))
-const { can, fetchMyRole } = useAcademyRole(academyId)
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
+const canOpen = (path: string) => canOpenAdminPath(path, { isAdmin: isAdmin.value, can })
 
 // State
 const stats = ref({
@@ -40,10 +40,9 @@ const loadDashboard = async () => {
   isLoading.value = true
   loadError.value = false
   try {
-    await fetchMyRole()
     await Promise.all([
       fetchStats(),
-      fetchPendingRequests(),
+      ...(can('members.manage') ? [fetchPendingRequests()] : []),
       fetchRecentActivities(),
       fetchSummary(),
     ])
@@ -55,22 +54,19 @@ const loadDashboard = async () => {
   }
 }
 
-// academyId มาจาก parent layout (อาจยังเป็น null ใน tick แรก) — react ด้วย immediate watch
-watch(academyId, (id) => {
-  if (id) loadDashboard()
-}, { immediate: true })
-
 const fetchStats = async () => {
   if (!academyId.value) return
 
   try {
     // member stats: role_distribution อยู่ระดับบนสุดของ response (ไม่ใช่ by_role ใต้ stats)
-    const statsRes: any = await api.get(`/api/academies/${academyId.value}/members/stats`)
-    if (statsRes.success) {
-      const roles = statsRes.role_distribution || {}
-      stats.value.totalStudents = roles.student || 0
-      stats.value.totalTeachers = roles.teacher || 0
-      stats.value.pendingRequests = statsRes.stats?.pending || 0
+    if (can('members.view')) {
+      const statsRes: any = await api.get(`/api/academies/${academyId.value}/members/stats`)
+      if (statsRes.success) {
+        const roles = statsRes.role_distribution || {}
+        stats.value.totalStudents = roles.student || 0
+        stats.value.totalTeachers = roles.teacher || 0
+        stats.value.pendingRequests = statsRes.stats?.pending || 0
+      }
     }
 
     // courses count
@@ -149,6 +145,7 @@ const statCards = computed(() => [
     icon: 'fluent:hat-graduation-24-filled',
     tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
     to: `/academies/${academyName.value}/admin/students`,
+    path: 'students',
   },
   {
     label: 'ครู/อาจารย์',
@@ -157,6 +154,7 @@ const statCards = computed(() => [
     icon: 'fluent:person-board-24-filled',
     tone: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
     to: `/academies/${academyName.value}/admin/staff`,
+    path: 'staff',
   },
   {
     label: 'รายวิชา',
@@ -165,6 +163,7 @@ const statCards = computed(() => [
     icon: 'fluent:book-24-filled',
     tone: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
     to: `/academies/${academyName.value}/admin/courses`,
+    path: 'courses',
   },
   {
     label: 'กลุ่ม/ห้อง',
@@ -173,6 +172,7 @@ const statCards = computed(() => [
     icon: 'fluent:people-community-24-filled',
     tone: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
     to: `/academies/${academyName.value}/admin/classrooms`,
+    path: 'classrooms',
   },
   {
     label: 'รอดำเนินการ',
@@ -181,6 +181,7 @@ const statCards = computed(() => [
     icon: 'fluent:person-clock-24-filled',
     tone: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
     to: `/academies/${academyName.value}/admin/requests`,
+    path: 'requests',
   },
   {
     label: 'ใช้งานวันนี้',
@@ -189,6 +190,7 @@ const statCards = computed(() => [
     icon: 'fluent:pulse-24-filled',
     tone: 'bg-green-500/10 text-green-600 dark:text-green-400',
     to: `/academies/${academyName.value}/admin/activity-log`,
+    path: 'activity-log',
   },
 ])
 
@@ -199,7 +201,7 @@ const quickActions = computed(() => [
     icon: 'fluent:people-24-filled',
     to: `/academies/${academyName.value}/admin/members`,
     color: 'from-blue-500 to-blue-600',
-    show: can('members.view'),
+    show: canOpen('members'),
   },
   {
     title: 'สร้างรายวิชา',
@@ -207,7 +209,7 @@ const quickActions = computed(() => [
     icon: 'fluent:book-add-24-filled',
     to: `/academies/${academyName.value}/admin/courses/create`,
     color: 'from-green-500 to-green-600',
-    show: can('courses.create'),
+    show: can('courses.create') && canOpen('courses'),
   },
   {
     title: 'จัดการกลุ่ม',
@@ -215,7 +217,7 @@ const quickActions = computed(() => [
     icon: 'fluent:people-community-24-filled',
     to: `/academies/${academyName.value}/admin/classrooms`,
     color: 'from-purple-500 to-purple-600',
-    show: can('groups.view') || can('academy.view'),
+    show: canOpen('classrooms'),
   },
   {
     title: 'ฝ่ายงาน/แผนก',
@@ -223,7 +225,7 @@ const quickActions = computed(() => [
     icon: 'heroicons:building-office',
     to: `/academies/${academyName.value}/admin/departments`,
     color: 'from-cyan-500 to-cyan-600',
-    show: can('groups.view') || can('academy.view'),
+    show: canOpen('departments'),
   },
   {
     title: 'ประกาศใหม่',
@@ -231,7 +233,7 @@ const quickActions = computed(() => [
     icon: 'fluent:megaphone-24-filled',
     to: `/academies/${academyName.value}/admin/announcements`,
     color: 'from-amber-500 to-amber-600',
-    show: can('announcements.create'),
+    show: canOpen('announcements'),
   },
   {
     title: 'ดูรายงาน',
@@ -239,7 +241,7 @@ const quickActions = computed(() => [
     icon: 'fluent:chart-multiple-24-filled',
     to: `/academies/${academyName.value}/admin/reports`,
     color: 'from-cyan-500 to-cyan-600',
-    show: can('reports.view'),
+    show: canOpen('reports'),
   },
   {
     title: 'จัดการรายได้',
@@ -247,7 +249,7 @@ const quickActions = computed(() => [
     icon: 'fluent:money-hand-24-filled',
     to: `/academies/${academyName.value}/admin/revenue`,
     color: 'from-emerald-500 to-emerald-600',
-    show: can('finance.view'),
+    show: canOpen('revenue'),
   },
   {
     title: 'ตั้งค่าโรงเรียน',
@@ -255,7 +257,7 @@ const quickActions = computed(() => [
     icon: 'fluent:settings-24-filled',
     to: `/academies/${academyName.value}/admin/settings`,
     color: 'from-slate-600 to-slate-700',
-    show: can('settings.manage'),
+    show: canOpen('settings'),
   },
 ])
 
@@ -278,6 +280,8 @@ const rejectRequest = async (memberId: number) => {
     console.error('Failed to reject:', err)
   }
 }
+
+onMounted(loadDashboard)
 </script>
 
 <template>
@@ -315,8 +319,9 @@ const rejectRequest = async (memberId: number) => {
           </div>
           <div>
             <NuxtLink
+              v-if="canOpen('announcements')"
               :to="`/academies/${academyName}/admin/announcements`"
-              class="inline-flex items-center gap-2 rounded-lg bg-white/20 px-4 py-2 font-medium text-white shadow-md backdrop-blur transition hover:bg-white/30 hover:shadow-xl"
+              class="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white/20 px-4 py-2 font-medium text-white shadow-md backdrop-blur transition hover:bg-white/30 hover:shadow-xl dark:hover:bg-white/30"
             >
               <Icon icon="fluent:megaphone-24-filled" class="w-5 h-5" />
               สร้างประกาศ
@@ -336,8 +341,9 @@ const rejectRequest = async (memberId: number) => {
               <Icon :icon="stat.icon" class="h-5 w-5" />
             </div>
             <NuxtLink
+              v-if="canOpen(stat.path)"
               :to="stat.to"
-              class="flex-shrink-0 rounded-full bg-primary-500/10 px-2 py-1 text-xs font-semibold leading-none text-primary-600 transition hover:bg-primary-500/20 dark:text-primary-400"
+              class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center flex-shrink-0 rounded-full bg-primary-500/10 px-2 py-1 text-xs font-semibold leading-none text-primary-600 transition hover:bg-primary-500/20 dark:text-primary-400"
             >
               ดู
             </NuxtLink>
@@ -355,7 +361,7 @@ const rejectRequest = async (memberId: number) => {
         class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         <NuxtLink
-          v-if="summary.donations_pending !== undefined"
+          v-if="summary.donations_pending !== undefined && canOpen('revenue')"
           :to="`/academies/${academyName}/admin/revenue`"
           class="flex items-center gap-4 rounded-lg bg-white p-5 shadow-sm transition hover:shadow-lg dark:bg-gray-800"
         >
@@ -367,8 +373,20 @@ const rejectRequest = async (memberId: number) => {
             <p class="text-sm text-gray-500 dark:text-gray-400 break-words">รายการบริจาครอตรวจสอบ</p>
           </div>
         </NuxtLink>
+        <div
+          v-else-if="summary.donations_pending !== undefined"
+          class="flex items-center gap-4 rounded-lg bg-white p-5 shadow-sm dark:bg-gray-800"
+        >
+          <div class="flex-shrink-0 rounded-xl bg-amber-500/10 p-3 text-amber-600 dark:text-amber-400">
+            <Icon icon="fluent:money-hand-24-filled" class="h-6 w-6" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ summary.donations_pending }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 break-words">รายการบริจาครอตรวจสอบ</p>
+          </div>
+        </div>
         <NuxtLink
-          v-if="summary.attendance_today !== undefined"
+          v-if="summary.attendance_today !== undefined && canOpen('school-attendance')"
           :to="`/academies/${academyName}/admin/school-attendance`"
           class="flex items-center gap-4 rounded-lg bg-white p-5 shadow-sm transition hover:shadow-lg dark:bg-gray-800"
         >
@@ -380,8 +398,20 @@ const rejectRequest = async (memberId: number) => {
             <p class="text-sm text-gray-500 dark:text-gray-400 break-words">บันทึกการเข้าเรียนวันนี้</p>
           </div>
         </NuxtLink>
+        <div
+          v-else-if="summary.attendance_today !== undefined"
+          class="flex items-center gap-4 rounded-lg bg-white p-5 shadow-sm dark:bg-gray-800"
+        >
+          <div class="flex-shrink-0 rounded-xl bg-blue-500/10 p-3 text-blue-600 dark:text-blue-400">
+            <Icon icon="fluent:clipboard-task-24-filled" class="h-6 w-6" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ summary.attendance_today }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 break-words">บันทึกการเข้าเรียนวันนี้</p>
+          </div>
+        </div>
         <NuxtLink
-          v-if="summary.grades_pending !== undefined"
+          v-if="summary.grades_pending !== undefined && canOpen('gradebook')"
           :to="`/academies/${academyName}/admin/gradebook`"
           class="flex items-center gap-4 rounded-lg bg-white p-5 shadow-sm transition hover:shadow-lg dark:bg-gray-800"
         >
@@ -393,6 +423,18 @@ const rejectRequest = async (memberId: number) => {
             <p class="text-sm text-gray-500 dark:text-gray-400 break-words">คะแนนรอตรวจ</p>
           </div>
         </NuxtLink>
+        <div
+          v-else-if="summary.grades_pending !== undefined"
+          class="flex items-center gap-4 rounded-lg bg-white p-5 shadow-sm dark:bg-gray-800"
+        >
+          <div class="flex-shrink-0 rounded-xl bg-purple-500/10 p-3 text-purple-600 dark:text-purple-400">
+            <Icon icon="fluent:star-24-filled" class="h-6 w-6" />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ summary.grades_pending }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 break-words">คะแนนรอตรวจ</p>
+          </div>
+        </div>
       </div>
 
       <!-- Quick Actions (HopeUI widget-card style) -->
@@ -428,9 +470,9 @@ const rejectRequest = async (memberId: number) => {
         <div class="flex items-center justify-between">
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">สรุปรายได้</h2>
           <NuxtLink
-            v-if="can('finance.view')"
+            v-if="canOpen('revenue')"
             :to="`/academies/${academyName}/admin/revenue`"
-            class="inline-flex items-center gap-1 rounded-full bg-primary-500/10 px-3 py-1 text-xs font-semibold leading-none text-primary-600 transition hover:bg-primary-500/20 dark:text-primary-400"
+            class="inline-flex min-h-[44px] items-center gap-1 rounded-full bg-primary-500/10 px-3 py-1 text-xs font-semibold leading-none text-primary-600 transition hover:bg-primary-500/20 dark:text-primary-400"
           >
             ดูรายละเอียดรายได้
           </NuxtLink>
@@ -440,15 +482,16 @@ const rejectRequest = async (memberId: number) => {
 
       <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <!-- Pending Requests -->
-        <div class="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-800">
+        <div v-if="can('members.manage')" class="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-800">
           <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700">
             <h3 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
               <Icon icon="fluent:person-add-24-regular" class="w-5 h-5 text-amber-500" />
               คำขอเข้าร่วม
             </h3>
             <NuxtLink
-              :to="`/academies/${academyName}/admin/members`"
-              class="rounded-full bg-primary-500/10 px-2.5 py-1 text-xs font-semibold leading-none text-primary-600 transition hover:bg-primary-500/20 dark:text-primary-400"
+              v-if="canOpen('requests')"
+              :to="`/academies/${academyName}/admin/requests`"
+              class="inline-flex min-h-[44px] items-center rounded-full bg-primary-500/10 px-2.5 py-1 text-xs font-semibold leading-none text-primary-600 transition hover:bg-primary-500/20 dark:text-primary-400"
             >
               ดูทั้งหมด
             </NuxtLink>
@@ -489,15 +532,16 @@ const rejectRequest = async (memberId: number) => {
         </div>
 
         <!-- Recent Activities -->
-        <div class="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-800">
+        <div class="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm dark:bg-gray-800" :class="{ 'xl:col-span-2': !can('members.manage') }">
           <div class="flex items-center justify-between p-5 border-b border-gray-100 dark:border-gray-700">
             <h3 class="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
               <Icon icon="fluent:history-24-regular" class="w-5 h-5 text-blue-500" />
               กิจกรรมล่าสุด
             </h3>
             <NuxtLink
+              v-if="canOpen('activity-log')"
               :to="`/academies/${academyName}/admin/activity-log`"
-              class="rounded-full bg-primary-500/10 px-2.5 py-1 text-xs font-semibold leading-none text-primary-600 transition hover:bg-primary-500/20 dark:text-primary-400"
+              class="inline-flex min-h-[44px] items-center rounded-full bg-primary-500/10 px-2.5 py-1 text-xs font-semibold leading-none text-primary-600 transition hover:bg-primary-500/20 dark:text-primary-400"
             >
               ดูทั้งหมด
             </NuxtLink>
