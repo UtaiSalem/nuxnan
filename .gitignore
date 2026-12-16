@@ -19,6 +19,16 @@
 !/api/
 !/ui/
 
+# CI must live in the repo to run at all, so the workflows and the scripts
+# they call are tracked too. Everything else under .github/ is not:
+# .github/copilot-instructions.md is an agent doc and stays local.
+!/.github/
+/.github/*
+!/.github/workflows/
+!/.github/workflows/**
+!/scripts/
+!/scripts/**
+
 # ===========================================
 # API folder - only nuxnanravel is needed
 # ===========================================
