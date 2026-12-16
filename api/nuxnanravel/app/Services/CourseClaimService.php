@@ -43,7 +43,7 @@ class CourseClaimService
                 'claimer_reward_preview' => (int) round($cost * $ratioClaimer),
             ];
         })->values();
-        $allCount = DB::table('user_daily_claim_counters')->where('user_id', $user->id)->where('claimed_at', '>=', $today)->count();
+        $allCount = DailyClaimCounter::since($user->id, $today);
 
         return [
             'donations' => $items,
@@ -78,7 +78,7 @@ class CourseClaimService
             }
             $cost = min($remaining, $maxCost);
             $today = now()->startOfDay();
-            if (DB::table('user_daily_claim_counters')->where('user_id', $user->id)->where('claimed_at', '>=', $today)->count() >= (int) config('economy.course_claim_cap_total_per_day')) {
+            if (DailyClaimCounter::since($user->id, $today) >= (int) config('economy.course_claim_cap_total_per_day')) {
                 throw new DomainException('daily_cap_reached');
             }
             if (CourseDonateClaim::where('course_donate_id', $donation->id)->where('claimer_id', $user->id)->where('claimed_at', '>=', $today)->count() >= (int) config('economy.course_claim_cap_per_donation_per_day')) {

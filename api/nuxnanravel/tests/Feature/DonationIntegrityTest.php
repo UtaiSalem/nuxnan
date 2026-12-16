@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\AcademyDonateService;
 use App\Services\CourseClaimService;
 use App\Services\CourseDonateService;
+use App\Services\DailyClaimCounter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -86,6 +87,8 @@ class DonationIntegrityTest extends TestCase
         $gift = app(CourseDonateService::class)->createPointDonation(User::factory()->create(['pp' => 270]), $course, 270, [], null);
         app(CourseClaimService::class)->claimSpecific($user, $course, $gift);
         $public = Donate::factory()->create(['status' => 1, 'remaining_points' => 270]);
+        $this->assertSame(1, $public->fresh()->status);
+        $this->assertSame(1, DailyClaimCounter::since($user->id, today()));
         $this->actingAs($user, 'api')->getJson("/api/donates/{$public->id}/get-donate")
             ->assertOk()->assertJsonPath('daily_limit_reached', true);
         $this->assertSame(270, $public->fresh()->remaining_points);
