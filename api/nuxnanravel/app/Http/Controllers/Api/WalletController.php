@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\WalletDepositRequest;
 use App\Models\WalletTransaction;
+use App\Services\PointsService;
 use App\Services\WalletService;
 use App\Support\BankAccountNameMatcher;
 use Illuminate\Http\JsonResponse;
@@ -435,7 +436,7 @@ class WalletController extends Controller
         ]);
 
         try {
-            $result = $this->walletService->convertPointsToWallet($user, $validated['points']);
+            $result = app(PointsService::class)->convertPointsToWallet($user, $validated['points']);
 
             if (! $result['success']) {
                 return response()->json([

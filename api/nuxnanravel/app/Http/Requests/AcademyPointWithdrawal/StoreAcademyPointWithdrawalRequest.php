@@ -10,7 +10,7 @@ class StoreAcademyPointWithdrawalRequest extends FormRequest
     {
         $academy = $this->route('academy');
 
-        return $this->user() && ($this->user()->id === $academy->user_id || $academy->isAdmin($this->user()));
+        return $this->user() && $this->user()->id === $academy->user_id;
     }
 
     public function rules(): array

@@ -122,9 +122,19 @@ class WalletService
         return DB::transaction(function () use ($user, $amount, $method, $bankAccount, $description, $idempotencyKey) {
             $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-            if ($idempotencyKey) {
+            if ($user->isWalletFrozen() || $user->walletFrozen()) {
+                throw AccountEconomyRestrictedException::wallet();
+            }
+            if ($idempotencyKey !== null) {
                 $existing = WalletTransaction::where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
                 if ($existing) {
+                    if ($existing->user_id !== $user->id || $existing->transaction_type !== 'withdraw'
+                        || bccomp((string) $existing->amount, $amount, 2) !== 0
+                        || ($existing->metadata['method'] ?? null) !== $method
+                        || ! $existing->destination_snapshot || decrypt($existing->destination_snapshot) !== $bankAccount) {
+                        throw new \DomainException('Withdrawal key already used for a different request.');
+                    }
+
                     return $existing;
                 }
             }
@@ -367,13 +377,12 @@ class WalletService
      */
     public function convertWalletToPoints(User $user, float $amount): array
     {
-        // Converting wallet money to points touches both frozen systems.
-        if ($user->walletFrozen() || $user->pointsFrozen()) {
-            throw AccountEconomyRestrictedException::wallet();
-        }
-
         return DB::transaction(function () use ($user, $amount) {
             $user = $this->lockUser($user->id);
+            if ($user->isWalletFrozen() || $user->walletFrozen() || $user->isPointsFrozen() || $user->pointsFrozen()) {
+                throw AccountEconomyRestrictedException::wallet();
+            }
+
             $exchangeRate = 1200; // 1 THB = 1200 points
             $amount = bcround((string) $amount, 2);
             $pointsAmount = $amount * $exchangeRate;

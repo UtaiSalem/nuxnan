@@ -10,7 +10,7 @@ class StoreCoursePointWithdrawalRequest extends FormRequest
     {
         $course = $this->route('course');
 
-        return $this->user() && ($this->user()->id === $course->user_id || $course->isAdmin($this->user()));
+        return $this->user() && $this->user()->id === $course->user_id;
     }
 
     public function rules(): array

@@ -20,14 +20,15 @@ class PointsService
      */
     public function earn(User $user, float $amount, string $sourceType, ?int $sourceId = null, ?string $description = null, ?array $metadata = null, int $xpAmount = 0, ?string $idempotencyKey = null): PointsTransaction
     {
-        // Fraud suspension: a frozen account never accumulates points. We skip
-        // the credit (without breaking the surrounding transaction, which may
-        // also credit other, non-suspended users) and log a cancelled record.
-        if ($user->pointsFrozen()) {
-            return $this->recordBlockedPointsEarn($user, $amount, $sourceType, $sourceId, $description, $metadata);
-        }
-
         return DB::transaction(function () use ($user, $amount, $sourceType, $sourceId, $description, $metadata, $xpAmount, $idempotencyKey) {
+            $user = User::lockForUpdate()->findOrFail($user->id);
+            // Fraud suspension: a frozen account never accumulates points. We skip
+            // the credit (without breaking the surrounding transaction, which may
+            // also credit other, non-suspended users) and log a cancelled record.
+            if ($user->pointsFrozen()) {
+                return $this->recordBlockedPointsEarn($user, $amount, $sourceType, $sourceId, $description, $metadata);
+            }
+
             $balanceBefore = $user->pp;
             $balanceAfter = $balanceBefore + $amount;
 
@@ -169,13 +170,18 @@ class PointsService
      */
     public function spend(User $user, float $amount, string $sourceType, ?int $sourceId = null, ?string $description = null, ?array $metadata = null, ?string $idempotencyKey = null): ?PointsTransaction
     {
-        if ($user->pointsFrozen()) {
-            throw AccountEconomyRestrictedException::points();
-        }
-
         return DB::transaction(function () use ($user, $amount, $sourceType, $sourceId, $description, $metadata, $idempotencyKey) {
-            if ($idempotencyKey && PointsTransaction::where('idempotency_key', $idempotencyKey)->exists()) {
-                return PointsTransaction::where('idempotency_key', $idempotencyKey)->first();
+            $user = User::lockForUpdate()->findOrFail($user->id);
+            if ($user->pointsFrozen()) {
+                throw AccountEconomyRestrictedException::points();
+            }
+
+            if ($idempotencyKey !== null && ($existing = PointsTransaction::where('idempotency_key', $idempotencyKey)->lockForUpdate()->first())) {
+                if ($existing->user_id !== $user->id || $existing->transaction_type !== 'spend' || (float) $existing->amount !== $amount || $existing->source_type !== $sourceType || $existing->source_id !== $sourceId) {
+                    throw new \DomainException('Points key already used for a different transaction.');
+                }
+
+                return $existing;
             }
 
             $balanceBefore = $user->pp;
@@ -233,6 +239,7 @@ class PointsService
     public function refund(User $user, float $amount, string $sourceType, ?int $sourceId = null, ?string $description = null, ?array $metadata = null): PointsTransaction
     {
         return DB::transaction(function () use ($user, $amount, $sourceType, $sourceId, $description, $metadata) {
+            $user = User::lockForUpdate()->findOrFail($user->id);
             $balanceBefore = $user->pp;
             $balanceAfter = $balanceBefore + $amount;
 
@@ -276,13 +283,23 @@ class PointsService
             throw AccountEconomyRestrictedException::transfersDisabled();
         }
 
-        // Freeze applies to both ends: a suspended sender cannot move points
-        // out, and a suspended receiver cannot accumulate transferred points.
-        if ($fromUser->pointsFrozen() || $toUser->pointsFrozen()) {
-            throw AccountEconomyRestrictedException::points();
+        if ($fromUser->is($toUser) || $amount <= 0) {
+            throw new \DomainException('Invalid points transfer.');
         }
 
         return DB::transaction(function () use ($fromUser, $toUser, $amount, $message) {
+            $users = User::whereKey([$fromUser->id, $toUser->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($users->count() !== 2) {
+                throw new \DomainException('Transfer account unavailable.');
+            }
+            $fromUser = $users[$fromUser->id];
+            $toUser = $users[$toUser->id];
+            // Freeze applies to both ends: a suspended sender cannot move points
+            // out, and a suspended receiver cannot accumulate transferred points.
+            if ($fromUser->pointsFrozen() || $toUser->pointsFrozen()) {
+                throw AccountEconomyRestrictedException::points();
+            }
+
             $fromBalanceBefore = $fromUser->pp;
 
             // Check if sender has enough points
@@ -346,6 +363,7 @@ class PointsService
             return [
                 'success' => true,
                 'message' => 'โอนแต้มสำเร็จ',
+                'new_balance' => $fromUser->pp,
             ];
         });
     }
@@ -356,6 +374,7 @@ class PointsService
     public function adminAdjust(User $user, float $amount, string $actionType, ?string $reason = null, array $metadata = []): PointsTransaction
     {
         return DB::transaction(function () use ($user, $amount, $actionType, $reason, $metadata) {
+            $user = User::lockForUpdate()->findOrFail($user->id);
             $balanceBefore = $user->pp;
 
             if ($actionType === 'add') {
@@ -604,12 +623,17 @@ class PointsService
      */
     public function convertPointsToWallet(User $user, int $points): array
     {
-        // Converting points to wallet money touches both frozen systems.
-        if ($user->pointsFrozen() || $user->walletFrozen()) {
-            throw AccountEconomyRestrictedException::points();
+        if ($points <= 0) {
+            throw new \DomainException('Invalid conversion amount.');
         }
 
         return DB::transaction(function () use ($user, $points) {
+            $user = User::lockForUpdate()->findOrFail($user->id);
+            // Converting points to wallet money touches both frozen systems.
+            if ($user->isPointsFrozen() || $user->pointsFrozen() || $user->isWalletFrozen() || $user->walletFrozen()) {
+                throw AccountEconomyRestrictedException::points();
+            }
+
             $exchangeRate = 1200; // 1 THB = 1200 points
             $walletAmount = $points / $exchangeRate;
 
