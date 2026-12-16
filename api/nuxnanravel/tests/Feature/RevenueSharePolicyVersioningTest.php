@@ -89,7 +89,29 @@ class RevenueSharePolicyVersioningTest extends TestCase
         $higherId = DB::table('revenue_share_policies')->insertGetId($row);
 
         $this->assertGreaterThan($lowerId, $higherId);
-        $this->assertSame($higherId, app(RevenueSharePolicyResolver::class)->resolve(null, null, null)->id);
+
+        $connection = (new RevenueSharePolicy)->getConnection();
+        $wasLogging = $connection->logging();
+        $queryOffset = count($connection->getQueryLog());
+        $connection->enableQueryLog();
+
+        try {
+            $resolved = app(RevenueSharePolicyResolver::class)->resolve(null, null, null);
+            $queries = array_slice($connection->getQueryLog(), $queryOffset);
+        } finally {
+            if (! $wasLogging) {
+                $connection->disableQueryLog();
+            }
+        }
+
+        $this->assertSame($higherId, $resolved->id);
+
+        // MySQL may return the higher ID by chance even without an explicit tiebreaker.
+        $policyQueries = array_values(array_filter($queries, fn (array $query) => str_contains($query['query'], 'revenue_share_policies')));
+        $this->assertNotEmpty($policyQueries);
+        foreach ($policyQueries as $query) {
+            $this->assertMatchesRegularExpression('/order by\s+[`"\[]?version[`"\]]?\s+desc,\s*[`"\[]?id[`"\]]?\s+desc/i', $query['query']);
+        }
     }
 
     public function test_unique_index_rejects_duplicate_non_null_scope_version(): void
