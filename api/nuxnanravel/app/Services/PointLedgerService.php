@@ -11,6 +11,7 @@ use App\Models\PointsTransaction;
 use App\Models\User;
 use DomainException;
 use Illuminate\Database\DatabaseManager;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
  * Central point ledger used by donations, ad revenue and future point flows.
@@ -57,7 +58,7 @@ class PointLedgerService
     /**
      * Credit points into a course point account.
      */
-    public function creditCoursePoints(int $courseId, int $sourceUserId, int $amount, ?string $idempotencyKey = null, array $metadata = []): CoursePointTransaction
+    public function creditCoursePoints(int $courseId, ?int $sourceUserId, int $amount, ?string $idempotencyKey = null, array $metadata = []): CoursePointTransaction
     {
         return $this->courseAccounts->creditFromDonation($courseId, $sourceUserId, $amount, $idempotencyKey, $metadata);
     }
@@ -90,15 +91,22 @@ class PointLedgerService
         }
 
         return $this->db->transaction(function () use ($donor, $destinationType, $destinationId, $amount, $sourceType, $idempotencyKey, $metadata) {
-            // Idempotency: a replayed request with the same key must not debit the
-            // user wallet again. The user points transaction carries the key, so we
-            // check it before touching the balance.
-            if ($idempotencyKey && ($existing = PointsTransaction::where('user_id', $donor->id)->where('idempotency_key', $idempotencyKey)->first())) {
-                $creditTx = $destinationType === 'course'
-                    ? CoursePointTransaction::where('metadata', 'like', '%"related_points_transaction_id":'.$existing->id.'%')->first()
-                    : AcademyPointTransaction::where('metadata', 'like', '%"related_points_transaction_id":'.$existing->id.'%')->first();
+            $donor = User::whereKey($donor->id)->lockForUpdate()->firstOrFail();
+            if ($idempotencyKey !== null) {
+                $existing = PointsTransaction::where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
+                $creditModel = $destinationType === 'course' ? CoursePointTransaction::class : AcademyPointTransaction::class;
+                $credit = $creditModel::where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
+                if ($existing || $credit) {
+                    if (! $existing || ! $credit || $existing->transaction_type !== 'spend'
+                        || (int) $existing->user_id !== $donor->id || $existing->source_type !== $sourceType
+                        || (int) $existing->source_id !== $destinationId || (float) $existing->amount !== (float) $amount
+                        || (int) $credit->{$destinationType.'_id'} !== $destinationId
+                        || (int) ($credit->metadata['related_points_transaction_id'] ?? 0) !== $existing->id) {
+                        throw new ConflictHttpException('Donation ledger key conflict.');
+                    }
 
-                return ['points_transaction_id' => $existing->id, 'destination_transaction_id' => $creditTx?->id ?? 0];
+                    return ['points_transaction_id' => $existing->id, 'destination_transaction_id' => $credit->id];
+                }
             }
 
             $spent = $this->debitUserPoints($donor, $amount, $sourceType, $destinationId, 'Point donation', $metadata, $idempotencyKey);

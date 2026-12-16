@@ -191,7 +191,7 @@ class CoursePointAccountService
         ]);
     }
 
-    public function creditFromDonation(int $courseId, int $donorId, int $amount, ?string $idempotencyKey = null, array $metadata = []): CoursePointTransaction
+    public function creditFromDonation(int $courseId, ?int $donorId, int $amount, ?string $idempotencyKey = null, array $metadata = []): CoursePointTransaction
     {
         if ($idempotencyKey && ($existing = CoursePointTransaction::where('idempotency_key', $idempotencyKey)->first())) {
             return $existing;

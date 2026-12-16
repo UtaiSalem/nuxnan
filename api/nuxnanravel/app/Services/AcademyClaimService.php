@@ -29,7 +29,7 @@ class AcademyClaimService
 
             return ['id' => $donation->id, 'donor_display_name' => $donation->anonymous ? 'ผู้ไม่ประสงค์ออกนาม' : $donation->donor_display_name, 'donor_avatar' => $donation->donor?->avatar, 'donor_personal_code' => $donation->anonymous ? null : $donation->donor?->personal_code, 'purpose' => $donation->purpose, 'points_amount' => (int) $donation->points_amount, 'remaining_points' => (int) $donation->remaining_points, 'created_at' => $donation->created_at, 'my_claims_today' => AcademyDonateClaim::where('academy_donate_id', $donation->id)->where('claimer_id', $user->id)->where('claimed_at', '>=', $today)->count(), 'claim_amount_preview' => $cost, 'claimer_reward_preview' => (int) round($cost * $ratioClaimer)];
         })->values();
-        $allCount = DB::table('user_daily_claim_counters')->where('user_id', $user->id)->where('claimed_at', '>=', $today)->count();
+        $allCount = DailyClaimCounter::since($user->id, $today);
 
         return ['donations' => $items, 'pagination' => ['current_page' => $donations->currentPage(), 'last_page' => $donations->lastPage(), 'per_page' => $donations->perPage(), 'total' => $donations->total(), 'has_more' => $donations->hasMorePages()], 'my_claims_today_all_tiers' => $allCount, 'cap_reached' => $allCount >= (int) config('economy.academy_claim_cap_total_per_day'), 'pool_total_remaining' => $poolTotal];
     }
@@ -73,6 +73,8 @@ class AcademyClaimService
     public function claimSpecific(User $user, Academy $academy, AcademyDonate $donation): AcademyDonateClaim
     {
         return DB::transaction(function () use ($user, $academy, $donation) {
+            // Serialize across donations and tiers before the first consistent read.
+            $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $donation = AcademyDonate::whereKey($donation->id)->lockForUpdate()->firstOrFail();
             if ((int) $donation->academy_id !== (int) $academy->id || $donation->donation_type !== 'point' || $donation->status !== 'completed') {
                 throw new DomainException('donation_not_claimable');
@@ -84,7 +86,7 @@ class AcademyClaimService
             }
             $cost = min($remaining, $maxCost);
             $today = now()->startOfDay();
-            if (DB::table('user_daily_claim_counters')->where('user_id', $user->id)->where('claimed_at', '>=', $today)->count() >= (int) config('economy.academy_claim_cap_total_per_day')) {
+            if (DailyClaimCounter::since($user->id, $today) >= (int) config('economy.academy_claim_cap_total_per_day')) {
                 throw new DomainException('daily_cap_reached');
             }
             if (AcademyDonateClaim::where('academy_donate_id', $donation->id)->where('claimer_id', $user->id)->where('claimed_at', '>=', $today)->count() >= (int) config('economy.academy_claim_cap_per_donation_per_day')) {

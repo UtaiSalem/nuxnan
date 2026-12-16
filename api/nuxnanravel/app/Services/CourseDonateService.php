@@ -25,13 +25,16 @@ class CourseDonateService
         if ($pointsAmount < 1) {
             throw new DomainException('Donation must be at least 1 point.');
         }
-        if ($donor->pp < $pointsAmount) {
-            throw new DomainException('Insufficient points for this donation.');
-        }
 
         return DB::transaction(function () use ($donor, $course, $pointsAmount, $meta, $key) {
-            if ($key && ($old = CourseDonate::where('idempotency_key', $key)->first())) {
+            $donor = User::whereKey($donor->id)->lockForUpdate()->firstOrFail();
+            if ($key !== null && ($old = CourseDonate::where('idempotency_key', $key)->lockForUpdate()->first())) {
+                DonationReplay::assertMatches($old, $donor, $course->id, 'point', $pointsAmount, $meta);
+
                 return $old;
+            }
+            if ($donor->pp < $pointsAmount) {
+                throw new DomainException('Insufficient points for this donation.');
             }
             $result = $this->ledger->donatePoints($donor, 'course', $course->id, $pointsAmount, 'course_donation', $key, ['reason' => 'course_donation'] + $meta);
 
@@ -54,9 +57,14 @@ class CourseDonateService
         // $meta comes from the request's validated data, which includes the raw
         // `slip` UploadedFile. Drop it so the JSON `metadata` column can encode.
         $meta = Arr::except($meta, ['slip']);
+        if ($slip && $key !== null) {
+            $meta['slip_sha256'] = hash_file('sha256', $slip->getRealPath());
+        }
 
         return DB::transaction(function () use ($donor, $course, $amount, $meta, $key, $slip) {
-            if ($key && ($old = CourseDonate::where('idempotency_key', $key)->first())) {
+            if ($key !== null && ($old = CourseDonate::where('idempotency_key', $key)->lockForUpdate()->first())) {
+                DonationReplay::assertMatches($old, $donor, $course->id, 'cash', $amount, $meta);
+
                 return $old;
             }
             $path = $slip?->store('private/course-donation-slips/'.now()->format('Y/m'));
