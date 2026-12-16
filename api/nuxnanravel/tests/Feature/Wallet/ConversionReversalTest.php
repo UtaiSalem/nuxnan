@@ -58,7 +58,7 @@ class ConversionReversalTest extends TestCase
 
         // Wallet clawed back to 0, points restored to the original 5000.
         $this->assertSame('0.00', $user->fresh()->wallet);
-        $this->assertSame('5000.00', $user->fresh()->pp);
+        $this->assertSame(5000, $user->fresh()->pp);
 
         // Both legs are now stamped and a second reverse (either leg) is rejected.
         $this->actingAs($this->admin(), 'api')
@@ -92,7 +92,7 @@ class ConversionReversalTest extends TestCase
 
         // Points clawed back to 0; wallet restored at the stored rate
         // (5000 / 1200 = 4.17), not the full 5.00 that was converted.
-        $this->assertSame('0.00', $user->fresh()->pp);
+        $this->assertSame(0, $user->fresh()->pp);
         $this->assertSame('9.17', $user->fresh()->wallet);
     }
 
