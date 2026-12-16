@@ -1,6 +1,6 @@
 # HopeUI Tailwind page catalog
 
-All paths relative to `hopa/hopeui-pro-tailwind-v3.1.0/hopeui-pro-tailwind/html/`.
+All paths relative to `TemplateAndTheme/hopa/hopeui-pro-tailwind-v3.1.0/hopeui-pro-tailwind/html/`.
 The "nuxnan use" column suggests which nuxnan feature each page's design fits best.
 
 ## Social app (`social-app/`) — best match for nuxnan's feed/social features
@@ -78,5 +78,5 @@ The "nuxnan use" column suggests which nuxnan feature each page's design fits be
 - Widget/card designs are duplicated across dashboards — `dashboard/widget/*.html` is the most
   concentrated place to lift individual card patterns without wading through a full page.
 - The same module exists in the Vue variant under
-  `hopa/hopeui-pro-vue-4.1.0/code-vue/src/views/modules/<module>/` — open the matching folder to
+  `TemplateAndTheme/hopa/hopeui-pro-vue-4.1.0/code-vue/src/views/modules/<module>/` — open the matching folder to
   see how Iqonic split the page into components (structure only; its markup is Bootstrap).

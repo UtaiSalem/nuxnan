@@ -1,6 +1,6 @@
 # HopeUI → nuxnan conversion guide
 
-How to translate markup from `hopa/hopeui-pro-tailwind-v3.1.0/hopeui-pro-tailwind/html/*.html`
+How to translate markup from `TemplateAndTheme/hopa/hopeui-pro-tailwind-v3.1.0/hopeui-pro-tailwind/html/*.html`
 into nuxnan Vue SFCs. Facts below were verified against HopeUI's theme source
 (`gulp+hbs/src/theme/`) and nuxnan's `ui/tailwind.config.ts`.
 
@@ -82,7 +82,7 @@ in order of preference:
   source uses `m-5`/`mx-5`/etc. and spacing looks cramped, use `m-8`.
 - **JS plugin features** (charts, sliders, date pickers, editors, upload): find the Vue equivalent
   already in `ui/package.json` before adding anything new. HopeUI's Vue variant's `package.json`
-  (`hopa/hopeui-pro-vue-4.1.0/code-vue/package.json`) shows which Vue libs Iqonic paired with each
+  (`TemplateAndTheme/hopa/hopeui-pro-vue-4.1.0/code-vue/package.json`) shows which Vue libs Iqonic paired with each
   plugin, useful as a hint only.
 
 ## 6. Signature pattern: the wave hero banner
@@ -105,7 +105,7 @@ once). The structure (from `dashboard/widget/widgetcard.html`):
 
 - [ ] No `btn*`, `form-control`, `text-body`, `text-heading`, `dark:*-dark-*` classes remain
 - [ ] No Alpine attributes (`x-*`) or `setting.*` bindings remain
-- [ ] No references to `hopa/` paths or HopeUI asset/JS files
+- [ ] No references to `TemplateAndTheme/hopa/` paths or HopeUI asset/JS files
 - [ ] Dark mode verified (classes match neighboring nuxnan components)
 - [ ] Text through i18n, data through props/store/`useApi`
 - [ ] Component named PascalCase in the correct domain folder

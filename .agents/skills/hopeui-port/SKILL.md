@@ -1,16 +1,17 @@
 ---
 name: hopeui-port
-description: Port UI designs from the local HopeUI Pro template library (hopa/) into nuxnan's Nuxt 3 frontend. Use this skill WHENEVER creating or redesigning any page, component, card, widget, dashboard, form, list, or layout in ui/ — even if the user doesn't mention HopeUI — so new UI starts from HopeUI's professionally designed Tailwind markup instead of being invented from scratch. Triggers on "สร้าง component", "สร้างหน้า", "สร้างเพจ", "ปรับปรุง UI", "redesign", "new page", "new component", "hopeui", "hopa", "เอาดีไซน์จาก HopeUI", "ทำหน้าใหม่".
+description: Port UI designs from the local HopeUI Pro template library (TemplateAndTheme/hopa/) into nuxnan's Nuxt 3 frontend. Use this skill WHENEVER creating or redesigning any page, component, card, widget, dashboard, form, list, or layout in ui/ — even if the user doesn't mention HopeUI — so new UI starts from HopeUI's professionally designed Tailwind markup instead of being invented from scratch. Triggers on "สร้าง component", "สร้างหน้า", "สร้างเพจ", "ปรับปรุง UI", "redesign", "new page", "new component", "hopeui", "hopa", "เอาดีไซน์จาก HopeUI", "ทำหน้าใหม่".
 ---
 
 # Porting HopeUI Pro UI into nuxnan
 
-nuxnan owns a licensed copy of **HopeUI Pro** (Iqonic Design) stored at `hopa/` in the repo root
-(git-ignored). When building or redesigning frontend UI, source the visual design from HopeUI's
+nuxnan owns a licensed copy of **HopeUI Pro** (Iqonic Design) stored at `TemplateAndTheme/hopa/`
+(moved there 2026-12-16 with the other licensed templates; it used to sit at the repo root).
+When building or redesigning frontend UI, source the visual design from HopeUI's
 **Tailwind variant** instead of designing from scratch — it gives consistent, professional markup
 that is already utility-class based and close to nuxnan's stack.
 
-`hopa/` is git-ignored, so it exists only on machines where it was copied manually. If it is
+`TemplateAndTheme/hopa/` is git-ignored, so it exists only on machines where it was copied manually. If it is
 missing on this machine, tell the user (they can copy it from the other machine) and fall back to
 matching existing nuxnan components instead — don't fail silently.
 
@@ -19,16 +20,16 @@ matching existing nuxnan components instead — don't fail silently.
 Use ONLY the Tailwind variant as the markup source:
 
 ```
-hopa/hopeui-pro-tailwind-v3.1.0/hopeui-pro-tailwind/html/      ← 117 finished pages (read these)
-hopa/hopeui-pro-tailwind-v3.1.0/hopeui-pro-tailwind/gulp+hbs/  ← theme config + hbs partials
+TemplateAndTheme/hopa/hopeui-pro-tailwind-v3.1.0/hopeui-pro-tailwind/html/      ← 117 finished pages (read these)
+TemplateAndTheme/hopa/hopeui-pro-tailwind-v3.1.0/hopeui-pro-tailwind/gulp+hbs/  ← theme config + hbs partials
 ```
 
 The other variants are NOT markup sources (Bootstrap-based, they conflict with Tailwind):
 
-- `hopa/hopeui-pro-vue-4.1.0/code-vue/src/` — reference ONLY for how to split a page into
+- `TemplateAndTheme/hopa/hopeui-pro-vue-4.1.0/code-vue/src/` — reference ONLY for how to split a page into
   components (813 SFCs, Bootstrap markup — never copy its templates or styles)
-- `hopa/hopeui-pro-html-4.1.0`, `hopa/hopeui-pro-laravel-4.1.0` — ignore
-- `hopa/*.fig` — Figma design files (for the human designer, not for Claude)
+- `TemplateAndTheme/hopa/hopeui-pro-html-4.1.0`, `TemplateAndTheme/hopa/hopeui-pro-laravel-4.1.0` — ignore
+- `TemplateAndTheme/hopa/*.fig` — Figma design files (for the human designer, not for Claude)
 
 ## Workflow
 
@@ -61,7 +62,7 @@ The other variants are NOT markup sources (Bootstrap-based, they conflict with T
    already have an equivalent; if not, ask before adding a dependency.
 
 6. **Assets:** if a demo image/illustration is genuinely needed (e.g. error-page artwork), copy just
-   that file into `ui/public/images/hopeui/`. Never reference files inside `hopa/` from app code —
+   that file into `ui/public/images/hopeui/`. Never reference files inside `TemplateAndTheme/hopa/` from app code —
    the folder is git-ignored and won't exist on other machines.
 
 ## Quality bar

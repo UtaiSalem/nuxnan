@@ -141,7 +141,7 @@ php artisan schedule:work                # scheduler (job ตามเวลา�
 - padding/ขนาดตัวอักษรไล่จากเล็กไปใหญ่ เช่น `p-3 sm:p-6`, `text-sm sm:text-base`
 - ตรวจจริงที่ **375px** ก่อนเสมอ แล้วค่อยตรวจ 768px / 1280px
 
-- **เมื่อสร้าง/redesign หน้าหรือ component ใดๆ ใน `ui/`** → ใช้สกิล `hopeui-port` (`.agents/skills/hopeui-port/SKILL.md`) เพื่อดึงดีไซน์จาก HopeUI Pro (`hopa/`) มาเป็นต้นแบบ markup ก่อนเสมอ
+- **เมื่อสร้าง/redesign หน้าหรือ component ใดๆ ใน `ui/`** → ใช้สกิล `hopeui-port` (`.agents/skills/hopeui-port/SKILL.md`) เพื่อดึงดีไซน์จาก HopeUI Pro (`TemplateAndTheme/hopa/`) มาเป็นต้นแบบ markup ก่อนเสมอ
   หมายเหตุ: markup ของ HopeUI เป็น **desktop-first** — ให้เอาโครงสร้าง/spacing มาใช้ แล้ว**เขียน breakpoint ใหม่เป็น mobile-first เสมอ**
 - ใช้ `<script setup lang="ts">` เป็น default
 - ตั้งชื่อ component แบบ **PascalCase** (เช่น `CourseProfileCover.vue`)

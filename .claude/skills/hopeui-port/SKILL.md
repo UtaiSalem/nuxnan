@@ -1,6 +1,6 @@
 ---
 name: hopeui-port
-description: Port UI designs from the local HopeUI Pro template library (hopa/) into nuxnan's Nuxt 3 frontend. Use this skill WHENEVER creating or redesigning any page, component, card, widget, dashboard, form, list, or layout in ui/ — even if the user doesn't mention HopeUI — so new UI starts from HopeUI's professionally designed Tailwind markup instead of being invented from scratch. Triggers on "สร้าง component", "สร้างหน้า", "สร้างเพจ", "ปรับปรุง UI", "redesign", "new page", "new component", "hopeui", "hopa", "เอาดีไซน์จาก HopeUI", "ทำหน้าใหม่".
+description: Port UI designs from the local HopeUI Pro template library (TemplateAndTheme/hopa/) into nuxnan's Nuxt 3 frontend. Use this skill WHENEVER creating or redesigning any page, component, card, widget, dashboard, form, list, or layout in ui/ — even if the user doesn't mention HopeUI — so new UI starts from HopeUI's professionally designed Tailwind markup instead of being invented from scratch. Triggers on "สร้าง component", "สร้างหน้า", "สร้างเพจ", "ปรับปรุง UI", "redesign", "new page", "new component", "hopeui", "hopa", "เอาดีไซน์จาก HopeUI", "ทำหน้าใหม่".
 ---
 
 # HopeUI → nuxnan porting skill (pointer)
