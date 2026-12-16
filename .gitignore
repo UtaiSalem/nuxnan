@@ -28,16 +28,6 @@
 /.agents/backups/**/*.csv
 !/api/
 !/ui/
-# CI guard for migrations (DS2 #6) — these live at the repo root, which /* and /.* ignore
-!/.gitattributes
-!/scripts/
-!/scripts/**
-!/.github/
-/.github/*
-!/.github/workflows/
-!/.github/workflows/**
-!/.githooks/
-!/.githooks/**
 
 # ===========================================
 # API folder - only nuxnanravel is needed

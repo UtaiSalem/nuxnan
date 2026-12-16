@@ -1,2 +1,0 @@
-*.sh text eol=lf
-.githooks/pre-push text eol=lf

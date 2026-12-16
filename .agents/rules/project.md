@@ -49,9 +49,3 @@ Require explicit approval before running:
 - Do not implement code changes, edit files, or run mutating commands unless the user explicitly asks Codex to do the implementation.
 - The plan should include step-by-step development guidance, likely files/modules, validation points, testing steps, and risks or cautions.
 - Read-only inspection commands are allowed when needed to understand the codebase and produce an accurate plan.
-
-## Multi-AI Meeting-First Workflow
-
-- Effective 2026-12-16, every meaningful task must begin with a **read-only meeting** among **Antigravity (`agy`)**, **Claude CLI (`claude`)**, and **Codex CLI (`codex`)** to converge on the best approach and expected outcome before any edits begin.
-- During meeting rounds, strictly inspect read-only and never mutate files or run migrations.
-- After consensus (and user approval where required), split implementation into non-overlapping file/module shards, then cross-verify diffs, tests, and handoff notes.
