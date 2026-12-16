@@ -11,7 +11,7 @@ class RevenueSharePolicyResolver
     {
         $at ??= now();
         foreach ([[RevenueSharePolicy::SCOPE_CAMPAIGN, $campaignId], [RevenueSharePolicy::SCOPE_COURSE, $courseId], [RevenueSharePolicy::SCOPE_ACADEMY, $academyId], [RevenueSharePolicy::SCOPE_PLATFORM, null]] as [$scope, $id]) {
-            $policy = RevenueSharePolicy::query()->where('scope_type', $scope)->when($id === null, fn ($q) => $q->whereNull('scope_id'), fn ($q) => $q->where('scope_id', $id))->active($at)->orderByDesc('version')->first();
+            $policy = RevenueSharePolicy::query()->where('scope_type', $scope)->when($id === null, fn ($q) => $q->whereNull('scope_id'), fn ($q) => $q->where('scope_id', $id))->active($at)->orderByDesc('version')->orderByDesc('id')->first();
             if ($policy) {
                 if (! $policy->sumsTo100()) {
                     throw new \DomainException('Revenue share policy must sum to 100.00.');
