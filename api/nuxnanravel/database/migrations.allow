@@ -1,0 +1,2 @@
+# Overrides: <repo-relative-path> <old-blob-sha> <new-blob-sha-or-> <reason>
+# Require an exact path and blob pair; abbreviated blob SHAs are supported.
