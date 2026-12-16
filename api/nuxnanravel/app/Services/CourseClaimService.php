@@ -63,6 +63,8 @@ class CourseClaimService
     public function claimSpecific(User $user, Course $course, CourseDonate $donation): CourseDonateClaim
     {
         return DB::transaction(function () use ($user, $course, $donation) {
+            // Serialize across donations and tiers before the first consistent read.
+            $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $this->assertMember($user, $course);
 
             $donation = CourseDonate::whereKey($donation->id)->lockForUpdate()->firstOrFail();

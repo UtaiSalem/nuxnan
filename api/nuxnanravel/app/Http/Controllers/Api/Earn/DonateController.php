@@ -341,9 +341,9 @@ class DonateController extends Controller
                         ]);
                     }
 
-                    $globalReceiveCount = DB::table('donate_recipients')
+                    $globalReceiveCount = DB::table('user_daily_claim_counters')
                         ->where('user_id', $authUser->id)
-                        ->whereDate('created_at', Carbon::today())
+                        ->where('claimed_at', '>=', Carbon::today())
                         ->count();
                     if ($globalReceiveCount >= config('economy.claim_cap_total_per_day')) {
                         return response()->json(['success' => false, 'donate' => new DonateResource($donate->load('donor')), 'message' => 'คุณได้รับแต้มจากการสนับสนุนทั้งหมดครบ '.config('economy.claim_cap_total_per_day').' ครั้งแล้วในวันนี้ กรุณารอวันใหม่', 'daily_limit_reached' => true, 'today_count' => $globalReceiveCount]);

@@ -20,13 +20,16 @@ class AcademyDonateService
         if ($pointsAmount < 1) {
             throw new DomainException('Donation must be at least 1 point.');
         }
-        if ($donor->pp < $pointsAmount) {
-            throw new DomainException('Insufficient points for this donation.');
-        }
 
         return $this->database->transaction(function () use ($donor, $academy, $pointsAmount, $meta, $idempotencyKey) {
-            if ($idempotencyKey && ($old = AcademyDonate::where('idempotency_key', $idempotencyKey)->first())) {
+            $donor = User::whereKey($donor->id)->lockForUpdate()->firstOrFail();
+            if ($idempotencyKey !== null && ($old = AcademyDonate::where('idempotency_key', $idempotencyKey)->lockForUpdate()->first())) {
+                DonationReplay::assertMatches($old, $donor, $academy->id, 'point', $pointsAmount, $meta);
+
                 return $old;
+            }
+            if ($donor->pp < $pointsAmount) {
+                throw new DomainException('Insufficient points for this donation.');
             }
             $result = $this->ledger->donatePoints($donor, 'academy', $academy->id, $pointsAmount, 'academy_donation', $idempotencyKey, $meta);
             $donation = AcademyDonate::create(['academy_id' => $academy->id, 'donor_id' => $donor->id, 'donor_display_name' => $meta['donor_display_name'] ?? null, 'donation_type' => AcademyDonate::TYPE_POINT, 'points_amount' => $pointsAmount, 'remaining_points' => $pointsAmount, 'status' => AcademyDonate::STATUS_COMPLETED, 'purpose' => $meta['purpose'] ?? null, 'anonymous' => $meta['anonymous'] ?? false, 'metadata' => $meta, 'idempotency_key' => $idempotencyKey]);
@@ -47,9 +50,14 @@ class AcademyDonateService
         // $meta comes from the request's validated data, which includes the raw
         // `slip` UploadedFile. Drop it so the JSON `metadata` column can encode.
         $meta = Arr::except($meta, ['slip']);
+        if ($slip && $idempotencyKey !== null) {
+            $meta['slip_sha256'] = hash_file('sha256', $slip->getRealPath());
+        }
 
         return $this->database->transaction(function () use ($donor, $academy, $cash, $meta, $idempotencyKey, $slip) {
-            if ($idempotencyKey && ($old = AcademyDonate::where('idempotency_key', $idempotencyKey)->first())) {
+            if ($idempotencyKey !== null && ($old = AcademyDonate::where('idempotency_key', $idempotencyKey)->lockForUpdate()->first())) {
+                DonationReplay::assertMatches($old, $donor, $academy->id, 'cash', $cash, $meta);
+
                 return $old;
             }
 

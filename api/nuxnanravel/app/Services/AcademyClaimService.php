@@ -73,6 +73,8 @@ class AcademyClaimService
     public function claimSpecific(User $user, Academy $academy, AcademyDonate $donation): AcademyDonateClaim
     {
         return DB::transaction(function () use ($user, $academy, $donation) {
+            // Serialize across donations and tiers before the first consistent read.
+            $user = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $donation = AcademyDonate::whereKey($donation->id)->lockForUpdate()->firstOrFail();
             if ((int) $donation->academy_id !== (int) $academy->id || $donation->donation_type !== 'point' || $donation->status !== 'completed') {
                 throw new DomainException('donation_not_claimable');
