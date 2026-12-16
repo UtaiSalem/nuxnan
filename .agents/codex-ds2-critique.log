@@ -1,0 +1,18 @@
+# Codex critique — DS2 default revenue-share policy (2026-12-16)
+
+Run: `codex exec -s read-only`, model `gpt-6.1-sol`, no files edited, no migrations run.
+Trimmed to Codex's final answer; the raw 1.2 MB CLI transcript was not kept.
+
+- **Q1 — Pick option C: A plus closing the old policy.** In one explicit transaction, end the confirmed legacy row and start its replacement at the same timestamp. Only repair the exact `70/20/0/10` legacy state; leave already-correct installations unchanged and abort on unexpected/custom policies. Don’t assume version 2 is available.
+
+- **Q2 — Yes, audit references.** Searches found no production `RevenueSharePolicy::find(1)` dependency in the inspected backend/frontend. Distribution metadata stores policy IDs and versions, which favors preserving history. **The plan misstates the admin API:** creation defaults to version 1; updating mutates the existing row and increments its version.
+
+- **Q3 — Test the upgrade path first.** Existing `RewardDistributionTest` already covers four beneficiaries, missing beneficiaries, and conservation. Add isolated migration tests for legacy data → corrected policy, already-correct data, conflicting policies, rollback, and the exact effective-time boundary. Verify distribution with gross **100** and both course/academy beneficiaries to obtain exactly `60/25/10/5`; smaller amounts round, and missing beneficiaries’ shares flow to platform. Browser verification can follow after implementation approval.
+
+- **Q4 — Prevent recurrence with immutable migration history checks.** CI should reject changes to previously released migrations and test both fresh installation and upgrades from representative legacy data. Comparing against today’s seed alone misses this bug: the test helper already seeds the corrected values and therefore masks stale deployed data.
+
+- **Q5 — No pending migrations currently.** Read-only `php artisan migrate:status` reported **0 pending**, including the revenue-share migrations already marked Ran. Recheck the target environment before deployment; dev status cannot establish production status.
+
+- **Critical rollback blind spot:** deleting by scope/version alone can delete unrelated rows: the schema has no unique scope/version constraint, and admin updates can change versions. Identify migration-owned data durably, restore only the predecessor state actually changed, and refuse destructive rollback if subsequent edits or distribution references exist. A no-op upgrade must also have a no-op rollback.
+
+- **Other risks:** inspect active/future platform policies and more-specific overrides before choosing the replacement version; coordinate concurrent admin edits. Distribution resolves policy at **distribution time**, so deliveries started before cutover can receive the new split. “Never used” is only a reported dev snapshot, not proof for other environments. No files were edited and no migrations were run.
