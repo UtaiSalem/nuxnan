@@ -5252,3 +5252,19 @@ async function submitCardRequest(studentId, requestType, reason?, requester?) {
 ## 2026-12-16 — Monetization audit final handoff for Claude
 - See `.agents/monetization-audit-handoff-2026-12-16.md` for full evidence, session approval, worktree absence and verification of origin/main b7cbca48 plus unchanged archive tag at b49a2d2f.
 - Prepared at user request after successful commit/tag pushes; handoff documents are not committed/pushed. Direct notification to Claude was unavailable; receipt is not confirmed.
+
+
+## 2026-12-16 — Multi-AI Council Meeting #1 (Antigravity + Claude + Codex)
+- **Status:** ⏳ **Awaiting user approval before Phase 2 implementation** (Meeting #1 ran strictly read-only on `main`; 0 app/migration files modified).
+- **Workflow Rule Updated & Acknowledged:** Recorded the mandatory **Multi-AI Meeting-First Workflow** (Phase 1 Read-Only Council -> Phase 2 Non-Overlapping Shards -> Phase 3 Cross-Verify & Handoff) in `AGENTS.md`, `.agents/rules/project.md`, and `CLAUDE.md`. Both `claude` CLI (2.1.337, `--permission-mode plan --tools "Read,Grep,Glob"`) and `codex` CLI (0.166.0, `-s read-only`) verified the rule files and completed 2 meeting rounds.
+- **Consensus Top #1 First Task:** **DS2 — Repair Default `RevenueSharePolicy` (`60/25/10/5`) + Backend & Admin UI Gaps** (see `.agents/plans/ds2-revenue-share-fix.md`), ahead of runner-ups: (2) P2-a2 / #92 / #93 UI smoke & deploy debt, (3) DS8 owner-facing academy withdrawal UI, and (4) DS7 guest donation.
+  - Note: DS2 target split is **student 60 / course 25 / academy 10 / platform 5** (not DS4 direct-claim `210/30/20/10`, which Claude accidentally referenced in one line of Round 2 — caught during synthesis).
+- **Converged Scope & Safeguards:**
+  - In scope for DS2 PR (in an isolated branch/worktree): Option C conditional data-fix migration (specifying active/`effective_to` handling, idempotency, version concurrency, and safe `down()` refusal if `CampaignDeliveryEvent` references exist), `RevenueSharePolicyResolver` `orderByDesc('id')` tiebreaker, `RevenueSharePolicyController::store()` per-scope version increment, Admin UI `academy_pct` (`ui/pages/PlearndAdmin/revenue-share-policies.vue` + `ui/composables/useRevenueSharePolicies.ts`, mobile-first 375px), MySQL regression & test-campaign delivery verification, and doc/worklog refresh.
+  - Deferred to small follow-up PRs: CI migration-immutability guard and unique constraint on `(scope_type, scope_id, version)` (requires cross-env audit first).
+- **Agreed Division of Labor & Cross-Verification:**
+  - **Codex CLI:** Option C migration, `RevenueSharePolicyController`, `RevenueSharePolicyResolver`, and MySQL regression tests.
+  - **Antigravity (`agy`):** Admin UI `academy_pct` + composable + i18n + Vitest + mobile-first verification, plus cross-reviewing Codex's backend diff.
+  - **Claude CLI:** Shard specs, separate delivery integration test, cross-reviewing combined `git diff` / SFC / MySQL PHPUnit / Pint / 375px browser verification, and updating `worklog.md` + `latest-analysis.md`.
+- **Owner Approvals Needed Before Phase 2:** (1) Cleanly separate or commit existing uncommitted `.agents/` docs + new rule files vs branching/worktree for DS2, (2) Authorize running DS2 migration via `php artisan migrate --path=...` on dev DB, and (3) Confirm DS2 target policy `60/25/10/5` (`academy_pct = 10%`) and full scope (Option C + controller/resolver + admin UI).
+

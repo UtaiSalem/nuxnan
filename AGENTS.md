@@ -64,6 +64,14 @@ nuxnan/
 - Update `.agents/latest-analysis.md` whenever the latest analysis, active files, coordination claims, decisions, or verification changes.
 - Update `.agents/worklog.md` when handing off unfinished cross-session work or important durable context.
 
+## Multi-AI Meeting-First Workflow (Mandatory)
+
+Effective 2026-12-16, before starting any meaningful feature, bug fix, refactor, or architecture change in `nuxnan`, agents MUST run a **read-only planning meeting** involving **Antigravity (`agy`)**, **Claude CLI (`claude`)**, and **Codex CLI (`codex`)**:
+
+1. **Phase 1 — Council Meeting (Read-Only):** All three AIs inspect the codebase read-only (no file edits, no migrations), propose and critique approaches, evaluate risks, and converge on the single best method and expected outcome.
+2. **Phase 2 — Division of Labor & Execution:** Only after consensus (and user approval where required), divide the work into non-overlapping file/module shards across the AIs based on their strengths and execute cleanly.
+3. **Phase 3 — Cross-Verification & Handoff:** Cross-check `git diff`, run real verification checks (MySQL PHPUnit, Pint, Vue SFC compile / Vitest, and browser checks as applicable), and update `.agents/latest-analysis.md` and `.agents/worklog.md`.
+
 ## Protected Paths
 
 Do not edit these without explicit user approval:
