@@ -13,19 +13,9 @@
 # WHITELIST - Only these folders are tracked
 # ===========================================
 !.gitignore
-!/AGENTS.md
-!/CLAUDE.md
-!/.agents/
-!/.agents/**
-# Claude Code project skills (sync between home/work) — rest of .claude stays local
-!/.claude/
-/.claude/*
-!/.claude/skills/
-!/.claude/skills/**
-# DB snapshots may contain PII — keep local only
-/.agents/backups/**/*.jsonl
-/.agents/backups/**/*.sql
-/.agents/backups/**/*.csv
+# Only the two application folders are tracked. Agent docs (CLAUDE.md,
+# AGENTS.md, .agents/, .claude/skills/) stay on each machine and are no
+# longer synced through this repo.
 !/api/
 !/ui/
 
