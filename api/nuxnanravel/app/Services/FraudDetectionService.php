@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AcademyDonate;
 use App\Models\CampaignDeliveryEvent;
 use App\Models\CourseDonate;
 use App\Models\RiskEvent;
@@ -17,7 +18,10 @@ class FraudDetectionService
     {
         $since = Carbon::now()->subMinutes($windowMinutes);
         $created = 0;
-        $rows = $this->db->table('course_donates')->select('donor_id')->selectRaw('COUNT(*) as count')->whereNotNull('donor_id')->where('created_at', '>=', $since)->groupBy('donor_id')->having('count', '>=', $threshold)->get();
+        $donors = fn (string $table) => $this->db->table($table)
+            ->select('donor_id')->whereNotNull('donor_id')->where('created_at', '>=', $since);
+        $rows = $this->db->query()->fromSub($donors('course_donates')->unionAll($donors('academy_donates')), 'donations')
+            ->select('donor_id')->selectRaw('COUNT(*) as count')->groupBy('donor_id')->havingRaw('COUNT(*) >= ?', [$threshold])->get();
         foreach ($rows as $row) {
             $key = 'donation_velocity:'.$row->donor_id.':'.Carbon::now()->format('Y-m-d-H');
             $event = RiskEvent::firstOrCreate(['deduplication_key' => $key], ['rule_name' => 'donation_velocity', 'subject_type' => User::class, 'subject_id' => $row->donor_id, 'severity' => RiskEvent::SEVERITY_MEDIUM, 'score' => 50, 'evidence' => ['count' => (int) $row->count, 'threshold' => $threshold, 'window_minutes' => $windowMinutes], 'status' => RiskEvent::STATUS_OPEN]);
@@ -30,13 +34,24 @@ class FraudDetectionService
     public function scanSelfDonationCluster(int $windowMinutes = 7, int $threshold = 3): int
     {
         $since = Carbon::now()->subMinutes($windowMinutes);
-        $rows = $this->db->table('course_donates as d')->join('courses as c', 'c.id', '=', 'd.course_id')->select('d.donor_id', 'd.course_id')->selectRaw('COUNT(*) as count')->whereColumn('d.donor_id', 'c.user_id')->where('d.created_at', '>=', $since)->groupBy('d.donor_id', 'd.course_id')->having('count', '>=', $threshold)->get();
         $created = 0;
-        foreach ($rows as $row) {
-            $key = 'self_donation:'.$row->donor_id.':'.$row->course_id;
-            $subjectId = CourseDonate::where('donor_id', $row->donor_id)->where('course_id', $row->course_id)->latest('id')->value('id');
-            $event = RiskEvent::firstOrCreate(['deduplication_key' => $key], ['rule_name' => 'self_donation_cluster', 'subject_type' => CourseDonate::class, 'subject_id' => $subjectId, 'severity' => RiskEvent::SEVERITY_HIGH, 'score' => 75, 'evidence' => ['count' => (int) $row->count, 'threshold' => $threshold, 'window_minutes' => $windowMinutes, 'course_id' => $row->course_id], 'status' => RiskEvent::STATUS_OPEN]);
-            $created += $event->wasRecentlyCreated ? 1 : 0;
+        foreach (['course' => [CourseDonate::class, 'courses'], 'academy' => [AcademyDonate::class, 'academies']] as $scope => [$model, $owners]) {
+            $column = $scope.'_id';
+            $rows = $this->db->table((new $model)->getTable().' as d')
+                ->join($owners.' as c', 'c.id', '=', 'd.'.$column)
+                ->select('d.donor_id', 'd.'.$column)
+                ->selectRaw('COUNT(*) as count, MAX(d.id) as subject_id')
+                ->whereColumn('d.donor_id', 'c.user_id')->where('d.created_at', '>=', $since)
+                ->groupBy('d.donor_id', 'd.'.$column)->havingRaw('COUNT(*) >= ?', [$threshold])->get();
+            foreach ($rows as $row) {
+                $key = ($scope === 'course' ? 'self_donation:' : 'self_donation:academy:').$row->donor_id.':'.$row->$column;
+                $event = RiskEvent::firstOrCreate(['deduplication_key' => $key], [
+                    'rule_name' => 'self_donation_cluster', 'subject_type' => $model, 'subject_id' => $row->subject_id,
+                    'severity' => RiskEvent::SEVERITY_HIGH, 'score' => 75, 'status' => RiskEvent::STATUS_OPEN,
+                    'evidence' => ['count' => (int) $row->count, 'threshold' => $threshold, 'window_minutes' => $windowMinutes, $column => $row->$column],
+                ]);
+                $created += (int) $event->wasRecentlyCreated;
+            }
         }
 
         return $created;
@@ -56,11 +71,7 @@ class FraudDetectionService
         return $created;
     }
 
-    /**
-     * Flag completed ad deliveries whose recorded split total does not match the
-     * expected gross (duration * per-second rate). A mismatch means the reward
-     * was tampered with or the policy changed mid-flight without versioning.
-     */
+    // Use the recorded gross for historical deliveries, falling back to the legacy rate.
     public function scanAdRevenuePolicy(int $windowHours = 24): int
     {
         $perSecond = (int) config('campaign.gross_reward_per_view_per_second', 20);
@@ -68,14 +79,14 @@ class FraudDetectionService
         $created = 0;
         $events = CampaignDeliveryEvent::where('status', CampaignDeliveryEvent::STATUS_COMPLETED)
             ->where('event_type', 'rewarded_view')
-            ->whereNotNull('metadata->reward_splits')
+            ->whereNotNull('required_duration')
             ->where('created_at', '>=', $since)
             ->get();
         foreach ($events as $delivery) {
             $splits = $delivery->metadata['reward_splits'] ?? [];
-            $gross = (int) ($delivery->required_duration * $perSecond);
+            $gross = (int) ($delivery->metadata['reward_gross_pp'] ?? ($delivery->required_duration * $perSecond));
             $distributed = (int) ($splits['student'] ?? 0) + (int) ($splits['course'] ?? 0) + (int) ($splits['academy'] ?? 0) + (int) ($splits['platform'] ?? 0);
-            if ($distributed !== $gross) {
+            if (! $splits || $distributed !== $gross) {
                 $key = 'ad_revenue_policy:'.$delivery->id;
                 $event = RiskEvent::firstOrCreate(['deduplication_key' => $key], ['rule_name' => 'ad_revenue_policy', 'subject_type' => CampaignDeliveryEvent::class, 'subject_id' => $delivery->id, 'severity' => RiskEvent::SEVERITY_HIGH, 'score' => 85, 'evidence' => ['gross' => $gross, 'distributed' => $distributed, 'splits' => $splits, 'policy_id' => $splits['policy_id'] ?? null, 'policy_version' => $splits['policy_version'] ?? null], 'status' => RiskEvent::STATUS_OPEN]);
                 $created += $event->wasRecentlyCreated ? 1 : 0;

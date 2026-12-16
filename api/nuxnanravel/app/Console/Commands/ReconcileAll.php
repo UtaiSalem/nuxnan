@@ -2,12 +2,16 @@
 
 namespace App\Console\Commands;
 
+use App\Models\AcademyDonate;
 use App\Models\AcademyPointAccount;
 use App\Models\AcademyPointTransaction;
+use App\Models\AcademyPointWithdrawalRequest;
 use App\Models\CampaignDeliveryEvent;
+use App\Models\CourseDonate;
 use App\Models\CoursePointAccount;
 use App\Models\CoursePointCampaign;
 use App\Models\CoursePointTransaction;
+use App\Models\CoursePointWithdrawalRequest;
 use App\Models\RiskEvent;
 use App\Models\User;
 use App\Models\WalletTransaction;
@@ -26,7 +30,8 @@ class ReconcileAll extends Command
         $checks = [
             'user_wallet' => $this->userWallets(),
             'course_balance' => $this->courseBalances(),
-            'course_reserved' => $this->courseReserved(),
+            'course_reserved' => $this->reserved('course'),
+            'academy_reserved' => $this->reserved('academy'),
             'academy_balance' => $this->academyBalances(),
             'ad_revenue_gross' => $this->adRevenueGross(),
         ];
@@ -85,20 +90,36 @@ class ReconcileAll extends Command
         return ['scanned' => $scanned, 'mismatches' => $mismatches];
     }
 
-    private function courseReserved(): array
+    private function reserved(string $scope): array
     {
-        $query = CoursePointAccount::query()->where('reserved_balance', '>', 0);
-        if ($this->option('course')) {
-            $query->where('course_id', $this->option('course'));
+        [$accounts, $donations, $withdrawals] = $scope === 'course'
+            ? [CoursePointAccount::class, CourseDonate::class, CoursePointWithdrawalRequest::class]
+            : [AcademyPointAccount::class, AcademyDonate::class, AcademyPointWithdrawalRequest::class];
+        $table = (new $accounts)->getTable();
+        $key = $scope.'_id';
+        $query = $accounts::query()->select($table.'.*')
+            ->selectSub($donations::whereColumn($key, $table.'.'.$key)
+                ->where('donation_type', 'point')->where('status', 'completed')
+                ->selectRaw('SUM(remaining_points)'), 'pool_reserve')
+            ->selectSub($withdrawals::whereColumn($scope.'_point_account_id', $table.'.id')
+                ->whereNotIn('status', $withdrawals::TERMINAL_STATUSES)
+                ->selectRaw('SUM(amount)'), 'withdrawal_reserve');
+        if ($scope === 'course') {
+            $query->selectSub(CoursePointCampaign::whereColumn('course_point_account_id', $table.'.id')
+                ->whereIn('status', ['active', 'paused'])->whereNotNull('max_claims')
+                ->selectRaw('SUM((max_claims-total_claimed)*points_per_claim)'), 'campaign_reserve');
+        }
+        if ($this->option($scope)) {
+            $query->where($key, $this->option($scope));
         }
         $mismatches = [];
-        $scanned = $query->count();
-        $query->each(function (CoursePointAccount $account) use (&$mismatches) {
-            $expected = (float) CoursePointCampaign::where('course_point_account_id', $account->id)->whereIn('status', ['active', 'paused'])->whereNotNull('max_claims')->selectRaw('COALESCE(SUM((max_claims-total_claimed)*points_per_claim),0) value')->value('value');
-            $stored = (float) $account->reserved_balance;
-            $diff = round($stored - $expected, 2);
-            if (abs($diff) > 0.01) {
-                $mismatches[] = ['id' => $account->course_id, 'subject' => $account, 'stored' => $stored, 'expected' => $expected, 'diff' => $diff];
+        $scanned = 0;
+        $query->each(function ($account) use (&$mismatches, &$scanned, $key) {
+            $scanned++;
+            $expected = (int) $account->pool_reserve + (int) $account->withdrawal_reserve + (int) ($account->campaign_reserve ?? 0);
+            $stored = (int) $account->reserved_balance;
+            if ($stored !== $expected) {
+                $mismatches[] = ['id' => $account->$key, 'subject' => $account, 'stored' => $stored, 'expected' => $expected, 'diff' => $stored - $expected];
             }
         });
 
@@ -125,26 +146,21 @@ class ReconcileAll extends Command
         return ['scanned' => $scanned, 'mismatches' => $mismatches];
     }
 
-    /**
-     * Verify that each completed ad delivery's gross reward equals the sum of
-     * its splits: viewer (student points) + course + academy + platform shares.
-     * The gross is recomputed from required_duration * per-second rate so a
-     * tampered metadata block is caught.
-     */
+    // Use the recorded gross for historical deliveries, falling back to the legacy rate.
     private function adRevenueGross(): array
     {
         $perSecond = (int) config('campaign.gross_reward_per_view_per_second', 20);
         $query = CampaignDeliveryEvent::where('status', CampaignDeliveryEvent::STATUS_COMPLETED)
             ->where('event_type', 'rewarded_view')
-            ->whereNotNull('metadata->reward_splits');
+            ->whereNotNull('required_duration');
         $mismatches = [];
         $scanned = 0;
         $query->each(function (CampaignDeliveryEvent $delivery) use (&$mismatches, &$scanned, $perSecond) {
             $scanned++;
             $splits = $delivery->metadata['reward_splits'] ?? [];
-            $gross = (int) ($delivery->required_duration * $perSecond);
+            $gross = (int) ($delivery->metadata['reward_gross_pp'] ?? ($delivery->required_duration * $perSecond));
             $distributed = (int) ($splits['student'] ?? 0) + (int) ($splits['course'] ?? 0) + (int) ($splits['academy'] ?? 0) + (int) ($splits['platform'] ?? 0);
-            if ($distributed !== $gross) {
+            if (! $splits || $distributed !== $gross) {
                 $mismatches[] = ['id' => $delivery->id, 'subject' => $delivery, 'stored' => $distributed, 'expected' => $gross, 'diff' => $distributed - $gross];
             }
         });
