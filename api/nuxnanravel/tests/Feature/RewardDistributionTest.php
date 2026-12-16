@@ -38,6 +38,8 @@ class RewardDistributionTest extends TestCase
         $advert = Advert::factory()->create([
             'course_id' => $courseId,
             'academy_id' => $academyId,
+            'scope_type' => $courseId ? 'course' : ($academyId ? 'academy' : 'public'),
+            'payment_status' => 'paid',
             'user_id' => $advertiser->id,
             'advertiser_id' => $advertiser->id,
             'budget_amount' => $budget,
@@ -152,12 +154,16 @@ class RewardDistributionTest extends TestCase
         $this->assertGreaterThan(0, (int) $data['viewer']->fresh()->pp - 1000);
     }
 
-    public function test_distribute_caps_gross_by_advert_budget(): void
+    public function test_baht_cost_is_separate_from_pp_reward(): void
     {
+        config(['campaign.gross_reward_per_view_per_second' => 20, 'campaign.ad_price_per_view_second' => 0.10]);
         $course = Course::factory()->create();
-        $data = $this->completeDelivery($course->id, budget: 3, duration: 10);
+        $data = $this->completeDelivery($course->id, budget: 50, duration: 5);
         $splits = $data['result']['reward']['splits'];
-        $this->assertLessThanOrEqual(3, $splits['student'] + $splits['course'] + $splits['academy'] + $splits['platform']);
+        $this->assertSame(60, $splits['student']);
+        $this->assertSame('49.50', $data['advert']->fresh()->budget_amount);
+        $this->assertSame(100, $data['delivery']->metadata['reward_gross_pp']);
+        $this->assertSame('0.50', $data['delivery']->metadata['view_cost_baht']);
     }
 
     public function test_complete_returns_reward_in_response(): void

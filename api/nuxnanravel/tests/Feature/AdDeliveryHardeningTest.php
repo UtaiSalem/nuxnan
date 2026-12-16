@@ -6,6 +6,7 @@ use App\Models\Advert;
 use App\Models\CampaignDeliveryEvent;
 use App\Models\User;
 use App\Services\Campaign\AdDeliveryService;
+use App\Services\Campaign\CampaignViewService;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -76,7 +77,7 @@ class AdDeliveryHardeningTest extends TestCase
     {
         [$r, , $a] = $this->start(1);
         $d = CampaignDeliveryEvent::find($r['deliveryId']);
-        $d->update(['required_duration' => 0, 'started_at' => now(), 'last_heartbeat_at' => now()->addSeconds(3), 'page_visibility_ratio' => 1]);
+        $d->update(['started_at' => now()->subSecond(), 'last_heartbeat_at' => now(), 'page_visibility_ratio' => 1]);
         $result = app(AdDeliveryService::class)->complete($d, $r['token']);
         $this->assertTrue($result['valid']);
         $this->assertEquals(4, $a->fresh()->remaining_views);
@@ -99,13 +100,65 @@ class AdDeliveryHardeningTest extends TestCase
         $this->assertEquals('low_visibility', $result['reason']);
     }
 
-    public function test_replay_complete_returns_409_and_marks_replayed(): void
+    public function test_unavailable_view_never_pays(): void
+    {
+        foreach ([['remaining_views' => 0], ['budget_amount' => '0.01'], ['review_status' => 'rejected'], ['scope_type' => 'course', 'payment_status' => 'unpaid']] as $change) {
+            [$r, $user, $advert] = $this->start(5);
+            $advert->update($change);
+            $delivery = CampaignDeliveryEvent::findOrFail($r['deliveryId']);
+            $delivery->update(['started_at' => now()->subSeconds(5), 'last_heartbeat_at' => now(), 'page_visibility_ratio' => 1]);
+            try {
+                app(AdDeliveryService::class)->complete($delivery, $r['token']);
+                $this->fail('Unavailable view accepted');
+            } catch (HttpException $e) {
+                $this->assertSame(409, $e->getStatusCode());
+            }
+            $this->assertEquals($user->pp, $user->fresh()->pp);
+            $this->assertSame('started', $delivery->fresh()->status);
+            $this->assertEquals($advert->remaining_views, $advert->fresh()->remaining_views);
+        }
+    }
+
+    public function test_scoped_ads_cannot_use_legacy_wallet_view(): void
+    {
+        [, $user, $advert] = $this->start();
+        $advert->update(['scope_type' => 'academy']);
+        $user->update(['pp' => 1000]);
+        $this->expectException(ModelNotFoundException::class);
+        app(CampaignViewService::class)->rewardedView($advert, $user, (string) Str::uuid());
+    }
+
+    public function test_replay_complete_returns_409_and_preserves_completed(): void
     {
         [$r] = $this->start(1);
         $d = CampaignDeliveryEvent::find($r['deliveryId']);
-        $d->update(['required_duration' => 0, 'started_at' => now(), 'last_heartbeat_at' => now()->addSeconds(3), 'page_visibility_ratio' => 1]);
+        $d->update(['started_at' => now()->subSecond(), 'last_heartbeat_at' => now(), 'page_visibility_ratio' => 1]);
         app(AdDeliveryService::class)->complete($d, $r['token']);
-        $this->expectException(HttpException::class);
-        app(AdDeliveryService::class)->complete($d->fresh(), $r['token']);
+        foreach (['bad' => 403, $r['token'] => 409] as $token => $status) {
+            try {
+                app(AdDeliveryService::class)->complete($d->fresh(), $token);
+                $this->fail('Replay accepted');
+            } catch (HttpException $e) {
+                $this->assertSame($status, $e->getStatusCode());
+            }
+            $this->assertSame('completed', $d->fresh()->status);
+        }
+    }
+
+    public function test_frozen_viewer_cannot_trigger_a_paid_delivery(): void
+    {
+        [$session, $viewer, $ad] = $this->start(5);
+        $viewer->forceFill(['points_suspended' => true])->save();
+        $delivery = CampaignDeliveryEvent::findOrFail($session['deliveryId']);
+        $delivery->update(['started_at' => now()->subSeconds(6), 'last_heartbeat_at' => now(), 'page_visibility_ratio' => 1]);
+        try {
+            app(AdDeliveryService::class)->complete($delivery, $session['token']);
+            $this->fail('A cancelled credit consumed the campaign budget');
+        } catch (HttpException $error) {
+            $this->assertSame(409, $error->getStatusCode());
+            $this->assertEquals($ad->budget_amount, $ad->fresh()->budget_amount);
+            $this->assertEquals($ad->remaining_views, $ad->fresh()->remaining_views);
+            $this->assertSame('started', $delivery->fresh()->status);
+        }
     }
 }

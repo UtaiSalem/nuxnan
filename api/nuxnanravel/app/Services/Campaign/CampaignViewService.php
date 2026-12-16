@@ -35,7 +35,7 @@ class CampaignViewService
     {
         return $this->db->transaction(function () use ($campaign, $viewer, $idempotencyKey) {
             $locked = Advert::whereKey($campaign->id)->lockForUpdate()->first();
-            if (! $locked || $locked->review_status?->value !== 'approved' || $locked->remaining_views < 1) {
+            if (! $locked || $locked->scope_type?->value !== 'public' || $locked->review_status?->value !== 'approved' || $locked->remaining_views < 1) {
                 throw (new ModelNotFoundException)->setModel(Advert::class, [$campaign->id]);
             }
 

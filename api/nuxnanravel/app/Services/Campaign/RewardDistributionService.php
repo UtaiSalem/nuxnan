@@ -22,6 +22,7 @@ class RewardDistributionService
         protected AcademyPointAccountService $academyAccounts,
         protected PointsService $points,
         protected DatabaseManager $db,
+        protected CampaignPricingService $pricing,
     ) {}
 
     public function distribute(CampaignDeliveryEvent $delivery): array
@@ -40,15 +41,19 @@ class RewardDistributionService
             }
             $advert = Advert::whereKey($delivery->advert_id)->lockForUpdate()->firstOrFail();
             $gross = (int) $delivery->required_duration * (int) config('campaign.gross_reward_per_view_per_second', 20);
-            if ($advert->budget_amount !== null) {
-                $gross = min($gross, max(0, (int) $advert->budget_amount));
-                $advert->decrement('budget_amount', $gross);
+            $cost = $this->pricing->advertisement(1, (int) $delivery->required_duration);
+            if ($cost <= 0 || (float) $advert->budget_amount < $cost) {
+                abort(409, 'insufficient_campaign_budget');
             }
+            $advert->decrement('budget_amount', $cost);
             $courseId = $advert->course_id ? (int) $advert->course_id : null;
             $policy = $this->resolver->resolve((int) $advert->id, $courseId, $advert->academy_id, now());
             $split = $this->resolver->split($gross, $policy);
             $viewer = User::findOrFail($delivery->user_id);
-            $this->points->earn($viewer, $split['student'], 'ad_reward', $delivery->id, 'Ad reward', ['delivery_id' => $delivery->id, 'policy_id' => $split['policy_id'], 'policy_version' => $split['policy_version']]);
+            $credit = $this->points->earn($viewer, $split['student'], 'ad_reward', $delivery->id, 'Ad reward', ['delivery_id' => $delivery->id, 'policy_id' => $split['policy_id'], 'policy_version' => $split['policy_version']]);
+            if ($credit->status !== 'completed') {
+                abort(409, 'viewer_credit_blocked');
+            }
             $sourceUserId = (int) ($advert->advertiser_id ?? $advert->user_id);
             // Course-scoped ads keep the course leg. Academy-scoped ads route the academy leg
             // directly into the AcademyPointAccount. Platform share is tracked on whichever
@@ -87,6 +92,8 @@ class RewardDistributionService
                 }
             }
             $metadata = $delivery->metadata ?? [];
+            $metadata['reward_gross_pp'] = $gross;
+            $metadata['view_cost_baht'] = number_format($cost, 2, '.', '');
             $metadata += ['reward_distributed_at' => now()->toISOString(), 'reward_splits' => $split, 'policy_id' => $split['policy_id'], 'policy_version' => $split['policy_version']];
             $delivery->update(['metadata' => $metadata]);
 

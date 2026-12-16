@@ -39,10 +39,12 @@ export const useAdDelivery = () => {
 
   const complete = async (deliveryId: number, token: string): Promise<AdCompletionResult> => {
     try {
+      // The final periodic heartbeat may be cancelled by the countdown (especially for 5s ads).
+      await heartbeat(deliveryId, token, document.visibilityState === 'visible' ? 1 : 0)
       const response = await api.post<any>(`/api/ad-deliveries/${deliveryId}/complete`, { token })
       return { valid: response.valid, reason: response.reason ?? null, reward: response.reward }
     } catch (error: any) {
-      if (error.status === 409 || error.originalError?.status === 409) return { valid: false, reason: 'replayed' }
+      if (error.status === 409 || error.originalError?.status === 409) return { valid: false, reason: error.data?.message || 'replayed' }
       throw error
     }
   }
