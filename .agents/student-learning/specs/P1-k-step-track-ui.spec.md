@@ -21,7 +21,7 @@ P1-l (แถบในหน้าบทเรียน) และ P1-m (แถ�
 - dark mode ครบทุก element ที่มีสี (`dark:`) · **ห้ามสีแดง/ชมพู/rose กับสถานะการเรียน** (เลยกำหนด = ส้ม)
 - คำต้องห้าม: "ภาระงาน" · "แบบฝึกหัด" · "เสร็จสิ้น" · "หมดเขต" · "ปิดแล้ว"
 - คำศัพท์กลาง: งาน · ข้อสอบ · แบบทดสอบท้ายบท · อ่านจบแล้ว · เรียนจบแล้ว · กำหนดส่ง · เปิดให้ทำ · "เลยกำหนด · ยังทำได้"
-- ต้นแบบ markup: สกิล `hopeui-port` — ดู `hopa/hopeui-pro-html-4.1.0/hopeui-main/hbs+gulp+scss/src/assets/scss/hope-ui-design-system/components/forms/_form-wizard.scss` (วง + เส้นเชื่อม) เอาแค่โครง/ระยะ แล้วเขียน Tailwind mobile-first เอง ห้าม import scss
+- ต้นแบบ markup: สกิล `hopeui-port` — ดู `TemplateAndTheme/hopa/hopeui-pro-html-4.1.0/hopeui-main/hbs+gulp+scss/src/assets/scss/hope-ui-design-system/components/forms/_form-wizard.scss` (วง + เส้นเชื่อม) เอาแค่โครง/ระยะ แล้วเขียน Tailwind mobile-first เอง ห้าม import scss
 
 ## ไฟล์ที่สร้าง/แก้ได้ (ใต้ `C:\wamp64\www\nuxnan\ui\`)
 1. สร้าง `components/learn/course/progress/CourseStepTrack.vue`

@@ -186,7 +186,7 @@ route เช็คอินต้องการ **3 id**: `POST /academies/{aca
 | `admin/events/[id]/sessions/[sessionId].vue` | คอนโซล 4 แท็บ `qr` / `scan` / `manual` / `records` |
 | `components/academy/activity/ActivitySessionQRDisplay.vue` | QR + ขยายเต็มจอ (โทนม่วงให้ตรงกับ `activity_checkin`) |
 
-### ตัดสินเรื่องแหล่งดีไซน์ — ไม่ได้ดึงจาก HopeUI ทั้งที่ `hopa/` มีอยู่
+### ตัดสินเรื่องแหล่งดีไซน์ — ไม่ได้ดึงจาก HopeUI ทั้งที่ `TemplateAndTheme/hopa/` มีอยู่
 
 ต้นแบบคือ **`school-attendance/[id].vue` (797 บรรทัด)** ซึ่งเป็นคอนโซล 4 แท็บที่ครูใช้เป็นแล้วและใช้โทเคนของ nuxnan ครบ (`rounded-vikinger`, `shadow-card`, `bg-gradient-vikinger`, `font-heading`) ส่วนหน้ารายการคาบลอกทรงการ์ดจาก `admin/events/index.vue` โฟลเดอร์เดียวกัน
 → quality bar ของสกิลคือ "ให้ดูเหมือนเป็นของ nuxnan" · ทั้งสองทรงมีในบ้านแล้ว การเอาแหล่งที่สามเข้ามาจะได้ผลตรงข้าม · ใช้ภาษาไทยฝังตรงตามหน้าพี่น้อง (`$t()` 0 ครั้ง) ไม่เพิ่มคีย์ i18n ให้หน้าเดียวแล้วไม่เข้าพวก

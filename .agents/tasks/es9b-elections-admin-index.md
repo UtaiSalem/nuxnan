@@ -89,7 +89,7 @@ show: isAdmin.value || can('elections.view') || can('elections.manage')
   (หรือจะใช้การ์ดบนมือถือแล้วสลับเป็นตารางที่ `md:` ก็ได้ — เลือกอย่างใดอย่างหนึ่งให้สม่ำเสมอ)
 - padding/ตัวอักษรไล่จากเล็กไปใหญ่ เช่น `p-3 sm:p-6`, `text-sm sm:text-base`
 - **ตรวจที่ 375px ก่อน** แล้วค่อย 768 / 1280
-- ใช้สกิล `hopeui-port` ดึงโครง markup จาก `hopa/` มาเป็นต้นแบบก่อนเขียนเอง (markup ของ HopeUI เป็น desktop-first
+- ใช้สกิล `hopeui-port` ดึงโครง markup จาก `TemplateAndTheme/hopa/` มาเป็นต้นแบบก่อนเขียนเอง (markup ของ HopeUI เป็น desktop-first
   ให้เอาโครงสร้าง/spacing มา แล้ว**เขียน breakpoint ใหม่เป็น mobile-first เสมอ**)
 
 ## Acceptance criteria

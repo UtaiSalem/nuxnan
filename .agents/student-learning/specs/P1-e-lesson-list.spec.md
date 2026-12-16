@@ -21,7 +21,7 @@
 - ไอคอน `import { Icon } from '@iconify/vue'` → `<Icon icon="..." />` · component ใหม่ import ตรงด้วย path
 - dark mode ครบ (`dark:` ≥ 15 บรรทัดใน `LessonListRow.vue`) · โทนการ์ด `bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700`
 - ห้ามสีแดง/ชมพูกับสถานะการเรียน · คำต้องห้าม: "ภาระงาน" · "แบบฝึกหัด" · "เสร็จสิ้น" · "หมดเขต"
-- ต้นแบบ HopeUI: ใช้โทนรายการของหน้าภาพรวม (`MyLearningOverview.vue` การ์ด "บทเรียน") เป็นต้นแบบ ไม่ต้องไปหาใน `hopa/`
+- ต้นแบบ HopeUI: ใช้โทนรายการของหน้าภาพรวม (`MyLearningOverview.vue` การ์ด "บทเรียน") เป็นต้นแบบ ไม่ต้องไปหาใน `TemplateAndTheme/hopa/`
 
 ## ไฟล์ที่สร้าง/แก้ได้ (ใต้ `C:\wamp64\www\nuxnan\ui\`)
 1. สร้าง `components/learn/course/lesson/LessonListRow.vue`

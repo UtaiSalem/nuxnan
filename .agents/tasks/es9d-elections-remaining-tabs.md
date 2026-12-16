@@ -89,7 +89,7 @@ E-S9c ปิดแล้ว — แท็บ ภาพรวม/พรรค/บ
 - ห้าม `hidden` ซ่อนข้อมูลสำคัญ · touch target ≥ 44px ทุกปุ่ม (เปิด/ปิดหน่วย · ปิดหีบ · ประกาศผล · คัดลอกลิงก์)
 - ตารางหน่วย/ผล/บันทึก อยู่ในกล่อง `overflow-x-auto` ของตัวเอง · ห้ามทั้งหน้าเลื่อนแนวนอน
 - แถวข้อความ `min-w-0 flex-1 break-words` · ฝั่งห้ามบีบ `flex-shrink-0 whitespace-nowrap`
-- ใช้สกิล `hopeui-port` ดึงโครง markup จาก `hopa/` มาก่อน แล้วเขียน breakpoint ใหม่เป็น mobile-first
+- ใช้สกิล `hopeui-port` ดึงโครง markup จาก `TemplateAndTheme/hopa/` มาก่อน แล้วเขียน breakpoint ใหม่เป็น mobile-first
 
 ## Acceptance criteria
 

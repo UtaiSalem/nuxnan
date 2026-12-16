@@ -2,8 +2,8 @@
 
 > แผนแม่: `C:\wamp64\www\nuxnan\.agents\plans\school-admin-improvement.md` (ข้อ 2.6 · เฟส 2 งาน 2c/2d · ข้อ 6 แถว SA-4)
 > ต่อจาก SA-3 (`useAcademyAdminContext` + `provideAcademyAdminContext` ใน `admin.vue` มีแล้ว) — ห้ามแตะส่วนนั้น
-> ต้นแบบดีไซน์: sidebar ของ HopeUI Pro Tailwind (`hopa/.../html/dashboard/index.html` `<aside class="sidebar">` + `scss/layouts/menu_style/_default_sidebar.scss`)
-> แปลงแล้วด้านล่าง — **ห้ามเปิด/ก๊อปจาก `hopa/` เอง ห้าม import CSS/JS ของ HopeUI**
+> ต้นแบบดีไซน์: sidebar ของ HopeUI Pro Tailwind (`TemplateAndTheme/hopa/.../html/dashboard/index.html` `<aside class="sidebar">` + `scss/layouts/menu_style/_default_sidebar.scss`)
+> แปลงแล้วด้านล่าง — **ห้ามเปิด/ก๊อปจาก `TemplateAndTheme/hopa/` เอง ห้าม import CSS/JS ของ HopeUI**
 > **ไม่อยู่ใน shard นี้:** ย้ายหน้าลูกมาใช้ component กลาง (= SA-5) · ป้ายตัวเลขจริง (= SA-9) · จัดกลุ่มเมนูใหม่ (= SA-6)
 
 ## ข้อห้ามประจำ

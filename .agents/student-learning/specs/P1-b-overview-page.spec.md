@@ -28,7 +28,7 @@
 - component ในโฟลเดอร์ย่อย **ต้อง import ตรง ๆ** ด้วย path (ชื่อสั้นจะหายเงียบ ไม่มี error)
 - page ต้องมี **root element เดียว** (ห้าม comment หรือ element ที่ระดับ root คู่กัน)
 - dark mode ครบทุกส่วน (`dark:` ≥ 20 บรรทัดในไฟล์ component หลัก) · ใช้โทนการ์ดเดียวกับหน้าเดิม: `bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700`
-- ต้นแบบ HopeUI: ค้นแล้วไม่มีการ์ดความคืบหน้า/รายการที่ตรง — **ใช้โทนการ์ดของ nuxnan ข้างบนแทน** ไม่ต้องไปหาใน `hopa/`
+- ต้นแบบ HopeUI: ค้นแล้วไม่มีการ์ดความคืบหน้า/รายการที่ตรง — **ใช้โทนการ์ดของ nuxnan ข้างบนแทน** ไม่ต้องไปหาใน `TemplateAndTheme/hopa/`
 
 ## ไฟล์ที่สร้าง/แก้ได้ (ใต้ `C:\wamp64\www\nuxnan\ui\`)
 1. สร้าง `composables/useMyLearning.ts`

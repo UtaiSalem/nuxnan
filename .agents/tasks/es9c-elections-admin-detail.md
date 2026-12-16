@@ -112,7 +112,7 @@ E-S9a (backend) และ E-S9b (หน้ารายการ + เมนู) 
 - แถว flex: ฝั่งห้ามบีบ `flex-shrink-0 whitespace-nowrap` · ฝั่งข้อความ `min-w-0 flex-1 break-words`
 - ตารางพรรค/ผู้มีสิทธิ์อยู่ในกล่อง `overflow-x-auto` ของตัวเอง **ห้ามให้ทั้งหน้าเลื่อนแนวนอน**
 - แถบแท็บ 6 อันต้องเลื่อนแนวนอนได้ในแถบของตัวเองที่ 375px
-- **ตรวจที่ 375px ก่อน** แล้วค่อย 768 / 1280 · ใช้สกิล `hopeui-port` ดึงโครง markup จาก `hopa/` มาก่อน
+- **ตรวจที่ 375px ก่อน** แล้วค่อย 768 / 1280 · ใช้สกิล `hopeui-port` ดึงโครง markup จาก `TemplateAndTheme/hopa/` มาก่อน
 
 ## Acceptance criteria
 
