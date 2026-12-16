@@ -30,7 +30,7 @@ case "$allow" in /*|[A-Za-z]:/*) ;; *) allow="$root/$allow" ;; esac
 scratch=$(mktemp -d) || die 'cannot create temporary directory'
 trap 'rm -rf -- "$scratch"' EXIT
 git diff --no-renames --name-status -z --diff-filter=MDT "$BASE" "$HEAD" -- api/nuxnanravel/database/migrations/ > "$scratch/diff" || die 'migration diff failed'
-git diff --no-renames --name-status -z "$BASE" "$HEAD" -- scripts/check-migration-edits.sh .github/workflows/migration-guard.yml > "$scratch/guard" || die 'self-protection diff failed'
+git diff --no-renames --name-status -z --diff-filter=MDT "$BASE" "$HEAD" -- scripts/check-migration-edits.sh .github/workflows/migration-guard.yml > "$scratch/guard" || die 'self-protection diff failed'
 
 allow_paths=() allow_old=() allow_new=() allow_used=()
 while IFS= read -r line || [[ -n "$line" ]]; do

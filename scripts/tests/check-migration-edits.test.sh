@@ -120,8 +120,24 @@ check '13 workflow self-protection' 1 'a change may not weaken its own guard' --
 check '14 empty base' 2 'missing value for --base' --base '' --head "$head"
 check '15 nonexistent head' 2 'head does not resolve' --base "$base" --head deadbeef
 check '16 missing allow file' 2 'missing or unreadable allow file' --base "$base" --head "$head" --allow-file missing.allow
+
+# Creating the guard or the workflow is not weakening it: the commit that first
+# adds them must pass, or the change that introduces this check fails itself.
+setup
+rm scripts/check-migration-edits.sh
+base_noguard=$(snapshot "$base")
+printf '# guard added\n' > scripts/check-migration-edits.sh
+head=$(snapshot "$base_noguard")
+check '17 guard added for the first time' 0 'migration-guard: OK' --base "$base_noguard" --head "$head"
+
+setup
+rm .github/workflows/migration-guard.yml
+base_noflow=$(snapshot "$base")
+printf '# workflow added\n' > .github/workflows/migration-guard.yml
+head=$(snapshot "$base_noflow")
+check '18 workflow added for the first time' 0 'migration-guard: OK' --base "$base_noflow" --head "$head"
 cd "$migrations"
-check '17 works from nested cwd' 0 'migration-guard: OK' --base "$base" --head "$base"
+check '19 works from nested cwd' 0 'migration-guard: OK' --base "$base" --head "$base"
 
 printf 'PASS %s / FAIL %s\n' "$pass" "$fail"
 ((fail == 0))
