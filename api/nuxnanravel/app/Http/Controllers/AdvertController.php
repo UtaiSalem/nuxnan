@@ -205,6 +205,7 @@ class AdvertController extends Controller
 
     public function view(Advert $advert)
     {
+        abort_unless($advert->scope_type?->value === 'public', 404);
         try {
             $authUser = auth()->user();
 
@@ -234,6 +235,7 @@ class AdvertController extends Controller
             // Returns 1 if successful, 0 if condition failed (e.g., remaining_views was 0)
             $affected = Advert::where('id', $advert->id)
                 ->where('status', 1)
+                ->where('scope_type', 'public')
                 ->where('remaining_views', '>', 0)
                 ->decrement('remaining_views');
 

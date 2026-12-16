@@ -8,7 +8,7 @@ class HeartbeatDeliveryRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return (int) $this->route('delivery')->user_id === (int) $this->user()->id;
     }
 
     public function rules(): array

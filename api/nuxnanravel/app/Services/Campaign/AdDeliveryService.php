@@ -25,7 +25,7 @@ class AdDeliveryService
 
         return DB::transaction(function () use ($advert, $user, $sessionId, $deviceFingerprint, $ipHash, $userAgent) {
             $advert = Advert::whereKey($advert->id)->lockForUpdate()->first();
-            if (! $advert || $advert->review_status?->value !== CampaignReviewStatus::APPROVED->value || $advert->remaining_views <= 0) {
+            if (! $advert || ! $this->available($advert)) {
                 throw (new ModelNotFoundException)->setModel(Advert::class, [$advert?->id]);
             }
             $today = CampaignDeliveryEvent::where('user_id', $user->id)->whereIn('status', [CampaignDeliveryEvent::STATUS_STARTED, CampaignDeliveryEvent::STATUS_COMPLETED])->whereDate('started_at', today())->count();
@@ -45,10 +45,25 @@ class AdDeliveryService
         });
     }
 
+    private function available(Advert $advert): bool
+    {
+        return $advert->review_status === CampaignReviewStatus::APPROVED
+            && $advert->campaign_type?->value === 'advertisement'
+            && ($advert->scope_type?->value === 'public' || $advert->payment_status?->value === 'paid')
+            && $advert->payment_status?->value !== 'refunded'
+            && ! $advert->refunded_at
+            && $advert->remaining_views > 0
+            && ! $advert->active_from?->isFuture()
+            && ! $advert->active_until?->isPast();
+    }
+
     private function verify(CampaignDeliveryEvent $delivery, string $token): void
     {
-        if ($delivery->status !== CampaignDeliveryEvent::STATUS_STARTED || ! hash_equals((string) $delivery->delivery_token_hash, hash('sha256', $token))) {
+        if (! hash_equals((string) $delivery->delivery_token_hash, hash('sha256', $token))) {
             abort(403);
+        }
+        if ($delivery->status !== CampaignDeliveryEvent::STATUS_STARTED) {
+            throw new HttpException(409, 'replayed');
         }
     }
 
@@ -66,16 +81,8 @@ class AdDeliveryService
 
     public function complete(CampaignDeliveryEvent $delivery, string $token): array
     {
-        if (in_array($delivery->status, [CampaignDeliveryEvent::STATUS_COMPLETED, CampaignDeliveryEvent::STATUS_REPLAYED], true)) {
-            $delivery->update(['status' => CampaignDeliveryEvent::STATUS_REPLAYED]);
-            throw new HttpException(409, 'replayed');
-        }
-
         return DB::transaction(function () use ($delivery, $token) {
             $delivery = CampaignDeliveryEvent::whereKey($delivery->id)->lockForUpdate()->firstOrFail();
-            if ($delivery->status !== CampaignDeliveryEvent::STATUS_STARTED) {
-                $this->verify($delivery, $token);
-            }
             $this->verify($delivery, $token);
             $watched = $delivery->last_heartbeat_at && $delivery->started_at
                 ? abs((int) $delivery->started_at->diffInSeconds($delivery->last_heartbeat_at, false))
@@ -91,12 +98,11 @@ class AdDeliveryService
                 return ['delivery' => $delivery->fresh(), 'valid' => false, 'reason' => 'low_visibility'];
             }
             $advert = Advert::whereKey($delivery->advert_id)->lockForUpdate()->firstOrFail();
-            if ($advert->remaining_views > 0) {
-                $advert->increment('impressions_count');
+            if (! $this->available($advert)) {
+                throw new HttpException(409, 'campaign_unavailable');
             }
-            if ($advert->remaining_views > 0) {
-                $advert->decrement('remaining_views');
-            }
+            $advert->increment('impressions_count');
+            $advert->decrement('remaining_views');
             $delivery->update(['status' => CampaignDeliveryEvent::STATUS_COMPLETED, 'completed_at' => now()]);
 
             $result = ['delivery' => $delivery->fresh(), 'valid' => true, 'reason' => null];
