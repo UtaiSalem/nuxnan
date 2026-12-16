@@ -1,0 +1,50 @@
+name: migration-guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  migration-guard:
+    name: migration-guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Test migration guard
+        run: bash scripts/tests/check-migration-edits.test.sh
+      - name: Guard merged migrations
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == pull_request ]]; then
+            parents=$(git rev-list --parents -n 1 HEAD)
+            read -r -a commits <<< "$parents"
+            if [[ ${#commits[@]} -ne 3 ]]; then
+              echo 'migration-guard: expected a two-parent synthetic merge commit; GitHub may be unable to merge this PR due to conflicts' >&2
+              exit 2
+            fi
+            base=HEAD^1
+            head=HEAD
+          elif [[ "$EVENT_NAME" == push ]]; then
+            if [[ "$BEFORE" =~ ^0+$ ]]; then
+              echo '::notice::migration-guard: first push has no meaningful base; skipping'
+              exit 0
+            fi
+            base=$BEFORE
+            head=$AFTER
+          else
+            echo 'migration-guard: unsupported event' >&2
+            exit 2
+          fi
+          bash scripts/check-migration-edits.sh --base "$base" --head "$head"
