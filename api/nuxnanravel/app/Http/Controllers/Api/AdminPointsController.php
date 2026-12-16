@@ -257,7 +257,7 @@ class AdminPointsController extends Controller
             'message' => 'Points adjusted successfully',
             'data' => [
                 'user_id' => $userId,
-                'new_balance' => $targetUser->pp,
+                'new_balance' => (int) $result->balance_after,
                 'transaction_id' => $result->id,
             ],
         ]);

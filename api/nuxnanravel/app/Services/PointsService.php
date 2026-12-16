@@ -363,6 +363,7 @@ class PointsService
             return [
                 'success' => true,
                 'message' => 'โอนแต้มสำเร็จ',
+                'new_balance' => $fromUser->pp,
             ];
         });
     }
@@ -629,7 +630,7 @@ class PointsService
         return DB::transaction(function () use ($user, $points) {
             $user = User::lockForUpdate()->findOrFail($user->id);
             // Converting points to wallet money touches both frozen systems.
-            if ($user->isPointsFrozen() || $user->pointsFrozen() || $user->walletFrozen()) {
+            if ($user->isPointsFrozen() || $user->pointsFrozen() || $user->isWalletFrozen() || $user->walletFrozen()) {
                 throw AccountEconomyRestrictedException::points();
             }
 

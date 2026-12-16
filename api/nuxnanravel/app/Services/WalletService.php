@@ -122,7 +122,7 @@ class WalletService
         return DB::transaction(function () use ($user, $amount, $method, $bankAccount, $description, $idempotencyKey) {
             $user = User::query()->whereKey($user->id)->lockForUpdate()->firstOrFail();
 
-            if ($user->walletFrozen()) {
+            if ($user->isWalletFrozen() || $user->walletFrozen()) {
                 throw AccountEconomyRestrictedException::wallet();
             }
             if ($idempotencyKey !== null) {
@@ -377,13 +377,12 @@ class WalletService
      */
     public function convertWalletToPoints(User $user, float $amount): array
     {
-        // Converting wallet money to points touches both frozen systems.
-        if ($user->walletFrozen() || $user->pointsFrozen()) {
-            throw AccountEconomyRestrictedException::wallet();
-        }
-
         return DB::transaction(function () use ($user, $amount) {
             $user = $this->lockUser($user->id);
+            if ($user->isWalletFrozen() || $user->walletFrozen() || $user->isPointsFrozen() || $user->pointsFrozen()) {
+                throw AccountEconomyRestrictedException::wallet();
+            }
+
             $exchangeRate = 1200; // 1 THB = 1200 points
             $amount = bcround((string) $amount, 2);
             $pointsAmount = $amount * $exchangeRate;

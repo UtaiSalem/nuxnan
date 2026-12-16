@@ -58,8 +58,8 @@ class FraudRemediationTest extends TestCase
             ->assertJsonPath('data.reversed', 3000)
             ->assertJsonPath('data.shortfall', 7000);
 
-        $this->assertSame('0.00', $attacker->fresh()->pp);
-        $this->assertSame('3000.00', $victim->fresh()->pp);
+        $this->assertSame(0, $attacker->fresh()->pp);
+        $this->assertSame(3000, $victim->fresh()->pp);
 
         // Idempotent: a second reverse is rejected.
         $this->actingAs($this->admin(), 'api')

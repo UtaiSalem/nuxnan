@@ -279,7 +279,7 @@ class PointsController extends Controller
                 'message' => 'Points transferred successfully',
                 'data' => [
                     'points_transferred' => $validated['amount'],
-                    'new_balance' => $user->pp,
+                    'new_balance' => $result['new_balance'],
                     'recipient_id' => $validated['recipient_id'],
                 ],
             ]);
