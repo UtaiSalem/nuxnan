@@ -37,7 +37,7 @@ class TypingRewardPolicyTest extends TestCase
 
         $response->assertOk()->assertJsonPath('success', true);
         $this->assertGreaterThan(0, $user->fresh()->xp);
-        $this->assertSame('25.00', $user->fresh()->pp);
+        $this->assertSame(25, $user->fresh()->pp);
         $this->assertFalse(PointsTransaction::where('source_type', 'typing_game')->exists());
     }
 
@@ -65,7 +65,7 @@ class TypingRewardPolicyTest extends TestCase
         ]);
 
         $response->assertOk()->assertJsonPath('completed', true);
-        $this->assertSame('10.00', $user->fresh()->pp);
+        $this->assertSame(10, $user->fresh()->pp);
         $this->assertSame(50, $user->fresh()->xp);
         $this->assertDatabaseHas('points_transactions', [
             'idempotency_key' => "daily_challenge:{$challenge->id}:{$user->id}",
@@ -74,7 +74,7 @@ class TypingRewardPolicyTest extends TestCase
         $this->actingAs($user, 'api')
             ->postJson("/api/typing/daily/{$challenge->id}/complete", ['session_id' => $session->id])
             ->assertStatus(422);
-        $this->assertSame('10.00', $user->fresh()->pp);
+        $this->assertSame(10, $user->fresh()->pp);
     }
 
     public function test_daily_challenge_rejects_another_users_session(): void
@@ -92,7 +92,7 @@ class TypingRewardPolicyTest extends TestCase
                 'session_id' => $this->dailySession($other, $challenge)->id,
             ])->assertStatus(422);
 
-        $this->assertSame('0.00', $user->fresh()->pp);
+        $this->assertSame(0, $user->fresh()->pp);
     }
 
     public function test_tournament_claim_is_ranked_and_idempotent(): void
@@ -113,12 +113,12 @@ class TypingRewardPolicyTest extends TestCase
 
         $this->actingAs($user, 'api')->postJson("/api/typing/tournaments/{$tournament->id}/claim")
             ->assertOk()->assertJsonPath('prize_pp', 20);
-        $this->assertSame('20.00', $user->fresh()->pp);
+        $this->assertSame(20, $user->fresh()->pp);
         $this->assertSame(100, $user->fresh()->xp);
 
         $this->actingAs($user, 'api')->postJson("/api/typing/tournaments/{$tournament->id}/claim")
             ->assertStatus(422);
-        $this->assertSame('20.00', $user->fresh()->pp);
+        $this->assertSame(20, $user->fresh()->pp);
         $this->assertSame(1, PointsTransaction::where('idempotency_key', "tournament_prize:{$tournament->id}:{$user->id}")->count());
     }
 
@@ -164,7 +164,7 @@ class TypingRewardPolicyTest extends TestCase
             ->assertJsonPath('completed', true);
 
         // 50 (quiz) + 3 (challenge) — challenge PP was not blocked by the quiz earnings.
-        $this->assertSame('53.00', $user->fresh()->pp);
+        $this->assertSame(53, $user->fresh()->pp);
         $this->assertDatabaseHas('points_transactions', [
             'idempotency_key' => "daily_challenge:{$challenge->id}:{$user->id}",
             'source_type' => 'typing_daily_challenge',
