@@ -462,14 +462,17 @@ Route::middleware(['auth:api'])->prefix('/academies')->group(function () {
     // ============================================
 
     // Academic Years & Semesters
+    // GR-S1 — write ทุกตัวรับทั้ง courses.manage และ grades.manage ให้ตรงกับ
+    // AcademicYearController::canManage() ที่ userCan(...,'grades.manage','courses.manage') อยู่แล้ว
+    // (route เคยล็อก courses.manage คีย์เดียวตั้งแต่ SM-S1 ⇒ นายทะเบียนที่ถือ grades.manage โดน 403 ก่อนถึง controller)
     Route::prefix('{academy}/academic-years')->middleware(['academy.visibility:content', 'academy.permission'])->group(function () {
         Route::get('/', [AcademicYearController::class, 'index'])->name('api.academy.academic-years.index');
-        Route::post('/', [AcademicYearController::class, 'store'])->middleware('academy.permission:courses.manage')->name('api.academy.academic-years.store');
+        Route::post('/', [AcademicYearController::class, 'store'])->middleware('academy.permission:courses.manage,grades.manage')->name('api.academy.academic-years.store');
         Route::get('/current', [AcademicYearController::class, 'getCurrent'])->name('api.academy.academic-years.current');
-        Route::put('/{academicYear}', [AcademicYearController::class, 'update'])->middleware('academy.permission:courses.manage')->name('api.academy.academic-years.update');
-        Route::delete('/{academicYear}', [AcademicYearController::class, 'destroy'])->middleware('academy.permission:courses.manage')->name('api.academy.academic-years.destroy');
-        Route::post('/{academicYear}/semesters', [AcademicYearController::class, 'storeSemester'])->middleware('academy.permission:courses.manage')->name('api.academy.semesters.store');
-        Route::put('/{academicYear}/semesters/{semester}', [AcademicYearController::class, 'updateSemester'])->middleware('academy.permission:courses.manage')->name('api.academy.semesters.update');
+        Route::put('/{academicYear}', [AcademicYearController::class, 'update'])->middleware('academy.permission:courses.manage,grades.manage')->name('api.academy.academic-years.update');
+        Route::delete('/{academicYear}', [AcademicYearController::class, 'destroy'])->middleware('academy.permission:courses.manage,grades.manage')->name('api.academy.academic-years.destroy');
+        Route::post('/{academicYear}/semesters', [AcademicYearController::class, 'storeSemester'])->middleware('academy.permission:courses.manage,grades.manage')->name('api.academy.semesters.store');
+        Route::put('/{academicYear}/semesters/{semester}', [AcademicYearController::class, 'updateSemester'])->middleware('academy.permission:courses.manage,grades.manage')->name('api.academy.semesters.update');
     });
 
     // Subjects

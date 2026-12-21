@@ -298,7 +298,7 @@ class TranscriptController extends Controller
     {
         $academy = Academy::findOrFail($academyId);
 
-        if (! $this->canManageTranscripts($academy)) {
+        if (! $this->canViewTranscriptOverview($academy)) {
             return response()->json(['success' => false, 'message' => 'ไม่มีสิทธิ์เข้าถึง'], 403);
         }
 
@@ -374,6 +374,18 @@ class TranscriptController extends Controller
             ->where('user_id', $user->id)
             ->whereIn('role', ['owner', 'director', 'admin', 'teacher'])
             ->exists();
+    }
+
+    /**
+     * GR-S3 — overview เป็นด่าน "ดู" ตามที่เอกสาร #19 เคาะไว้ ("overview = view")
+     * และตรงกับ middleware ของ route (`academy.permission:grades.view`)
+     * manage ผ่านได้ด้วยเพราะเป็นสิทธิ์ที่กว้างกว่า view
+     *
+     * แยกจาก canManageTranscripts() โดยตั้งใจ — ตัวนั้นคุม generate/publish ซึ่งต้องคง grades.manage ไว้
+     */
+    protected function canViewTranscriptOverview(Academy $academy): bool
+    {
+        return $academy->userCan(auth()->user(), 'grades.view', 'grades.manage');
     }
 
     protected function canManageTranscripts(Academy $academy): bool

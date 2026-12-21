@@ -101,6 +101,25 @@ class GradesAuthzTest extends TestCase
         $response->assertStatus(201);
     }
 
+    /** GR-S1 — ขยาย route ให้รับ grades.manage แล้วต้องไม่เปิดโล่ง: ไม่มีคีย์ไหนเลย = 403 */
+    public function test_member_without_grades_or_courses_manage_cannot_create_academic_year(): void
+    {
+        [$academy, $user] = $this->academyWithMember([]);
+
+        $this->actingAs($user, 'api')
+            ->postJson("/api/academies/{$academy->id}/academic-years", [
+                'name' => '2571',
+                'start_date' => '2028-05-01',
+                'end_date' => '2029-03-31',
+            ])
+            ->assertStatus(403);
+
+        $this->assertDatabaseMissing('academic_years', [
+            'academy_id' => $academy->id,
+            'name' => '2571',
+        ]);
+    }
+
     // ---- Q4: grades.view อ่านได้แต่จัดการไม่ได้ ----
 
     public function test_grades_view_can_read_but_cannot_manage_grade_scale(): void
@@ -148,6 +167,27 @@ class GradesAuthzTest extends TestCase
         $this->actingAs($user, 'api')
             ->getJson("/api/academies/{$academy->id}/transcripts/overview")
             ->assertStatus(200);
+    }
+
+    /**
+     * GR-S3 — overview ผ่อนเป็น grades.view แล้ว แต่ write ของ transcript ต้องยังปิดอยู่
+     * (กันการผ่อนผิดที่: ถ้าไปแก้ canManageTranscripts() แทน call site เคสนี้จะแดง)
+     */
+    public function test_grades_view_cannot_generate_or_publish_transcripts(): void
+    {
+        [$academy, $user] = $this->academyWithMember(['grades.view']);
+
+        $this->actingAs($user, 'api')
+            ->postJson("/api/academies/{$academy->id}/transcripts/semester/generate")
+            ->assertStatus(403);
+
+        $this->actingAs($user, 'api')
+            ->postJson("/api/academies/{$academy->id}/transcripts/semester/publish")
+            ->assertStatus(403);
+
+        $this->actingAs($user, 'api')
+            ->postJson("/api/academies/{$academy->id}/transcripts/annual/generate")
+            ->assertStatus(403);
     }
 
     public function test_plain_member_cannot_access_transcript_overview(): void
