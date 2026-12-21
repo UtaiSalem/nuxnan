@@ -7,6 +7,7 @@ use App\Models\Academy;
 use App\Models\AcademyMember;
 use App\Models\AcademyRole;
 use App\Models\AcademySetting;
+use App\Models\AuditLog;
 use App\Models\Classroom;
 use App\Models\MemberActivityLog;
 use App\Models\User;
@@ -154,13 +155,67 @@ class AcademySettingsAuditLogTest extends TestCase
         }
     }
 
-    public function test_removed_academy_audit_logs_index_route_is_gone()
+    /**
+     * route index ของ audit-logs ถูกนำกลับมาอย่างปลอดภัยแล้วในงาน #22
+     * (`AuditLogController@academyIndex` + `academy.permission:reports.view`)
+     * เทสต์เดิมที่คาดหวัง 404 เขียนไว้ตอนที่ route ถูกลบชั่วคราวตาม SET-S9/G28 จึงตกยุค
+     * ⇒ เปลี่ยนมาพิสูจน์สิ่งที่ต้องจริงแทน: ต้องมีด่านสิทธิ์ และต้องกรองตามโรงเรียน
+     */
+    public function test_academy_audit_logs_index_requires_reports_view()
     {
+        $memberUser = User::factory()->create();
+
+        $role = AcademyRole::create([
+            'academy_id' => $this->academy->id,
+            'name' => 'no_reports_role',
+            'display_name_th' => 'ไม่มีสิทธิ์ดูรายงาน',
+            'permissions' => [],
+            'is_system' => false,
+            'is_active' => true,
+        ]);
+
+        AcademyMember::create([
+            'academy_id' => $this->academy->id,
+            'user_id' => $memberUser->id,
+            'academy_role_id' => $role->id,
+            'role' => $role->name,
+            'status' => 2, // APPROVED
+        ]);
+
+        $this->actingAs($memberUser, 'api')
+            ->getJson("/api/academies/{$this->academy->id}/audit-logs")
+            ->assertStatus(403);
+    }
+
+    public function test_academy_audit_logs_index_is_scoped_to_the_academy()
+    {
+        $academyB = Academy::factory()->create();
+
+        $mine = AuditLog::create([
+            'user_id' => $this->owner->id,
+            'academy_id' => $this->academy->id,
+            'action' => 'settings.update',
+            'module' => 'academy',
+            'description' => 'ของโรงเรียนนี้',
+        ]);
+
+        $theirs = AuditLog::create([
+            'user_id' => $this->owner->id,
+            'academy_id' => $academyB->id,
+            'action' => 'settings.update',
+            'module' => 'academy',
+            'description' => 'ของโรงเรียนอื่น',
+        ]);
+
         $response = $this->actingAs($this->owner, 'api')->getJson(
             "/api/academies/{$this->academy->id}/audit-logs"
         );
 
-        $response->assertStatus(404);
+        $response->assertStatus(200)->assertJsonPath('success', true);
+
+        $ids = collect($response->json('logs'))->pluck('id')->all();
+        $this->assertContains($mine->id, $ids);
+        $this->assertNotContains($theirs->id, $ids);
     }
 
     public function test_entity_audit_logs_requires_permission()
