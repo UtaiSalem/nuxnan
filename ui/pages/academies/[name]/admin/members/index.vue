@@ -8,7 +8,10 @@ import Swal from 'sweetalert2'
 import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 const api = useApi()
-const { academyId, academyName, can } = useAcademyAdminContext()
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
+// W2-f — can() ไม่ครอบ isAdmin (academy_admin / super admin) จึงต้อง OR เอง
+const canManageMembers = computed(() => isAdmin.value || can('members.manage'))
+const canViewMembers = computed(() => isAdmin.value || can('members.view'))
 
 // State
 const members = ref<any[]>([])
@@ -821,7 +824,7 @@ const getRoleBadge = (member: any) => {
         <div class="flex flex-wrap items-center gap-2">
           <!-- Export Button -->
           <button 
-            v-if="can('members.manage')"
+            v-if="canManageMembers"
             @click="exportAllMembers"
             class="min-h-[44px] sm:min-h-0 px-3 py-2.5 text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
             title="ส่งออกข้อมูลสมาชิก"
@@ -830,7 +833,7 @@ const getRoleBadge = (member: any) => {
             <span class="hidden sm:inline">ส่งออก CSV</span>
           </button>
           <NuxtLink
-            v-if="can('members.view')"
+            v-if="canViewMembers"
             :to="`/academies/${academyName}/admin/members/invitations`"
             class="px-3 py-2.5 text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm"
           >
@@ -845,7 +848,7 @@ const getRoleBadge = (member: any) => {
             <span class="hidden sm:inline">จัดการบทบาท</span>
           </NuxtLink>
           <button 
-            v-if="can('members.manage')"
+            v-if="canManageMembers"
             @click="showInviteModal = true"
             class="min-h-[44px] sm:min-h-0 px-4 py-2.5 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors flex items-center gap-2 text-sm font-medium shadow-sm shadow-primary-500/25"
           >
@@ -1212,8 +1215,8 @@ const getRoleBadge = (member: any) => {
             <AcademyMemberListView
               :members="group.members"
               :view-mode="effectiveViewMode"
-              :is-admin="can('members.manage')"
-              :show-checkbox="can('members.manage')"
+              :is-admin="canManageMembers"
+              :show-checkbox="canManageMembers"
               v-model:selected-ids="selectedMemberIds"
               @accept-member="acceptMember"
               @reject-member="rejectMember"
@@ -1229,8 +1232,8 @@ const getRoleBadge = (member: any) => {
           v-else
           :members="members"
           :view-mode="effectiveViewMode"
-          :is-admin="can('members.manage')"
-          :show-checkbox="can('members.manage')"
+          :is-admin="canManageMembers"
+          :show-checkbox="canManageMembers"
           v-model:selected-ids="selectedMemberIds"
           @accept-member="acceptMember"
           @reject-member="rejectMember"
@@ -1349,7 +1352,7 @@ const getRoleBadge = (member: any) => {
 
     <!-- Bulk Action Bar -->
     <AcademyMemberBulkActionBar
-      v-if="can('members.manage')"
+      v-if="canManageMembers"
       :count="selectedMemberIds.length"
       :is-processing="isBulkProcessing"
       @approve="bulkApprove"
