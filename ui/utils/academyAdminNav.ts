@@ -20,6 +20,12 @@ export interface AdminGroup {
   label: string
 }
 
+/** path (ต่อจาก /admin) ที่ "ทั้งหน้าคือการเขียน" — เปิดได้ต้องถือคีย์ใดคีย์หนึ่งใน keys */
+export interface AdminManagePath {
+  path: string
+  keys: string[]
+}
+
 export interface AdminSection {
   id: string
   label: string
@@ -30,6 +36,7 @@ export interface AdminSection {
   view: string[]
   manage?: string[]
   adminOnly?: boolean
+  managePaths?: AdminManagePath[]
 }
 
 export interface PermissionContext {
@@ -49,6 +56,7 @@ export const ADMIN_GROUPS: AdminGroup[] = [
   { id: 'settings', label: 'ตั้งค่า' },
 ]
 
+// managePaths ไม่รวมหน้าสร้างและแก้ไขคอร์ส เพราะ backend กั้นด้วย Academy::canHostCourse() / Course::isAdmin() (ครูผู้สอนและเจ้าของคอร์สทำได้โดยไม่ต้องมี courses.manage)
 export const ADMIN_SECTIONS: AdminSection[] = [
   { id: 'dashboard', label: 'แดชบอร์ด', icon: 'fluent:grid-24-regular', path: '', group: 'overview', view: [] },
 
@@ -70,12 +78,12 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { id: 'schedule-workload', label: 'ภาระงานสอน', icon: 'fluent:people-team-24-regular', path: 'schedule-workload', group: 'teaching', view: ['schedule.view'] },
   { id: 'schedule-exceptions', label: 'สอนแทน / งดคาบ', icon: 'fluent:calendar-edit-24-regular', path: 'schedule-exceptions', group: 'teaching', view: ['schedule.view'], manage: ['schedule.manage'] },
 
-  { id: 'students', label: 'ทะเบียนนักเรียน', icon: 'fluent:hat-graduation-24-regular', path: 'students', group: 'students', view: ['students.view'], manage: ['students.manage'] },
-  { id: 'student-cards', label: 'บัตรนักเรียน', icon: 'fluent:contact-card-24-regular', path: 'student-cards', group: 'students', view: ['students.view'], manage: ['students.manage'] },
+  { id: 'students', label: 'ทะเบียนนักเรียน', icon: 'fluent:hat-graduation-24-regular', path: 'students', group: 'students', view: ['students.view'], manage: ['students.manage'], managePaths: [{ path: 'students/intake', keys: ['students.create', 'students.manage'] }, { path: 'students/import', keys: ['students.import', 'students.manage'] }] },
+  { id: 'student-cards', label: 'บัตรนักเรียน', icon: 'fluent:contact-card-24-regular', path: 'student-cards', group: 'students', view: ['students.view'], manage: ['students.manage'], managePaths: [{ path: 'student-cards/import', keys: ['students.manage'] }] },
   { id: 'student-card-requests', label: 'คำร้องทำบัตร', icon: 'fluent:clipboard-checkmark-24-regular', path: 'student-cards/requests', group: 'students', view: ['students.cards.request', 'students.cards.produce'], manage: ['students.cards.produce'] },
   { id: 'school-attendance', label: 'การเข้าเรียน', icon: 'fluent:clipboard-task-24-regular', path: 'school-attendance', group: 'students', view: ['school_attendance.manage'] },
   { id: 'gradebook', label: 'ผลการเรียน', icon: 'fluent:star-24-regular', path: 'gradebook', group: 'students', view: ['grades.manage'] },
-  { id: 'home-visits', label: 'เยี่ยมบ้าน', icon: 'fluent:home-person-24-regular', path: 'home-visits', group: 'students', view: ['home_visits.view'], manage: ['home_visits.manage'] },
+  { id: 'home-visits', label: 'เยี่ยมบ้าน', icon: 'fluent:home-person-24-regular', path: 'home-visits', group: 'students', view: ['home_visits.view'], manage: ['home_visits.manage'], managePaths: [{ path: 'home-visits/create', keys: ['home_visits.create', 'home_visits.manage'] }] },
   { id: 'at-risk', label: 'นักเรียนกลุ่มเสี่ยง', icon: 'fluent:warning-24-regular', path: 'at-risk', group: 'students', view: ['students.view'] },
 
   { id: 'staff', label: 'ข้อมูลบุคลากร', icon: 'fluent:person-board-24-regular', path: 'staff', group: 'staff', view: ['staff.view'], manage: ['staff.manage'] },
@@ -111,6 +119,33 @@ export function canViewSection(section: AdminSection, ctx: PermissionContext): b
   if (section.adminOnly) return false
   if (section.view.length === 0) return true
   return section.view.some(key => ctx.can(key))
+}
+
+/** คีย์เขียนของ section (ใช้กับปุ่มระดับ section — ไม่ใช่ปุ่มที่ backend ตัดสินด้วย policy) */
+export function canManageSection(section: AdminSection, ctx: PermissionContext): boolean {
+  if (ctx.isAdmin) return true
+  if (section.adminOnly) return false
+  if (!section.manage?.length) return false
+  return section.manage.some(key => ctx.can(key))
+}
+
+/** หา managePath ที่ครอบ path นี้ (ตรงพอดี หรือเป็น path ลูก — ขอบ segment เท่านั้น) */
+export function findManagePath(section: AdminSection, relativePath: string): AdminManagePath | null {
+  const rel = relativePath.replace(/^\/+|\/+$/g, '')
+  for (const mp of section.managePaths ?? []) {
+    if (rel === mp.path || rel.startsWith(mp.path + '/')) return mp
+  }
+  return null
+}
+
+/** ด่านเต็มของ path หนึ่งในแอดมิน = เห็น section ได้ + ถ้าเป็น managePath ต้องถือคีย์เขียนด้วย */
+export function canAccessAdminPath(relativePath: string, ctx: PermissionContext): boolean {
+  const section = findAdminSection(relativePath)
+  if (!section) return ctx.isAdmin
+  if (!canViewSection(section, ctx)) return false
+  const mp = findManagePath(section, relativePath)
+  if (!mp) return true
+  return ctx.isAdmin || mp.keys.some(key => ctx.can(key))
 }
 
 /** หา section จาก path ต่อจาก /admin — prefix ยาวสุดชนะ และต้องตรงขอบเขต segment ('schedule' ไม่จับ 'schedule-periods') */
@@ -152,6 +187,5 @@ export function visibleAdminGroups(ctx: PermissionContext): Array<AdminGroup & {
 
 /** ตัดสินลิงก์ภายในแอดมิน (ปุ่มลัด/การ์ด) ด้วยกฎเดียวกับเมนู: path ต่อจาก /admin */
 export function canOpenAdminPath(relativePath: string, ctx: PermissionContext): boolean {
-  const section = findAdminSection(relativePath)
-  return section ? canViewSection(section, ctx) : ctx.isAdmin
+  return canAccessAdminPath(relativePath, ctx)
 }
