@@ -57,7 +57,11 @@ trait HandlesHomeVisitAttachments
 
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $index => $image) {
-                $imageName = time().'_'.$index.'.'.$image->getClientOriginalExtension();
+                // uniqid() กันชื่อชน — time() ละเอียดแค่วินาทีและ $index เริ่มนับ 0 ใหม่ทุก
+                // request รูปที่อัปขึ้น visit เดียวกันในวินาทีเดียวกันจึงเคยได้ชื่อซ้ำกันเป๊ะ
+                // แล้วเขียนทับกันบนดิสก์ (สองแถวใน DB ชี้ไฟล์เดียวกัน) — ที่อื่นในโปรเจค
+                // เช่น SettingsController/UserProfileController ใช้ uniqid() กันไว้อยู่แล้ว
+                $imageName = time().'_'.$index.'_'.uniqid().'.'.$image->getClientOriginalExtension();
                 $imagePath = $image->storeAs('home_visit_images/'.$visit->id, $imageName, 'public');
 
                 HomeVisitImage::create([

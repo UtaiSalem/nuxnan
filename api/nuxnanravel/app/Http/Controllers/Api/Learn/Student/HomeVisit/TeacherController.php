@@ -376,7 +376,8 @@ class TeacherController extends Controller
             // Handle image uploads
             if ($request->hasFile('images')) {
                 foreach ($request->file('images') as $index => $image) {
-                    $imageName = time().'_'.$index.'.'.$image->getClientOriginalExtension();
+                    // uniqid() กันชื่อชน — ดูเหตุผลเต็มใน HandlesHomeVisitAttachments
+                    $imageName = time().'_'.$index.'_'.uniqid().'.'.$image->getClientOriginalExtension();
                     $imagePath = $image->storeAs('home_visit_images/'.$homeVisit->id, $imageName, 'public');
 
                     // Save using HomeVisitImage model
@@ -471,7 +472,8 @@ class TeacherController extends Controller
             // Handle new image uploads
             if ($request->hasFile('new_images')) {
                 foreach ($request->file('new_images') as $index => $image) {
-                    $imageName = time().'_'.$index.'.'.$image->getClientOriginalExtension();
+                    // uniqid() กันชื่อชน — ดูเหตุผลเต็มใน HandlesHomeVisitAttachments
+                    $imageName = time().'_'.$index.'_'.uniqid().'.'.$image->getClientOriginalExtension();
                     $imagePath = $image->storeAs('home_visit_images/'.$homeVisit->id, $imageName, 'public');
 
                     // Save using HomeVisitImage model

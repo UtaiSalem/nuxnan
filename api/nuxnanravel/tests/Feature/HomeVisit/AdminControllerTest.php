@@ -11,6 +11,7 @@ use App\Models\HomeVisitZone;
 use App\Models\Student;
 use App\Models\StudentHomeVisit;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -555,6 +556,69 @@ class AdminControllerTest extends TestCase
         $this->assertDatabaseMissing('home_visit_images', ['id' => $imageId]);
         $this->assertDatabaseMissing('home_visit_participants', ['home_visit_id' => $visitId, 'participant_name' => 'ครูประจำชั้น']);
         Storage::disk('public')->assertMissing($imagePath);
+    }
+
+    /**
+     * ด่านกันถอยหลังของบั๊กชื่อไฟล์ชน — ตรึงนาฬิกาไว้ ทำให้ทั้งสอง request อยู่ใน
+     * "วินาทีเดียวกัน" แน่นอน ไม่ต้องพึ่งจังหวะว่าเครื่องรันเร็วพอหรือไม่
+     *
+     * ชื่อไฟล์เดิม (time().'_'.$index) จะชนกันเป๊ะภายใต้เงื่อนไขนี้ 100% แล้วรูปใหม่
+     * จะเขียนทับ path ของรูปเก่า เทสต์นี้จึงแดงทันทีถ้าใครถอด uniqid() ออก
+     */
+    public function test_two_uploads_in_the_same_second_get_different_paths(): void
+    {
+        Storage::fake('public');
+        [$admin, $academy, $student] = $this->setupAcademy('hv_collide');
+
+        // ตรึงเวลา: time() จะคืนค่าเดียวกันทั้งสองคำขอ
+        $this->travelTo(Carbon::parse('2026-07-09 10:15:30'));
+
+        $created = $this->actingAs($admin, 'api')
+            ->post("/api/academies/{$academy->id}/home-visits/admin/visits", [
+                'student_id' => $student->id,
+                'visit_date' => '2026-07-09',
+                'status' => 'completed',
+                'images' => [UploadedFile::fake()->image('first.jpg')],
+            ])
+            ->assertCreated();
+
+        $visitId = $created->json('visit.id');
+        $firstId = $created->json('visit.images.0.id');
+        $firstPath = $created->json('visit.images.0.image_path');
+
+        $updated = $this->actingAs($admin, 'api')
+            ->post("/api/academies/{$academy->id}/home-visits/admin/visits/{$visitId}", [
+                '_method' => 'PUT',
+                'visit_date' => '2026-07-09',
+                'status' => 'completed',
+                'images' => [UploadedFile::fake()->image('second.jpg')],
+            ])
+            ->assertOk()
+            ->assertJsonCount(2, 'visit.images');
+
+        $paths = collect($updated->json('visit.images'))->pluck('image_path');
+
+        // หัวใจของเทสต์: สองรูปต้องอยู่คนละไฟล์ แม้อัปในวินาทีเดียวกัน
+        $this->assertCount(2, $paths->unique(), 'รูปสองใบได้ path เดียวกัน = ชื่อไฟล์ชน');
+
+        foreach ($paths as $path) {
+            Storage::disk('public')->assertExists($path);
+        }
+
+        // ลบรูปแรกแล้วรูปที่สองต้องยังอยู่ — เดิมไฟล์เดียวกันจะหายไปพร้อมกัน
+        $secondPath = $paths->first(fn ($p) => $p !== $firstPath);
+
+        $this->actingAs($admin, 'api')
+            ->post("/api/academies/{$academy->id}/home-visits/admin/visits/{$visitId}", [
+                '_method' => 'PUT',
+                'visit_date' => '2026-07-09',
+                'status' => 'completed',
+                'images_to_delete' => [$firstId],
+            ])
+            ->assertOk();
+
+        Storage::disk('public')->assertMissing($firstPath);
+        Storage::disk('public')->assertExists($secondPath);
     }
 
     public function test_store_visit_allows_home_visits_create_but_update_delete_need_manage(): void
