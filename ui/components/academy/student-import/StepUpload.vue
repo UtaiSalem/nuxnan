@@ -84,16 +84,15 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { ref, onMounted, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import { useStudentImportService } from '../../../services/studentImportService'
 import { useStudentImport } from '../../../composables/useStudentImport'
 import { useApi } from '../../../composables/useApi'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 const emit = defineEmits(['next'])
-const route = useRoute()
-const academyName = route.params.name as string
+const { academyId } = useAcademyAdminContext()
 const { downloadTemplate } = useStudentImportService()
-const { uploadFile, isUploading } = useStudentImport(academyName)
+const { uploadFile, isUploading } = useStudentImport(String(academyId.value))
 const api = useApi()
 
 const academicYears = ref<any[]>([])
@@ -108,7 +107,7 @@ const selectedFile = ref<File | null>(null)
 
 const fetchAcademicYears = async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName}/academic-years`)
+    const res: any = await api.get(`/api/academies/${academyId.value}/academic-years`)
     academicYears.value = res?.academicYears ?? res?.data ?? []
   } catch (error) {
     console.error('Failed to fetch academic years', error)
@@ -118,8 +117,8 @@ const fetchAcademicYears = async () => {
 const fetchClassrooms = async (yearId?: number | null) => {
   try {
     const url = yearId 
-      ? `/api/academies/${academyName}/classrooms?academic_year_id=${yearId}`
-      : `/api/academies/${academyName}/classrooms`
+      ? `/api/academies/${academyId.value}/classrooms?academic_year_id=${yearId}`
+      : `/api/academies/${academyId.value}/classrooms`
     const res: any = await api.get(url)
     classrooms.value = res?.classrooms ?? res?.data ?? []
   } catch (error) {
@@ -158,7 +157,7 @@ const handleFileSelect = (e: Event) => {
 
 const handleDownloadTemplate = async () => {
   try {
-    await downloadTemplate(academyName)
+    await downloadTemplate(String(academyId.value))
   } catch (error) {
     alert('ไม่สามารถดาวน์โหลดแบบฟอร์มได้')
   }

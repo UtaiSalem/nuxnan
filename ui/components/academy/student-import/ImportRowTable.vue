@@ -107,19 +107,18 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
 import { useStudentImport } from '../../../composables/useStudentImport'
 import { useStudentImportService } from '../../../services/studentImportService'
 import type { StudentImportRow, PaginatedRowsResponse } from '../../../types/studentImport'
 import ImportErrorBadge from './ImportErrorBadge.vue'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 const props = defineProps<{
   batchId: number
 }>()
 
-const route = useRoute()
-const academyName = route.params.name as string
-const { fetchBatch, currentBatch } = useStudentImport(academyName)
+const { academyId } = useAcademyAdminContext()
+const { fetchBatch, currentBatch } = useStudentImport(String(academyId.value))
 const { getRows } = useStudentImportService()
 
 const rows = ref<StudentImportRow[]>([])
@@ -131,7 +130,7 @@ const currentPage = ref(1)
 const loadRows = async () => {
   isLoading.value = true
   try {
-    const res = await getRows(academyName, props.batchId, currentPage.value, 20, filterStatus.value || undefined)
+    const res = await getRows(String(academyId.value), props.batchId, currentPage.value, 20, filterStatus.value || undefined)
     rows.value = res.data
     meta.value = res.meta
   } catch (e) {

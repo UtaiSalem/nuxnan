@@ -82,15 +82,14 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { useStudentImport } from '../../../composables/useStudentImport'
 import ImportRowTable from './ImportRowTable.vue'
 import { useStudentImportService } from '../../../services/studentImportService'
 
 const emit = defineEmits(['next', 'back'])
-const route = useRoute()
-const academyName = route.params.name as string
-const { currentBatch, resetState } = useStudentImport(academyName)
+const { academyId } = useAcademyAdminContext()
+const { currentBatch, resetState } = useStudentImport(String(academyId.value))
 const { cancelBatch } = useStudentImportService()
 
 const isValidating = computed(() => {
@@ -100,7 +99,7 @@ const isValidating = computed(() => {
 const handleCancel = async () => {
   if (confirm('คุณต้องการยกเลิกการนำเข้านี้ใช่หรือไม่?')) {
     if (currentBatch.value) {
-      await cancelBatch(academyName, currentBatch.value.id)
+      await cancelBatch(String(academyId.value), currentBatch.value.id)
     }
     resetState()
     emit('back')

@@ -101,15 +101,14 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { useStudentImport } from '../../../composables/useStudentImport'
 import { useStudentImportService } from '../../../services/studentImportService'
 
 const emit = defineEmits(['back', 'done'])
-const route = useRoute()
-const academyName = route.params.name as string
+const { academyId } = useAcademyAdminContext()
 
-const { currentBatch, isConfirming, confirmImport } = useStudentImport(academyName)
+const { currentBatch, isConfirming, confirmImport } = useStudentImport(String(academyId.value))
 const { downloadErrorCsv } = useStudentImportService()
 
 const isProcessing = computed(() => currentBatch.value?.status === 'processing')
@@ -133,7 +132,7 @@ const handleConfirm = async () => {
 const handleDownloadErrorCsv = async () => {
   if (!currentBatch.value) return
   try {
-    await downloadErrorCsv(academyName, currentBatch.value.id)
+    await downloadErrorCsv(String(academyId.value), currentBatch.value.id)
   } catch (e) {
     alert('ไม่สามารถดาวน์โหลดไฟล์รายงานได้')
   }
