@@ -119,7 +119,12 @@ class StaffDepartmentValidationTest extends TestCase
         ]);
     }
 
-    public function test_store_staff_requires_first_and_last_name(): void
+    /**
+     * มติ Q1 (เจ้าของเคาะ 2026-10-07) — แฟ้มบุคลากรผูกบัญชีสมาชิก ชื่อ/รูปมาจาก user account
+     * `first_name`/`last_name` จึงเป็น nullable โดยตั้งใจ (`StaffController::store`)
+     * เทสต์เดิมล็อกกฎ NOT NULL ที่ใช้ก่อนมตินั้น จึงตกยุค
+     */
+    public function test_store_staff_allows_omitting_first_and_last_name(): void
     {
         [$academy, $owner] = $this->context();
         $position = Position::create(['academy_id' => $academy->id, 'name' => 'ครู']);
@@ -133,7 +138,27 @@ class StaffDepartmentValidationTest extends TestCase
                 'hire_date' => '2026-05-01',
             ]);
 
-        $response->assertStatus(422)->assertJsonValidationErrors(['first_name', 'last_name']);
+        $response->assertCreated();
+        $this->assertDatabaseHas('staff_profiles', [
+            'academy_id' => $academy->id,
+            'user_id' => $member->id,
+            'first_name' => null,
+            'last_name' => null,
+        ]);
+    }
+
+    /** ฟิลด์ที่ยังบังคับจริงต้องยังบังคับอยู่ — กันการผ่อน validation เกินมติ Q1 */
+    public function test_store_staff_still_requires_position_and_employment_fields(): void
+    {
+        [$academy, $owner] = $this->context();
+        $member = User::factory()->create();
+
+        $this->actingAs($owner, 'api')
+            ->postJson("/api/academies/{$academy->id}/staff", [
+                'user_id' => $member->id,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['position_id', 'employment_type', 'hire_date']);
     }
 
     public function test_staff_profile_department_relation_resolves_to_academy_group(): void
