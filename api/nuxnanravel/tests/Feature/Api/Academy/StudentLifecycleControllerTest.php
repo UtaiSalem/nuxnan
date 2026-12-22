@@ -65,10 +65,15 @@ class StudentLifecycleControllerTest extends TestCase
             'slug' => 'other-lifecycle-academy',
         ]);
 
+        // status 2 = อนุมัติแล้ว — ต้องใส่เอง เพราะ default ของคอลัมน์คือ 1 (รออนุมัติ)
+        // ตั้งแต่ fa13c4f3 (2026-10-11) route กลุ่มนี้มีด่าน `academy.permission` เปล่า
+        // ซึ่งต้องการสมาชิกที่อนุมัติแล้ว ครูประจำชั้นที่ status=1 จึงโดน 403 ก่อนถึง
+        // EnrollmentPolicy::lifecycle — ครูประจำชั้นจริงใน DB เป็น status=2 ทุกคน
         AcademyMember::create([
             'academy_id' => $this->academy->id,
             'user_id' => $this->teacher->id,
             'role' => 'teacher',
+            'status' => 2,
         ]);
 
         $this->year2568 = AcademicYear::create([
@@ -180,6 +185,33 @@ class StudentLifecycleControllerTest extends TestCase
             ->postJson($this->studentUrl('graduate'), ['reason' => 'จบแล้ว'])
             ->assertOk()
             ->assertJsonPath('success', true);
+    }
+
+    /**
+     * คู่กับเทสต์ด้านบน — การเติม status=2 ให้ fixture ต้องไม่กลายเป็นการเปิดช่องเงียบ ๆ
+     * ครูประจำชั้นที่ยัง "รออนุมัติ" (status=1) ต้องยังโดนด่าน `academy.permission` ตีตก
+     * ถ้าใครถอดด่านนี้ออกจาก route เทสต์ตัวนี้จะแดงทันที
+     */
+    public function test_graduate_as_pending_homeroom_teacher_is_forbidden(): void
+    {
+        $this->enrollStudentInA();
+
+        $pendingTeacher = User::factory()->create();
+
+        AcademyMember::create([
+            'academy_id' => $this->academy->id,
+            'user_id' => $pendingTeacher->id,
+            'role' => 'teacher',
+            'status' => 1,
+        ]);
+
+        $this->classroomA->update(['homeroom_teacher_id' => $pendingTeacher->id]);
+
+        $this->actingAs($pendingTeacher, 'api')
+            ->postJson($this->studentUrl('graduate'), ['reason' => 'ยังไม่อนุมัติ'])
+            ->assertForbidden();
+
+        $this->assertSame('active', $this->student->fresh()->status);
     }
 
     public function test_graduate_as_random_user_is_forbidden(): void
