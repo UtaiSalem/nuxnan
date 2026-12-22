@@ -520,12 +520,15 @@ Route::middleware(['auth:api'])->prefix('/academies')->group(function () {
     // ============================================
     // Classroom Management Routes (ห้องเรียน)
     // ============================================
-    Route::prefix('{academy}/classrooms')->middleware('academy.permission:groups.view')->group(function () {
+    Route::prefix('{academy}/classrooms')->middleware('academy.permission:groups.view,students.view')->group(function () {
         Route::get('/', [ClassroomController::class, 'index'])->name('api.academy.classrooms.index');
-        Route::post('/', [ClassroomController::class, 'store'])->name('api.academy.classrooms.store');
         Route::get('grade-levels', [ClassroomController::class, 'getGradeLevels'])->name('api.academy.classrooms.gradeLevels');
-        Route::get('statistics', [ClassroomController::class, 'getStatistics'])->name('api.academy.classrooms.statistics');
         Route::get('students', [ClassroomController::class, 'getAllStudents'])->name('api.academy.classrooms.allStudents');
+    });
+
+    Route::prefix('{academy}/classrooms')->middleware('academy.permission:groups.view')->group(function () {
+        Route::post('/', [ClassroomController::class, 'store'])->name('api.academy.classrooms.store');
+        Route::get('statistics', [ClassroomController::class, 'getStatistics'])->name('api.academy.classrooms.statistics');
         Route::post('renumber', [ClassroomController::class, 'renumberAcademyClassrooms'])->name('api.academy.classrooms.renumberAll');
     });
 
