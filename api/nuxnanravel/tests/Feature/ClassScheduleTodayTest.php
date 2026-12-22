@@ -10,6 +10,7 @@ use App\Models\ClassSchedule;
 use App\Models\Course;
 use App\Models\Semester;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -33,6 +34,13 @@ class ClassScheduleTodayTest extends TestCase
 
     private function setupData(): array
     {
+        // ตรึงนาฬิกาไว้กลางภาคเรียนที่ 1 (จันทร์ 7 ก.ย. 2026) — เทสต์ชุดนี้ยิง
+        // `/schedules/today` โดยไม่ส่ง `date` ปลายทางจึงใช้ now() แล้วให้
+        // Semester::forAcademyOnDate() เลือกภาคเรียน "ตามช่วงวันที่" ไม่ใช่ตาม
+        // is_current ถ้าไม่ตรึง พอนาฬิกาจริงเลย 2026-10-31 (สิ้นภาค 1) ไปแล้ว
+        // ปลายทางจะไปเลือกภาค 2 แล้วคืนรายการว่าง ทำให้เทสต์แดงตามเวลา
+        $this->travelTo(Carbon::parse('2026-09-07'));
+
         $owner = User::factory()->create([
             'name' => 'Owner', 'username' => 'owner_user',
             'email' => 'owner@x.test', 'password' => bcrypt('password'),
