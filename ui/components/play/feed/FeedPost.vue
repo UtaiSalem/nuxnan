@@ -549,6 +549,9 @@ const localIsDisliked = ref(postData.value?.isDislikedByAuth || false)
 const localLikes = ref(postData.value?.likes || 0)
 const localDislikes = ref(postData.value?.dislikes || 0)
 const localCommentsCount = ref(postData.value?.comments_count || 0)
+// สถานะลงทะเบียนกิจกรรม "ของผู้ใช้ที่กำลังดู" มาจาก API (event_registration)
+// ไม่ใช่ embed_data.requires_register ซึ่งเป็นค่าของกิจกรรม (ต้องลงทะเบียนไหม)
+const localIsEventRegistered = ref(postData.value?.event_registration?.is_registered || false)
 
 // Loading states
 const isLiking = ref(false)
@@ -586,6 +589,7 @@ watch(() => postData.value, (newData) => {
     localDislikes.value = newData.dislikes || 0
     localCommentsCount.value = newData.comments_count || 0
     localShares.value = newData.shares || 0
+    localIsEventRegistered.value = newData.event_registration?.is_registered || false
   }
 }, { immediate: true })
 
@@ -740,7 +744,6 @@ const addComment = async () => {
 }
 
 const isRegisteringEvent = ref(false)
-const justRegistered = ref(false)
 
 const onRegisterEvent = async () => {
   if (!eventData.value?.event_id) return
@@ -756,7 +759,7 @@ const onRegisterEvent = async () => {
       method: 'POST',
     })
     
-    justRegistered.value = true
+    localIsEventRegistered.value = true
     
     swal.success('ลงทะเบียนเข้าร่วมกิจกรรมสำเร็จ')
   } catch (error) {
@@ -2790,7 +2793,7 @@ const handlePollUpdate = (updatedPoll) => {
 
             <!-- Register Button -->
             <button
-              v-if="eventData.requires_register && !justRegistered"
+              v-if="eventData.requires_register && !localIsEventRegistered"
               type="button"
               :disabled="isRegisteringEvent"
               class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-vikinger-purple to-purple-600 text-white text-xs font-semibold hover:from-vikinger-purple/90 hover:to-purple-600/90 shadow-sm transition-all duration-300 disabled:opacity-50"
@@ -2801,7 +2804,7 @@ const handlePollUpdate = (updatedPoll) => {
               ลงทะเบียน
             </button>
             <span
-              v-else-if="justRegistered"
+              v-else-if="localIsEventRegistered"
               class="inline-flex items-center gap-1 text-xs font-semibold text-green-500 bg-green-500/10 px-2 py-1 rounded-md"
             >
               <Icon icon="heroicons:check-circle-solid" class="w-4 h-4" />
