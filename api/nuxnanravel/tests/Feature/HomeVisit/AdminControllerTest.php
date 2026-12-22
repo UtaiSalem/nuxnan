@@ -15,6 +15,8 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Tests\TestCase;
 
 class AdminControllerTest extends TestCase
@@ -565,13 +567,21 @@ class AdminControllerTest extends TestCase
      * ชื่อไฟล์เดิม (time().'_'.$index) จะชนกันเป๊ะภายใต้เงื่อนไขนี้ 100% แล้วรูปใหม่
      * จะเขียนทับ path ของรูปเก่า เทสต์นี้จึงแดงทันทีถ้าใครถอด uniqid() ออก
      */
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function test_two_uploads_in_the_same_second_get_different_paths(): void
     {
+        // Define the namespace override before the trait first calls time().
+        // A separate process prevents this function leaking into other tests.
+        require __DIR__.'/../../Support/home_visit_time.php';
+
         Storage::fake('public');
         [$admin, $academy, $student] = $this->setupAcademy('hv_collide');
 
-        // ตรึงเวลา: time() จะคืนค่าเดียวกันทั้งสองคำขอ
-        $this->travelTo(Carbon::parse('2026-07-09 10:15:30'));
+        // travelTo() alone does not freeze native PHP time(). The test-only
+        // App\Traits\time() override delegates to this frozen Carbon clock.
+        $frozenTime = Carbon::parse('2026-07-09 10:15:30');
+        $this->travelTo($frozenTime);
 
         $created = $this->actingAs($admin, 'api')
             ->post("/api/academies/{$academy->id}/home-visits/admin/visits", [
@@ -602,6 +612,8 @@ class AdminControllerTest extends TestCase
         $this->assertCount(2, $paths->unique(), 'รูปสองใบได้ path เดียวกัน = ชื่อไฟล์ชน');
 
         foreach ($paths as $path) {
+            // Prove both uploads used the fixed second and index zero.
+            $this->assertStringStartsWith($frozenTime->getTimestamp().'_0_', basename($path));
             Storage::disk('public')->assertExists($path);
         }
 
