@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
+import { groupClassroomsByYear } from '~/utils/classroomOptions'
+import type { ClassroomYearGroup } from '~/utils/classroomOptions'
 import type { StudentListItem } from '~/types/studentIntake'
 import { useStudentIntakeService } from '~/services/studentIntakeService'
 import { useStudentEnrollmentActions } from '~/composables/useStudentEnrollmentActions'
@@ -86,11 +88,11 @@ const gradeLevelOptions = computed(() => {
   return grades
 })
 
-const classroomOptions = computed(() => {
+const classroomOptionGroups = computed<ClassroomYearGroup[]>(() => {
   const list = lazyParams.value.gradeLevel
     ? availableClassrooms.value.filter(c => c.grade_level === lazyParams.value.gradeLevel)
     : availableClassrooms.value
-  return [...list].sort((a, b) => a.display_name.localeCompare(b.display_name, 'th', { numeric: true }))
+  return groupClassroomsByYear(list)
 })
 
 const academicYearNames = computed(() => {
@@ -111,7 +113,7 @@ const hasActiveFilters = computed(() => Boolean(
 
 const onGradeChange = () => {
   const selected = lazyParams.value.classroomId
-  if (typeof selected === 'number' && !classroomOptions.value.some(c => c.id === selected)) {
+  if (typeof selected === 'number' && !classroomOptionGroups.value.some(g => g.classrooms.some(c => c.id === selected))) {
     lazyParams.value.classroomId = ''
   }
   onFilterChange()
@@ -409,7 +411,9 @@ watch(() => props.academyId, (id) => {
       >
         <option value="">ทุกห้องเรียน</option>
         <option value="none">ยังไม่มีห้องเรียน</option>
-        <option v-for="c in classroomOptions" :key="c.id" :value="c.id">{{ c.display_name }}</option>
+        <optgroup v-for="g in classroomOptionGroups" :key="g.key" :label="g.label">
+          <option v-for="c in g.classrooms" :key="c.id" :value="c.id">{{ c.display_name }}</option>
+        </optgroup>
       </select>
       <select
         v-model="lazyParams.status"
