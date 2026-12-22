@@ -20,6 +20,9 @@ import type {
 
 const props = defineProps<{
   academyId: number | null
+  canDelete?: boolean
+  canActivateAccount?: boolean
+  canAssignClassroom?: boolean
 }>()
 
 const { listStudents } = useStudentIntakeService()
@@ -540,7 +543,7 @@ watch(() => props.academyId, (id) => {
                     <Icon icon="fluent:person-card-profile-24-regular" class="w-4 h-4" />
                   </button>
                   <button
-                    v-if="student.account_status !== 'active'"
+                    v-if="canActivateAccount && student.account_status !== 'active'"
                     @click.stop="onActivateAccount(student)"
                     class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-1.5 rounded-md text-zinc-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition"
                     title="สร้างลิงก์เปิดบัญชี"
@@ -555,6 +558,7 @@ watch(() => props.academyId, (id) => {
                     <Icon icon="mdi:history" class="w-4 h-4" />
                   </button>
                   <button
+                    v-if="canDelete"
                     @click.stop="onDeleteStudent(student)"
                     class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
                     title="ลบนักเรียนถาวร (เฉพาะคนไม่มีประวัติ)"
@@ -564,6 +568,7 @@ watch(() => props.academyId, (id) => {
                   <StudentActionMenu
                     :student="toStudentSummary(student)"
                     :enrollment="toCurrentEnrollment(student)"
+                    :can-assign="canAssignClassroom !== false"
                     @select="onActionSelect(student, $event)"
                   />
                 </div>
