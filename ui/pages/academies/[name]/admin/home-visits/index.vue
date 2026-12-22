@@ -11,7 +11,10 @@ definePageMeta({
 })
 
 const api = useApi()
-const { academyId, academyName } = useAcademyAdminContext()
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
+
+// W2-c — สร้างการเยี่ยมได้ทั้งครู (create) และฝ่าย (manage)
+const canCreateVisit = computed(() => isAdmin.value || can('home_visits.create') || can('home_visits.manage'))
 
 // State
 const visits = ref<any[]>([])
@@ -171,7 +174,7 @@ const formatDate = (date: string) => {
         <div class="flex gap-2">
           <NuxtLink 
             :to="`/academies/${academyName}/admin/home-visits/zones`"
-            class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
+            class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
           >
             <Icon icon="fluent:map-24-regular" class="w-5 h-5" />
             <span>จัดการโซน</span>
@@ -179,15 +182,16 @@ const formatDate = (date: string) => {
           
           <NuxtLink 
             :to="`/academies/${academyName}/admin/home-visits/export`"
-            class="px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
+            class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
           >
             <Icon icon="fluent:arrow-download-24-regular" class="w-5 h-5" />
             <span>ส่งออกข้อมูล</span>
           </NuxtLink>
           
           <NuxtLink 
+            v-if="canCreateVisit"
             :to="`/academies/${academyName}/admin/home-visits/create`"
-            class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-2"
+            class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 flex items-center gap-2"
           >
             <Icon icon="fluent:add-24-regular" class="w-5 h-5" />
             <span>เพิ่มการเยี่ยม</span>
