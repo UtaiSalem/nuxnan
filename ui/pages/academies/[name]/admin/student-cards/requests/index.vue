@@ -6,7 +6,10 @@ import type { PaginationMeta, SubmitCardRequestPayload } from '~/composables/use
 
 definePageMeta({ layout: 'main' })
 
-const { academyId, academyName } = useAcademyAdminContext()
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
+// W2-b — ฝั่งตรวจ/ผลิตบัตร กับ ฝั่งสร้างคำร้อง ใช้คีย์คนละตัว
+const canProduce = computed(() => isAdmin.value || can('students.cards.produce'))
+const canRequest = computed(() => canProduce.value || can('students.cards.request'))
 const api = useStudentCardRequests(academyId)
 const apiClient = useApi()
 
@@ -86,6 +89,7 @@ const loadOptions = async () => {
 
 const loadList = async () => {
   if (!academyId.value) return
+  if (!canProduce.value) { loading.value = false; return }
   loading.value = true
   try {
     const params = new URLSearchParams()
@@ -277,9 +281,9 @@ onMounted(() => { loadOptions(); loadList() })
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="text-2xl font-bold dark:text-white">คำร้องทำบัตรนักเรียน</h1>
-        <p class="text-gray-500">รายการคำร้องทั้งหมดสำหรับตรวจสอบและอนุมัติ</p>
+        <p v-if="canProduce" class="text-gray-500">รายการคำร้องทั้งหมดสำหรับตรวจสอบและอนุมัติ</p>
       </div>
-      <button class="min-h-[44px] sm:min-h-0 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700" @click="openCreate">
+      <button v-if="canRequest" class="min-h-[44px] sm:min-h-0 rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700" @click="openCreate">
         <Icon icon="fluent:add-24-regular" class="mr-1 inline" />สร้างคำร้องใหม่
       </button>
     </div>
@@ -288,7 +292,7 @@ onMounted(() => { loadOptions(); loadList() })
     <div v-if="notice" class="rounded-lg bg-emerald-50 p-3 text-emerald-700">{{ notice }}</div>
 
     <!-- Status tabs (counts are academy-wide, not filtered) -->
-    <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
+    <div v-if="canProduce" class="grid grid-cols-2 gap-3 md:grid-cols-5">
       <button
         v-for="tab in statusTabs" :key="tab.v"
         class="rounded-xl border bg-white p-4 text-left transition dark:border-gray-700 dark:bg-gray-800"
@@ -301,7 +305,7 @@ onMounted(() => { loadOptions(); loadList() })
     </div>
 
     <!-- Filter bar -->
-    <div class="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+    <div v-if="canProduce" class="rounded-xl border bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label class="text-sm">
           <span class="text-gray-600 dark:text-gray-300">ปีการศึกษา</span>
@@ -339,7 +343,7 @@ onMounted(() => { loadOptions(); loadList() })
     </div>
 
     <!-- List -->
-    <div class="overflow-hidden rounded-xl border bg-white dark:border-gray-700 dark:bg-gray-800">
+    <div v-if="canProduce" class="overflow-hidden rounded-xl border bg-white dark:border-gray-700 dark:bg-gray-800">
       <div v-if="loading" class="p-12 text-center text-gray-500">กำลังโหลด...</div>
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left">
@@ -375,7 +379,7 @@ onMounted(() => { loadOptions(); loadList() })
       </div>
 
       <!-- Pagination -->
-      <div v-if="meta && meta.last_page > 1" class="flex items-center justify-between border-t p-3 text-sm dark:border-gray-700">
+      <div v-if="canProduce && meta && meta.last_page > 1" class="flex items-center justify-between border-t p-3 text-sm dark:border-gray-700">
         <span class="text-gray-500">
           หน้า {{ meta.current_page }} จาก {{ meta.last_page }} · ทั้งหมด {{ meta.total }} รายการ
         </span>
@@ -384,6 +388,12 @@ onMounted(() => { loadOptions(); loadList() })
           <button class="min-h-[44px] sm:min-h-0 rounded border px-3 py-1 disabled:opacity-40 dark:text-gray-200" :disabled="page >= meta.last_page" @click="page++">ถัดไป ›</button>
         </div>
       </div>
+    </div>
+
+    <div v-if="!canProduce" class="rounded-xl border border-dashed bg-white p-6 text-center text-gray-500 dark:border-gray-700 dark:bg-gray-800">
+      <Icon icon="fluent:clipboard-checkmark-24-regular" class="mx-auto mb-2 h-10 w-10 text-gray-400" />
+      <p class="font-medium text-gray-700 dark:text-gray-200">คุณมีสิทธิ์ยื่นคำร้องทำบัตรให้นักเรียนในห้องของคุณ</p>
+      <p class="mt-1 text-sm">การตรวจสอบและอนุมัติคำร้องเป็นหน้าที่ของฝ่ายทำบัตร จึงไม่แสดงรายการคำร้องทั้งหมดที่นี่</p>
     </div>
 
     <!-- Create Request Modal (classroom → students → submit) -->
