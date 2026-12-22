@@ -8,8 +8,10 @@ import Swal from 'sweetalert2'
 import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 const api = useApi()
-const { academyId, can, role: academyRole, refreshRole } = useAcademyAdminContext()
+const { academyId, can, isAdmin, role: academyRole, refreshRole } = useAcademyAdminContext()
 const { isOwner } = academyRole
+// W2-e — ปุ่มเขียนทุกใบในหน้านี้ใช้คีย์เดียวกัน
+const canManageRoles = computed(() => isAdmin.value || isOwner.value || can('roles.manage'))
 
 // State
 const roles = ref<any[]>([])
@@ -151,6 +153,7 @@ const openPreview = (role: any) => {
 }
 
 const saveRole = async () => {
+  if (!canManageRoles.value) return
   if (!roleForm.value.name || !roleForm.value.display_name_th) {
     Swal.fire('กรุณากรอกข้อมูล', 'ชื่อบทบาทจำเป็นต้องกรอก', 'warning')
     return
@@ -176,6 +179,7 @@ const saveRole = async () => {
 }
 
 const deleteRole = async (role: any) => {
+  if (!canManageRoles.value) return
   if (isSystemRole(role)) {
     Swal.fire('ไม่สามารถลบได้', 'บทบาทระบบไม่สามารถลบได้', 'warning')
     return
@@ -281,7 +285,7 @@ const colorOptions = [
           <p class="text-gray-600 dark:text-gray-400 mt-1">กำหนดบทบาทและสิทธิ์การเข้าถึงของสมาชิก</p>
         </div>
         <button 
-          v-if="can('roles.manage') || isOwner"
+          v-if="canManageRoles"
           @click="openCreateModal"
           class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2"
         >
@@ -322,7 +326,7 @@ const colorOptions = [
             </div>
             <div class="flex justify-end gap-1 mt-3">
               <button @click="openPreview(role)" title="ดูสิทธิ์" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg"><Icon icon="fluent:eye-24-regular" class="w-4 h-4" /></button>
-              <button @click="duplicateRole(role)" title="ทำสำเนา" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg"><Icon icon="fluent:copy-24-regular" class="w-4 h-4" /></button>
+              <button v-if="canManageRoles" @click="duplicateRole(role)" title="ทำสำเนา" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg"><Icon icon="fluent:copy-24-regular" class="w-4 h-4" /></button>
             </div>
             <p class="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">
               {{ role.description || 'ไม่มีคำอธิบาย' }}
@@ -345,6 +349,7 @@ const colorOptions = [
           <Icon icon="fluent:shield-add-24-regular" class="w-12 h-12 mx-auto text-gray-400 mb-4" />
           <p class="text-gray-500 dark:text-gray-400 mb-4">ยังไม่มีบทบาทกำหนดเอง</p>
           <button 
+            v-if="canManageRoles"
             @click="openCreateModal"
             class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors inline-flex items-center gap-2"
           >
@@ -376,16 +381,18 @@ const colorOptions = [
                 <button @click="openPreview(role)" title="ดูสิทธิ์" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg">
                   <Icon icon="fluent:eye-24-regular" class="w-4 h-4" />
                 </button>
-                <button @click="duplicateRole(role)" title="ทำสำเนา" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg">
+                <button v-if="canManageRoles" @click="duplicateRole(role)" title="ทำสำเนา" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-gray-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/30 rounded-lg">
                   <Icon icon="fluent:copy-24-regular" class="w-4 h-4" />
                 </button>
                 <button 
+                  v-if="canManageRoles"
                   @click="openEditModal(role)"
                   class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg"
                 >
                   <Icon icon="fluent:edit-24-regular" class="w-4 h-4" />
                 </button>
                 <button 
+                  v-if="canManageRoles"
                   @click="deleteRole(role)"
                   class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg"
                 >
