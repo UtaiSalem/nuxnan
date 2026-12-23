@@ -37,6 +37,13 @@ class EventRegistration extends Model
         'attended_at' => 'datetime',
     ];
 
+    /**
+     * cache ต่อ request: user_id => [event_id => status]
+     *
+     * @var array<int, array<int, string>>
+     */
+    protected static array $userStatusMap = [];
+
     // Status constants
     const STATUS_PENDING = 'pending';
 
@@ -55,6 +62,13 @@ class EventRegistration extends Model
         self::STATUS_ATTENDED => 'เข้าร่วมแล้ว',
         self::STATUS_NO_SHOW => 'ไม่มา',
     ];
+
+    protected static function booted(): void
+    {
+        // แถวเปลี่ยน = cache ของเจ้าของแถวนั้นหมดอายุทันที
+        static::saved(fn (self $registration) => static::forgetUserStatusMap($registration->user_id));
+        static::deleted(fn (self $registration) => static::forgetUserStatusMap($registration->user_id));
+    }
 
     // Relationships
     public function event(): BelongsTo
@@ -111,6 +125,61 @@ class EventRegistration extends Model
     public function markAsNoShow(): void
     {
         $this->update(['status' => self::STATUS_NO_SHOW]);
+    }
+
+    /**
+     * สถานะการลงทะเบียนของผู้ใช้คนหนึ่ง สำหรับทุกกิจกรรม (event_id => status)
+     *
+     * โหลดครั้งเดียวต่อ request แล้วจำไว้ เพื่อไม่ให้ฟีดยิง query ต่อโพสต์ (N+1)
+     *
+     * @return array<int, string>
+     */
+    public static function statusMapForUser(int $userId): array
+    {
+        if (! array_key_exists($userId, static::$userStatusMap)) {
+            static::$userStatusMap[$userId] = static::query()
+                ->where('user_id', $userId)
+                ->orderBy('id')
+                ->pluck('status', 'event_id')
+                ->all();
+        }
+
+        return static::$userStatusMap[$userId];
+    }
+
+    /**
+     * สถานะการลงทะเบียนของผู้ใช้ในกิจกรรมหนึ่ง (null = ไม่มีแถว)
+     */
+    public static function statusForUserEvent(int $userId, int $eventId): ?string
+    {
+        return static::statusMapForUser($userId)[$eventId] ?? null;
+    }
+
+    /**
+     * ผู้ใช้ถือว่า "ลงทะเบียนแล้ว" ไหม
+     *
+     * ยกเลิกแล้ว (cancelled) ถือว่ายังไม่ได้ลงทะเบียน เพราะ SchoolEventController::register
+     * ยอมให้สมัครใหม่ได้
+     */
+    public static function isUserRegistered(int $userId, int $eventId): bool
+    {
+        $status = static::statusForUserEvent($userId, $eventId);
+
+        return $status !== null && $status !== self::STATUS_CANCELLED;
+    }
+
+    /**
+     * ล้าง cache (ใช้ในเทสต์ หรือหลังเขียนแถวใหม่ภายใน request เดียวกัน)
+     */
+    public static function forgetUserStatusMap(?int $userId = null): void
+    {
+        if ($userId === null) {
+            static::$userStatusMap = [];
+
+            return;
+        }
+
+        unset(static::$userStatusMap[$userId]);
     }
 
     // Scopes

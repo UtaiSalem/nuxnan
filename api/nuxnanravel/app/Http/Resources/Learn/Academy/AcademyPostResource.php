@@ -4,6 +4,7 @@ namespace App\Http\Resources\Learn\Academy;
 
 use App\Constants\AcademyGroupTypes;
 use App\Http\Resources\UserResource;
+use App\Models\EventRegistration;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -58,11 +59,42 @@ class AcademyPostResource extends JsonResource
             'target_audience' => $this->target_audience,
             'reward_points' => $this->reward_points,
             'embed_data' => $this->embed_data,
+            'event_registration' => $this->when(
+                auth()->check() && ($this->post_type ?? 'regular') === 'event',
+                fn () => $this->authEventRegistration()
+            ),
             'is_pinned' => $this->is_pinned,
             'source_platform' => $this->source_platform,
             'updated_at' => $this->updated_at,
             'created_at' => $this->created_at,
             'diff_humans_created_at' => $this->created_at->diffForHumans(),
+        ];
+    }
+
+    /**
+     * สถานะการลงทะเบียนกิจกรรม "ของผู้ใช้ที่กำลังดูอยู่" เท่านั้น
+     *
+     * embed_data เป็นคอลัมน์ JSON ที่เก็บตายตัวบนแถว academy_posts จึงใส่ข้อมูลรายคนลงไปไม่ได้
+     * ค่านี้จึงอ่านสดจาก event_registrations ผ่าน cache ต่อ request (query เดียวต่อหน้า ไม่ใช่ต่อโพสต์)
+     *
+     * ห้ามส่งรายชื่อผู้ลงทะเบียนคนอื่นออกไปเด็ดขาด
+     *
+     * @return array{is_registered: bool, status: string|null}
+     */
+    protected function authEventRegistration(): array
+    {
+        $eventId = $this->embed_data['event_id'] ?? null;
+
+        if (! is_numeric($eventId)) {
+            return ['is_registered' => false, 'status' => null];
+        }
+
+        $status = EventRegistration::statusForUserEvent(auth()->id(), (int) $eventId);
+
+        return [
+            // ยกเลิกแล้วถือว่ายังไม่ได้ลงทะเบียน — controller ยอมให้สมัครใหม่
+            'is_registered' => $status !== null && $status !== EventRegistration::STATUS_CANCELLED,
+            'status' => $status,
         ];
     }
 }
