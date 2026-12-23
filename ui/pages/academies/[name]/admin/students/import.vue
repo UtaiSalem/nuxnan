@@ -25,7 +25,7 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
-import ImportWizard from '../../../../components/academy/student-import/ImportWizard.vue'
+import ImportWizard from '~/components/academy/student-import/ImportWizard.vue'
 
 definePageMeta({
   layout: 'main',

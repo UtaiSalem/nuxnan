@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
 import { useStudentIntake } from '~/composables/useStudentIntake'
+import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 
 const emit = defineEmits(['next', 'back'])
-const route = useRoute()
-const academyName = computed(() => route.params.name as string)
-const { payload } = useStudentIntake(academyName.value)
+const { academyId } = useAcademyAdminContext()
+const { payload } = useStudentIntake(academyId)
 const api = useApi()
 
 const academicYears = ref<any[]>([])
@@ -14,7 +14,7 @@ const isNextClicked = ref(false)
 
 const fetchAcademicYears = async () => {
   try {
-    const res: any = await api.get(`/api/academies/${academyName.value}/academic-years`)
+    const res: any = await api.get(`/api/academies/${academyId.value}/academic-years`)
     academicYears.value = res?.academicYears ?? res?.data ?? []
   } catch (error) {
     console.error('Failed to fetch academic years', error)
@@ -24,8 +24,8 @@ const fetchAcademicYears = async () => {
 const fetchClassrooms = async (yearId?: number | null) => {
   try {
     const url = yearId 
-      ? `/api/academies/${academyName.value}/classrooms?academic_year_id=${yearId}`
-      : `/api/academies/${academyName.value}/classrooms`
+      ? `/api/academies/${academyId.value}/classrooms?academic_year_id=${yearId}`
+      : `/api/academies/${academyId.value}/classrooms`
     const res: any = await api.get(url)
     classrooms.value = res?.classrooms ?? res?.data ?? []
   } catch (error) {
