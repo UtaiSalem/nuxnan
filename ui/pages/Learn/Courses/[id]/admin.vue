@@ -173,7 +173,7 @@ import BaseAvatar from '~/components/atoms/BaseAvatar.vue'
                 
                 <div class="flex-1 min-w-0">
                     <h3 class="font-semibold text-gray-900 dark:text-gray-100 truncate">{{ admin.user?.name || 'Unknown' }}</h3>
-                    <p class="text-sm text-gray-500 truncate">{{ admin.user?.email }}</p>
+                    <p class="text-sm text-gray-500 truncate">{{ admin.member_code || admin.user?.username || '-' }}</p>
                     <div class="flex items-center gap-2 mt-2">
                         <button @click="removeAdmin(admin)" class="min-h-[44px] sm:min-h-0 text-red-500 hover:text-red-700 text-xs flex items-center gap-1 bg-red-50 px-2 py-1 rounded-md transition-colors">
                             <Icon icon="mdi:trash-can-outline" /> ลบ/ยกเลิก
@@ -230,7 +230,7 @@ import BaseAvatar from '~/components/atoms/BaseAvatar.vue'
                                     <BaseAvatar :src="user.avatar" :name="user.name" size="md" />
                                     <div>
                                         <p class="font-medium text-sm">{{ user.name }}</p>
-                                        <p class="text-xs text-gray-500">{{ user.email }}</p>
+                                        <p class="text-xs text-gray-500">{{ user.username || '-' }}</p>
                                     </div>
                                 </div>
                                 <button @click="inviteUser(user)" class="min-h-[44px] sm:min-h-0 text-blue-600 hover:text-blue-800 text-sm font-medium px-3 py-1 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">

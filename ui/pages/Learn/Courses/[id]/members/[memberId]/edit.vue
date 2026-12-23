@@ -122,7 +122,7 @@ onMounted(() => {
             >
             <div class="pb-1">
               <h1 class="text-xl font-bold text-gray-900 dark:text-white">{{ memberDisplayName }}</h1>
-              <p class="text-sm text-gray-500 dark:text-gray-400">{{ member.user?.email || member.member_email || '-' }}</p>
+              <p class="text-sm text-gray-500 dark:text-gray-400">{{ member.member_code || member.member_email || member.user?.username || '-' }}</p>
             </div>
           </div>
         </div>

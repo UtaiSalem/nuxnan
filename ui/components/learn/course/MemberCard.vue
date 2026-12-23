@@ -89,7 +89,7 @@ const memberAvatar = computed(() =>
 );
 
 const memberCode = computed(() =>
-  props.member?.member_code || props.member?.user?.email || ''
+  props.member?.member_code || props.member?.user?.username || ''
 );
 
 // Handler functions

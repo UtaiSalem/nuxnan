@@ -181,7 +181,8 @@ const members = computed(() => {
         const query = searchQuery.value.toLowerCase()
         list = list.filter(m => 
             (m.member_name || m.user?.name || m.student?.name || m.name || '').toLowerCase().includes(query) ||
-            (m.user?.email || '').toLowerCase().includes(query) ||
+            (m.member_code || '').toLowerCase().includes(query) ||
+            (m.user?.username || '').toLowerCase().includes(query) ||
             (m.student_id || '').toLowerCase().includes(query)
         )
     }
@@ -829,7 +830,7 @@ async function assignGroupToMember(memberId: number, groupId: number) {
                                 {{ unlockTargetMember?.member_name || unlockTargetMember?.user?.name || '-' }}
                             </p>
                             <p class="text-xs text-gray-500 dark:text-gray-400 break-words">
-                                {{ unlockTargetMember?.member_code || unlockTargetMember?.user?.email || '' }}
+                                {{ unlockTargetMember?.member_code || unlockTargetMember?.user?.username || '' }}
                             </p>
                             <p
                                 v-if="unlockTargetMember?.absence_percent != null"

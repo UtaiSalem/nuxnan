@@ -60,7 +60,7 @@ const memberDisplayName = computed(() => {
 
 const memberCode = computed(() => {
   const m = displayMember.value
-  return m?.member_code || m?.user?.email || '-'
+  return m?.member_code || m?.user?.username || '-'
 })
 
 const memberGroup = computed(() => {

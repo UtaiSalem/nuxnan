@@ -64,7 +64,7 @@ const normalizeSearch = (value: unknown) => String(value || '').toLowerCase().tr
 
 const getMemberSearchText = (member: any) => [
   member.user?.name,
-  member.user?.email,
+  member.user?.username,
   member.member_name,
   member.member_code,
   member.group?.name,
