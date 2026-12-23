@@ -740,22 +740,23 @@ const addComment = async () => {
 }
 
 const isRegisteringEvent = ref(false)
+const justRegistered = ref(false)
 
 const onRegisterEvent = async () => {
   if (!eventData.value?.event_id) return
   if (isRegisteringEvent.value) return
+  const academyId = postData.value?.academy?.id ?? postData.value?.academy_id
+  if (!academyId) {
+    swal.error('ไม่พบข้อมูลโรงเรียนของกิจกรรมนี้')
+    return
+  }
   isRegisteringEvent.value = true
   try {
-    const name = academyName.value
-    await api.call(`/api/academies/${name}/events/${eventData.value.event_id}/register`, {
+    await api.call(`/api/academies/${academyId}/events/${eventData.value.event_id}/register`, {
       method: 'POST',
     })
     
-    // Update registration status optimistically
-    if (postData.value && postData.value.embed_data) {
-      // Re-fetch post data or just toggle registration to show registered
-      postData.value.embed_data.requires_register = false
-    }
+    justRegistered.value = true
     
     swal.success('ลงทะเบียนเข้าร่วมกิจกรรมสำเร็จ')
   } catch (error) {
@@ -2789,7 +2790,7 @@ const handlePollUpdate = (updatedPoll) => {
 
             <!-- Register Button -->
             <button
-              v-if="eventData.requires_register"
+              v-if="eventData.requires_register && !justRegistered"
               type="button"
               :disabled="isRegisteringEvent"
               class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-vikinger-purple to-purple-600 text-white text-xs font-semibold hover:from-vikinger-purple/90 hover:to-purple-600/90 shadow-sm transition-all duration-300 disabled:opacity-50"
@@ -2800,7 +2801,7 @@ const handlePollUpdate = (updatedPoll) => {
               ลงทะเบียน
             </button>
             <span
-              v-else
+              v-else-if="justRegistered"
               class="inline-flex items-center gap-1 text-xs font-semibold text-green-500 bg-green-500/10 px-2 py-1 rounded-md"
             >
               <Icon icon="heroicons:check-circle-solid" class="w-4 h-4" />
