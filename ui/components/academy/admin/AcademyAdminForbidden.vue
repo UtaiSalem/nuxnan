@@ -14,7 +14,10 @@ import type { AdminSection } from '~/utils/academyAdminNav'
 const props = defineProps<{
   section: AdminSection | null
   academyName: string
+  requiredKeys?: string[] | null
 }>()
+
+const keysToShow = computed(() => props.requiredKeys ?? props.section?.view ?? [])
 
 const dashboardTo = computed(() => `/academies/${props.academyName}/admin`)
 
@@ -41,7 +44,7 @@ const loadCatalog = () => {
 }
 
 watch(
-  () => props.section?.view,
+  keysToShow,
   async (keys) => {
     if (!import.meta.client || !keys?.length) return
     await loadCatalog()
@@ -75,7 +78,7 @@ const labelFor = (key: string) => {
       </p>
       <ul class="flex max-w-md flex-wrap justify-center gap-2">
         <li
-          v-for="key in section.view"
+          v-for="key in keysToShow"
           :key="key"
           class="flex min-w-0 max-w-full flex-col items-center rounded-md bg-gray-100 px-3 py-1.5 dark:bg-gray-700"
         >

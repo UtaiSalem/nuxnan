@@ -239,7 +239,7 @@ definePageMeta({ middleware: 'auth' })
 const route = useRoute()
 const toast = useToast()
 
-const { academyId, can } = useAcademyAdminContext()
+const { academyId, can, isAdmin } = useAcademyAdminContext()
 
 const {
   isLoading,
@@ -252,7 +252,7 @@ const {
 // which resolves only on /api/academies/{name}. Reuse the id from admin context.
 const { fetchRequests, cancelRequest, unlinkAccount } = useGuardianAccount(academyId as unknown as Ref<string | number>)
 
-const canManageGuardians = computed(() => can('guardians.manage'))
+const canManageGuardians = computed(() => isAdmin.value || can('guardians.manage'))
 
 const searchQuery = ref('')
 const filterType = ref('')

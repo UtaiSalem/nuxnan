@@ -10,9 +10,11 @@ import AcademyAdminState from '~/components/academy/admin/AcademyAdminState.vue'
 import { provideAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import {
   adminRelativePath,
+  canAccessAdminPath,
   canEnterAcademyAdmin,
   canViewSection,
   findAdminSection,
+  findManagePath,
   visibleAdminGroups,
 } from '~/utils/academyAdminNav'
 
@@ -71,15 +73,21 @@ const isReady = computed(() => !isLoading.value && !loadFailed.value && academyI
 const navGroups = computed(() => visibleAdminGroups(permissionCtx.value))
 const sectionTo = (path: string) =>
   path ? `/academies/${academyName.value}/admin/${path}` : `/academies/${academyName.value}/admin`
-const currentSection = computed(() => {
-  const rel = adminRelativePath(route.path, academyName.value)
-  return rel === null ? null : findAdminSection(rel)
-})
+const currentRelPath = computed(() => adminRelativePath(route.path, academyName.value))
+const currentSection = computed(() =>
+  currentRelPath.value === null ? null : findAdminSection(currentRelPath.value)
+)
 const currentGroupLabel = computed(() => navGroups.value.find(g => g.sections.some(s => s.id === currentSection.value?.id))?.label ?? null)
 // หน้าที่ไม่มีใน registry: ให้เฉพาะ isAdmin (fail closed — เทสต์ SA-1a กันไม่ให้มีหน้าตกหล่น)
 const canViewCurrent = computed(() =>
-  currentSection.value ? canViewSection(currentSection.value, permissionCtx.value) : isAdmin.value
+  currentRelPath.value === null ? isAdmin.value : canAccessAdminPath(currentRelPath.value, permissionCtx.value)
 )
+const forbiddenKeys = computed(() => {
+  const section = currentSection.value
+  if (!section || currentRelPath.value === null) return null
+  const mp = findManagePath(section, currentRelPath.value)
+  return mp ? mp.keys : section.view
+})
 
 // มือถือ: ปิด drawer เองหลังเลือกเมนู
 watch(() => route.fullPath, () => {
@@ -341,7 +349,7 @@ onMounted(loadShell)
             </nav>
           </div>
           <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-3 sm:p-6">
-            <AcademyAdminForbidden v-if="!canViewCurrent" :section="currentSection" :academy-name="academyName" />
+            <AcademyAdminForbidden v-if="!canViewCurrent" :section="currentSection" :required-keys="forbiddenKeys" :academy-name="academyName" />
             <NuxtPage v-else />
           </div>
         </main>

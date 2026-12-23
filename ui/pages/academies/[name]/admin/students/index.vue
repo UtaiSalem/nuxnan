@@ -4,6 +4,7 @@
  * หน้าทะเบียนนักเรียน (Dashboard + List)
  */
 import { Icon } from '@iconify/vue'
+import Swal from 'sweetalert2'
 import { useAcademyAdminContext } from '~/composables/useAcademyAdminContext'
 import { useStudentAccountService } from '~/services/studentAccountService'
 import StudentDataTable from '~/components/academy/student/StudentDataTable.vue'
@@ -12,7 +13,7 @@ definePageMeta({
   layout: 'main'
 })
 
-const { academyId, academyName } = useAcademyAdminContext()
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
 const { exportInvitations } = useStudentAccountService()
 
 // Setup basic stats
@@ -26,6 +27,14 @@ const stats = ref({
 const isLoading = ref(true)
 const api = useApi()
 const studentTableRef = ref<InstanceType<typeof StudentDataTable> | null>(null)
+
+// W2-a — สิทธิ์ของปุ่มเขียน (คีย์ตามปลายทางจริง)
+const canExportStudents = computed(() => isAdmin.value || can('students.export'))
+const canIntakeStudents = computed(() => isAdmin.value || can('students.create') || can('students.manage'))
+const canImportStudents = computed(() => isAdmin.value || can('students.import') || can('students.manage'))
+const canDeleteStudents = computed(() => isAdmin.value || can('students.delete'))
+const canActivateAccounts = computed(() => isAdmin.value || can('students.activate_account'))
+const canAssignClassroom = computed(() => isAdmin.value || can('groups.view'))
 
 const filterUnassigned = () => {
   studentTableRef.value?.filterUnassigned()
@@ -47,8 +56,13 @@ const fetchStats = async () => {
         pendingActivation: res?.pendingActivation || 0
       }
     }
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to fetch student stats', error)
+    Swal.fire({
+      icon: 'error',
+      title: 'ทำรายการไม่สำเร็จ',
+      text: error?.data?.message || 'ไม่สามารถโหลดข้อมูลสถิตินักเรียนได้',
+    })
   } finally {
     isLoading.value = false
   }
@@ -64,16 +78,26 @@ const exportStudents = async () => {
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to export students', error)
+    Swal.fire({
+      icon: 'error',
+      title: 'ทำรายการไม่สำเร็จ',
+      text: error?.data?.message || 'ไม่สามารถส่งออกรายชื่อนักเรียนได้',
+    })
   }
 }
 
 const handleExportInvitations = async () => {
   try {
     await exportInvitations(String(academyId.value))
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to export invitations', error)
+    Swal.fire({
+      icon: 'error',
+      title: 'ทำรายการไม่สำเร็จ',
+      text: error?.data?.message || 'ไม่สามารถส่งออกลิงก์เปิดบัญชีได้',
+    })
   }
 }
 
@@ -98,6 +122,7 @@ onMounted(fetchStats)
           <span class="hidden sm:inline">ประวัตินำเข้า</span>
         </NuxtLink>
         <button
+          v-if="canExportStudents"
           @click="exportStudents"
           class="min-h-[44px] sm:min-h-0 flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg transition-colors"
         >
@@ -105,6 +130,7 @@ onMounted(fetchStats)
           <span class="hidden sm:inline">ส่งออกรายชื่อ</span>
         </button>
         <button
+          v-if="canExportStudents"
           @click="handleExportInvitations"
           class="min-h-[44px] sm:min-h-0 flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-purple-50 dark:bg-purple-900/20 hover:bg-purple-100 dark:hover:bg-purple-900/40 text-purple-700 dark:text-purple-400 font-medium rounded-lg transition-colors border border-purple-200 dark:border-purple-800"
         >
@@ -112,6 +138,7 @@ onMounted(fetchStats)
           <span class="hidden sm:inline">ลิงก์เปิดบัญชี</span>
         </button>
         <NuxtLink
+          v-if="canImportStudents"
           :to="`/academies/${academyName}/admin/students/import`"
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-lg transition-colors"
         >
@@ -119,6 +146,7 @@ onMounted(fetchStats)
           <span class="hidden sm:inline">นำเข้าข้อมูล</span>
         </NuxtLink>
         <NuxtLink
+          v-if="canIntakeStudents"
           :to="`/academies/${academyName}/admin/students/intake`"
           class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors"
         >
@@ -209,6 +237,12 @@ onMounted(fetchStats)
     </div>
 
     <!-- Student List -->
-    <StudentDataTable ref="studentTableRef" :academy-id="academyId" />
+    <StudentDataTable
+      ref="studentTableRef"
+      :academy-id="academyId"
+      :can-delete="canDeleteStudents"
+      :can-activate-account="canActivateAccounts"
+      :can-assign-classroom="canAssignClassroom"
+    />
   </div>
 </template>

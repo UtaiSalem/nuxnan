@@ -7,9 +7,12 @@ import type { ClassroomStudentDTO, StudentMenuAction, StudentSummaryDTO } from '
 interface Props {
   student: StudentSummaryDTO
   enrollment: ClassroomStudentDTO | null
+  canAssign?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  canAssign: true,
+})
 const emit = defineEmits<{ select: [action: StudentMenuAction] }>()
 
 interface MenuItemDef {
@@ -27,11 +30,16 @@ const lifecycleItems: MenuItemDef[] = [
   { action: 'drop', label: 'ลาออก / พ้นสภาพ', icon: 'mdi:close-circle', tone: 'danger' },
 ]
 const items = computed<MenuItemDef[]>(() => {
-  if (props.enrollment) return lifecycleItems
-  return [
-    { action: 'assign', label: 'ลงห้องเรียน', icon: 'mdi:door-open' },
-    { action: 'drop', label: 'ลาออก / พ้นสภาพ', icon: 'mdi:close-circle', tone: 'danger' },
-  ]
+  const base: MenuItemDef[] = props.enrollment
+    ? lifecycleItems
+    : [
+        { action: 'assign', label: 'ลงห้องเรียน', icon: 'mdi:door-open' },
+        { action: 'drop', label: 'ลาออก / พ้นสภาพ', icon: 'mdi:close-circle', tone: 'danger' },
+      ]
+  if (props.canAssign === false) {
+    return base.filter(item => item.action !== 'assign' && item.action !== 'transfer')
+  }
+  return base
 })
 
 const buttonRef = ref<any>(null)
@@ -75,7 +83,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Menu as="div" class="relative inline-block text-left">
+  <Menu v-if="items.length > 0" as="div" class="relative inline-block text-left">
     <MenuButton
       ref="buttonRef"
       class="p-1.5 rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition focus:outline-none focus:ring-2 focus:ring-zinc-300 dark:focus:ring-zinc-700"

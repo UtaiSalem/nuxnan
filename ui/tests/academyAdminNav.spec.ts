@@ -4,10 +4,13 @@ import { describe, expect, it } from 'vitest'
 import {
   ADMIN_SECTIONS,
   adminRelativePath,
+  canAccessAdminPath,
   canEnterAcademyAdmin,
+  canManageSection,
   canOpenAdminPath,
   canViewSection,
   findAdminSection,
+  findManagePath,
   hasPermission,
   type PermissionContext,
 } from '../utils/academyAdminNav'
@@ -199,5 +202,88 @@ describe('canOpenAdminPath', () => {
 
   it.each(['members', 'roles', 'settings'])('lets admins open %s without permission keys', path => {
     expect(canOpenAdminPath(path, { isAdmin: true, can: () => false })).toBe(true)
+  })
+})
+
+describe('managePaths', () => {
+  const studentsViewOnlyRoles = ['staff', 'card_admin', 'finance_staff'] as const
+
+  it('blocks students/intake for roles with only students.view and allows owner', () => {
+    expect(canAccessAdminPath('students/intake', ctxFor('owner'))).toBe(true)
+    expect(canOpenAdminPath('students/intake', ctxFor('owner'))).toBe(true)
+    for (const role of studentsViewOnlyRoles) {
+      expect(canAccessAdminPath('students/intake', ctxFor(role))).toBe(false)
+      expect(canOpenAdminPath('students/intake', ctxFor(role))).toBe(false)
+    }
+  })
+
+  it('blocks students/import for roles with only students.view and allows owner', () => {
+    expect(canAccessAdminPath('students/import', ctxFor('owner'))).toBe(true)
+    expect(canOpenAdminPath('students/import', ctxFor('owner'))).toBe(true)
+    for (const role of studentsViewOnlyRoles) {
+      expect(canAccessAdminPath('students/import', ctxFor(role))).toBe(false)
+      expect(canOpenAdminPath('students/import', ctxFor(role))).toBe(false)
+    }
+  })
+
+  it('allows students/import-history for roles with only students.view (segment boundary)', () => {
+    const studentsSection = ADMIN_SECTIONS.find(s => s.id === 'students')!
+    expect(findManagePath(studentsSection, 'students/import-history')).toBeNull()
+    for (const role of studentsViewOnlyRoles) {
+      expect(canAccessAdminPath('students/import-history', ctxFor(role))).toBe(true)
+      expect(canOpenAdminPath('students/import-history', ctxFor(role))).toBe(true)
+    }
+  })
+
+  it('allows students index page for roles with only students.view', () => {
+    for (const role of studentsViewOnlyRoles) {
+      expect(canAccessAdminPath('students', ctxFor(role))).toBe(true)
+    }
+  })
+
+  it('gates home-visits/create by home_visits.create or home_visits.manage', () => {
+    const viewOnlyCtx: PermissionContext = {
+      isAdmin: false,
+      can: k => ['home_visits.view'].includes(k),
+    }
+    expect(canAccessAdminPath('home-visits', viewOnlyCtx)).toBe(true)
+    expect(canAccessAdminPath('home-visits/create', viewOnlyCtx)).toBe(false)
+    expect(canAccessAdminPath('home-visits/create', ctxFor('teacher'))).toBe(true)
+    expect(canAccessAdminPath('home-visits/create', ctxFor('director'))).toBe(true)
+  })
+
+  it('blocks student-cards/import for roles with only students.view', () => {
+    for (const role of studentsViewOnlyRoles) {
+      expect(canAccessAdminPath('student-cards/import', ctxFor(role))).toBe(false)
+    }
+    expect(canAccessAdminPath('student-cards/import', ctxFor('owner'))).toBe(true)
+    expect(canAccessAdminPath('student-cards/import', ctxFor('registrar'))).toBe(true)
+  })
+
+  it('canManageSection allows owner on all sections and returns false when manage is absent for non-admin', () => {
+    const ownerCtx = ctxFor('owner')
+    for (const section of ADMIN_SECTIONS) {
+      expect(canManageSection(section, ownerCtx)).toBe(true)
+    }
+    const nonAdminWithAllKeys: PermissionContext = { isAdmin: false, can: () => true }
+    const sectionsWithoutManage = ADMIN_SECTIONS.filter(s => !s.manage?.length)
+    expect(sectionsWithoutManage.length).toBeGreaterThan(0)
+    for (const section of sectionsWithoutManage) {
+      expect(canManageSection(section, nonAdminWithAllKeys)).toBe(false)
+    }
+  })
+
+  it('maps every managePath back to its own section via findAdminSection', () => {
+    const sectionsWithManagePaths = ADMIN_SECTIONS.filter(s => s.managePaths?.length)
+    expect(sectionsWithManagePaths.length).toBeGreaterThan(0)
+    for (const section of sectionsWithManagePaths) {
+      for (const mp of section.managePaths!) {
+        expect(findAdminSection(mp.path)?.id).toBe(section.id)
+      }
+    }
+  })
+
+  it('does not register any courses path in managePaths', () => {
+    expect(ADMIN_SECTIONS.flatMap(s => s.managePaths ?? []).some(mp => mp.path.startsWith('courses'))).toBe(false)
   })
 })

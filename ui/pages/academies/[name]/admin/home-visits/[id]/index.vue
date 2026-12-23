@@ -12,7 +12,10 @@ definePageMeta({
 
 const route = useRoute()
 const api = useApi()
-const { academyId, academyName } = useAcademyAdminContext()
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
+
+// W2-c — แก้ไข/ลบ/เปลี่ยนสถานะ ใช้ home_visits.manage อย่างเดียว
+const canManageVisit = computed(() => isAdmin.value || can('home_visits.manage'))
 const visitId = computed(() => route.params.id as string)
 
 // State
@@ -118,6 +121,7 @@ const getStatusBadge = (status: string) => {
         
         <div class="flex gap-2 ml-11 md:ml-0">
           <NuxtLink
+            v-if="canManageVisit"
             :to="`/academies/${academyName}/admin/home-visits/${visitId}/edit`"
             class="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
           >
@@ -125,6 +129,7 @@ const getStatusBadge = (status: string) => {
             <span class="hidden sm:inline">แก้ไข</span>
           </NuxtLink>
           <button
+            v-if="canManageVisit"
             @click="showDeleteModal = true"
             class="min-h-[44px] sm:min-h-0 px-4 py-2 border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 flex items-center gap-2"
           >

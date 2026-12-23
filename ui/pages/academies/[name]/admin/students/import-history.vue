@@ -7,7 +7,8 @@ definePageMeta({
   layout: 'main',
 })
 
-const { academyId, academyName } = useAcademyAdminContext()
+const { academyId, academyName, can, isAdmin } = useAcademyAdminContext()
+const canImportStudents = computed(() => isAdmin.value || can('students.import') || can('students.manage'))
 
 const { listBatches } = useStudentImportService()
 
@@ -78,7 +79,7 @@ onMounted(fetchBatches)
       <Icon icon="fluent:history-24-regular" class="w-16 h-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
       <h3 class="text-lg font-semibold text-gray-900 dark:text-white">ยังไม่มีประวัติการนำเข้า</h3>
       <p class="text-gray-500 dark:text-gray-400 mt-2">เมื่อนำเข้าข้อมูลนักเรียน ประวัติจะแสดงที่นี่</p>
-      <NuxtLink :to="`/academies/${academyName}/admin/students/import`" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+      <NuxtLink v-if="canImportStudents" :to="`/academies/${academyName}/admin/students/import`" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
         <Icon icon="fluent:arrow-upload-24-regular" class="w-5 h-5" />
         นำเข้าข้อมูล
       </NuxtLink>
