@@ -34,8 +34,8 @@ class CertificateController extends Controller
 
         $query = CourseCertificate::where('course_id', $course->id)
             ->with([
-                'student:id,name,email,profile_photo_path',
-                'courseMember.user:id,name,email,profile_photo_path',
+                'student:id,name,profile_photo_path',
+                'courseMember.user:id,name,profile_photo_path',
             ]);
 
         if ($request->status) {
@@ -72,16 +72,16 @@ class CertificateController extends Controller
             ->whereIn('role', [1, 2])
             ->whereNotIn('user_id', $existingCertStudentIds)
             ->whereHas('user')
-            ->with('user:id,name,email,profile_photo_path')
+            ->with('user:id,name,profile_photo_path')
             ->get()
             ->map(function ($member) {
                 return [
                     'id' => $member->id,
                     'user_id' => $member->user_id,
+                    'member_code' => $member->member_code,
                     'user' => [
                         'id' => $member->user->id,
                         'name' => $member->user->name,
-                        'email' => $member->user->email,
                         'avatar' => $member->user->avatar ?? $member->user->profile_photo_url ?? null,
                     ],
                     'final_grade' => $member->final_grade ?? $member->draft_grade ?? $member->edited_grade,

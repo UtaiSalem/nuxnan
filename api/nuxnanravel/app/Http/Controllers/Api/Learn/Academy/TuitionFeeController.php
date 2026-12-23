@@ -31,7 +31,7 @@ class TuitionFeeController extends Controller
     public function index(Request $request, Academy $academy): JsonResponse
     {
         $query = TuitionFee::where('academy_id', $academy->id)
-            ->with(['user:id,name,email,profile_photo_path', 'academicYear:id,name', 'semester:id,name']);
+            ->with(['user:id,name,username,profile_photo_path,reference_code', 'academicYear:id,name', 'semester:id,name']);
 
         // Filters
         if ($request->filled('academic_year_id')) {
@@ -77,7 +77,7 @@ class TuitionFeeController extends Controller
     public function show(Academy $academy, TuitionFee $tuitionFee): JsonResponse
     {
         $tuitionFee->load([
-            'user:id,name,email,profile_photo_path',
+            'user:id,name,username,profile_photo_path,reference_code',
             'academicYear:id,name',
             'semester:id,name',
             'classroom:id,name',

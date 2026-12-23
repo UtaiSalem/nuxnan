@@ -675,7 +675,7 @@ class ClassroomController extends Controller
         }
 
         $query = Student::where('academy_id', $academyId)
-            ->with(['user', 'studentCard', 'currentEnrollment.classroom']);
+            ->with(['user:id,name,username,profile_photo_path,reference_code', 'studentCard', 'currentEnrollment.classroom']);
 
         // Apply filters
         if ($request->filled('classroom_id')) {
@@ -770,7 +770,7 @@ class ClassroomController extends Controller
 
         $student = Student::where('academy_id', $academyId)
             ->where('id', $studentId)
-            ->with(['user', 'studentCard', 'currentEnrollment.classroom', 'guardianLinks.guardian.contacts', 'healthInfo', 'addresses', 'contacts'])
+            ->with(['user:id,name,username,profile_photo_path,reference_code', 'studentCard', 'currentEnrollment.classroom', 'guardianLinks.guardian.contacts', 'healthInfo', 'addresses', 'contacts'])
             ->firstOrFail();
 
         // The Student model has no `classroom` relation. Surface the active enrollment's

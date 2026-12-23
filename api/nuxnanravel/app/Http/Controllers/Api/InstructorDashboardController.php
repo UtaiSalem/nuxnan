@@ -186,7 +186,7 @@ class InstructorDashboardController extends Controller
         $threshold = $request->get('threshold', 50); // Below 50% is at-risk
 
         $members = $course->courseMembers()
-            ->with('user:id,name,email,profile_photo_path')
+            ->with('user:id,name,profile_photo_path')
             ->get();
 
         // --- precompute ระดับคอร์สครั้งเดียว เลี่ยง N+1 (เดิมยิงคิวรีต่อสมาชิก ~6 ครั้ง × จำนวนสมาชิก) ---
@@ -269,7 +269,7 @@ class InstructorDashboardController extends Controller
                         'id' => $member->id,
                         'user_id' => $member->user_id,
                         'name' => $member->user->name ?? 'Unknown',
-                        'email' => $member->user->email ?? null,
+                        'member_code' => $member->member_code,
                         'avatar' => $member->user->avatar ?? null,
                     ],
                     'risks' => $risks,
@@ -308,7 +308,7 @@ class InstructorDashboardController extends Controller
         $limit = $request->get('limit', 10);
 
         $members = $course->courseMembers()
-            ->with('user:id,name,email,profile_photo_path')
+            ->with('user:id,name,profile_photo_path')
             ->orderByDesc('achieved_score')
             ->limit($limit)
             ->get();

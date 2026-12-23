@@ -29,7 +29,6 @@ class CourseGradesExport implements FromArray, ShouldAutoSize, WithHeadings, Wit
             return [
                 $row['member_code'],
                 $row['name'],
-                $row['email'],
                 $row['group'],
                 $row['achieved_score'],
                 $row['total_score'],
@@ -46,7 +45,6 @@ class CourseGradesExport implements FromArray, ShouldAutoSize, WithHeadings, Wit
         return [
             'รหัสนักศึกษา',
             'ชื่อ-นามสกุล',
-            'อีเมล',
             'กลุ่ม',
             'คะแนนที่ได้',
             'คะแนนเต็ม',

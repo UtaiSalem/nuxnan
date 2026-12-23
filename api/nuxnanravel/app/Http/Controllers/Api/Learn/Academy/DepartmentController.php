@@ -81,7 +81,7 @@ class DepartmentController extends Controller
 
         // Include members if requested
         if ($request->boolean('with_members')) {
-            $query->with(['members:id,name,email,profile_photo_path']);
+            $query->with(['members:id,name,profile_photo_path']);
         }
 
         $departments = $query->orderBy('name')->get();
@@ -105,7 +105,6 @@ class DepartmentController extends Controller
             $department->setAttribute('head_user', $headUser ? [
                 'id' => $headUser->id,
                 'name' => $headUser->name,
-                'email' => $headUser->email,
                 'profile_photo_url' => $headUser->profile_photo_url,
             ] : null);
         });
@@ -169,7 +168,7 @@ class DepartmentController extends Controller
 
         $this->ensureDepartmentFeatureEnabled($department, 'departments.view');
 
-        $department->load(['members:id,name,email,profile_photo_path', 'academy:id,name']);
+        $department->load(['members:id,name,profile_photo_path', 'academy:id,name']);
         $department->loadCount('members');
 
         // Get head user
@@ -210,7 +209,6 @@ class DepartmentController extends Controller
             'head' => $headUser ? [
                 'id' => $headUser->id,
                 'name' => $headUser->name,
-                'email' => $headUser->email,
                 'avatar' => $headUser->avatar,
             ] : null,
         ];
@@ -338,7 +336,6 @@ class DepartmentController extends Controller
                     return [
                         'id' => $member->id,
                         'name' => $member->name,
-                        'email' => $member->email,
                         'avatar' => $member->avatar,
                         'profile_photo_url' => $member->profile_photo_url,
                         'role' => $member->pivot->role,
