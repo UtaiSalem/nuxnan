@@ -88,7 +88,7 @@ class UserResource extends JsonResource
                     'bio' => $this->profile->bio,
                     'birthdate' => $canSeeContactDetails ? $this->profile->birthdate : null,
                     'gender' => $this->profile->gender,
-                    'location' => $this->profile->location,
+                    'location' => $canSeeContactDetails ? $this->profile->location : null,
                     'website' => $this->profile->website,
                     'address' => $canSeeContactDetails ? $this->profile->address : null,
                     'city' => $this->profile->city,

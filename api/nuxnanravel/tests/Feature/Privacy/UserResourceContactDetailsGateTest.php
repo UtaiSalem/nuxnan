@@ -123,7 +123,7 @@ class UserResourceContactDetailsGateTest extends TestCase
         }
     }
 
-    public function test_profile_block_hides_address_birthdate_and_postal_code_from_others(): void
+    public function test_profile_block_hides_address_birthdate_postal_code_and_location_from_others(): void
     {
         UserProfile::create([
             'user_id' => $this->victim->id,
@@ -140,13 +140,14 @@ class UserResourceContactDetailsGateTest extends TestCase
         $this->assertNull($strangerView['profile']['birthdate']);
         $this->assertNull($strangerView['profile']['postal_code']);
         $this->assertNotNull($strangerView['profile']['bio']);
-        $this->assertNotNull($strangerView['profile']['location']);
+        $this->assertNull($strangerView['profile']['location']);
 
         $ownerView = $this->resolveFor($this->victim, $this->victim->load('profile'));
         $this->assertIsArray($ownerView['profile']);
         $this->assertNotNull($ownerView['profile']['address']);
         $this->assertNotNull($ownerView['profile']['birthdate']);
         $this->assertNotNull($ownerView['profile']['postal_code']);
+        $this->assertNotNull($ownerView['profile']['location']);
     }
 
     public function test_login_response_still_carries_own_contact_details(): void

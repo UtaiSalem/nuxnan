@@ -157,4 +157,23 @@ class UserProfilePrivacyTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonPath('data.email', 'owner@example.com');
     }
+
+    /** @test */
+    public function location_is_hidden_from_friends_and_strangers_but_visible_to_owner()
+    {
+        $this->actingAs($this->friend, 'api')
+            ->getJson("/api/users/{$this->owner->id}/show")
+            ->assertStatus(200)
+            ->assertJsonMissingPath('data.location');
+
+        $this->actingAs($this->stranger, 'api')
+            ->getJson("/api/users/{$this->owner->id}/show")
+            ->assertStatus(200)
+            ->assertJsonMissingPath('data.location');
+
+        $this->actingAs($this->owner, 'api')
+            ->getJson('/api/profile/me')
+            ->assertStatus(200)
+            ->assertJsonPath('data.location', 'Bangkok, Thailand');
+    }
 }

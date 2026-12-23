@@ -74,7 +74,7 @@ class UserProfileResource extends JsonResource
             'bio' => $this->bio,
             'birthdate' => $this->when($canSeeContactDetails, $this->birthdate),
             'gender' => $this->when($canSeeAbout, $this->gender),
-            'location' => $this->when($isOwner || ($this->show_location && $isFriend), $this->location),
+            'location' => $this->when($canSeeContactDetails, $this->location),
             'website' => $this->when($canSeeAbout, $this->website),
             'interests' => $this->when($canSeeAbout, $this->interests),
             'skills' => $this->when($canSeeAbout, $this->skills),
