@@ -356,7 +356,7 @@ const fetchDepartmentMembers = async (departmentId: number) => {
         user: member.user || {
           id: member.id,
           name: member.name,
-          email: member.email,
+          username: member.username,
           profile_photo_url: member.profile_photo_url || member.avatar
         }
       }))
@@ -890,7 +890,7 @@ const onSetupSuccess = async () => {
                 />
                 <div class="flex-1 min-w-0">
                   <p class="font-medium text-gray-900 dark:text-white truncate">{{ member.user?.name }}</p>
-                  <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ member.user?.email }}</p>
+                  <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ member.user?.username || '-' }}</p>
                 </div>
                 <div class="flex items-center gap-2">
                   <select

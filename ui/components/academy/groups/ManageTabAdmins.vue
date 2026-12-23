@@ -28,7 +28,7 @@ const normalizeAdmin = (item: any) => {
     id: item?.id ?? user?.id,
     userId: item?.user_id ?? user?.id,
     name: user?.name ?? `User #${item?.user_id ?? 'Unknown'}`,
-    email: user?.email ?? '',
+    username: user?.username ?? '',
     avatar: user?.profile_photo_url ?? user?.profile_photo_path ?? null,
     role: item?.role ?? 'leader',
     appointer: item?.appointer ?? null,
@@ -157,7 +157,7 @@ const relativeDate = (iso?: string) => {
         </div>
         <div class="flex-1 min-w-0">
           <div class="font-medium text-gray-900 dark:text-white truncate">{{ admin.name }}</div>
-          <div class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ admin.email }}</div>
+          <div class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ admin.username || '-' }}</div>
           <div v-if="admin.appointer" class="text-[10px] text-gray-400 mt-0.5">
             แต่งตั้งโดย {{ admin.appointer.name }} · {{ relativeDate(admin.created_at) }}
           </div>

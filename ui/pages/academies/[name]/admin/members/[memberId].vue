@@ -273,8 +273,8 @@ const goBack = () => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="space-y-4">
               <div>
-                <label class="text-sm text-gray-500 dark:text-gray-400">อีเมล</label>
-                <p class="font-medium text-gray-900 dark:text-white">{{ member.user?.email || '-' }}</p>
+                <label class="text-sm text-gray-500 dark:text-gray-400">รหัสสมาชิก / ชื่อผู้ใช้</label>
+                <p class="font-medium text-gray-900 dark:text-white">{{ member.member_code || member.user?.username || '-' }}</p>
               </div>
               <div>
                 <label class="text-sm text-gray-500 dark:text-gray-400">รหัสสมาชิก</label>

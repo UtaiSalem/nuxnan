@@ -20,7 +20,7 @@ interface AcademyMember {
   member_code?: string
   academy_role_id?: number | null
   academy_role?: AcademyRole | null
-  user?: { email?: string } | null
+  user?: { email?: string; username?: string } | null
 }
 
 interface Props {
@@ -167,7 +167,7 @@ function closeModal() {
                     {{ member.member_name }}
                   </p>
                   <p class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ member.member_code || member.user?.email || '-' }}
+                    {{ member.member_code || member.user?.username || '-' }}
                   </p>
                 </div>
               </div>

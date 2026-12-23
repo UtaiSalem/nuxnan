@@ -18,7 +18,7 @@
               <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                 <Icon icon="fluent:search-24-regular" class="h-5 w-5 text-gray-400" />
               </div>
-              <input v-model="memberSearchQuery" type="text" placeholder="ค้นหาชื่อ, อีเมล..." class="block min-h-[44px] w-full rounded-xl border border-gray-300 bg-white py-2 pl-10 pr-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white" @input="scheduleMemberSearch" />
+              <input v-model="memberSearchQuery" type="text" placeholder="ค้นหาชื่อ, ชื่อผู้ใช้..." class="block min-h-[44px] w-full rounded-xl border border-gray-300 bg-white py-2 pl-10 pr-3 text-sm focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white" @input="scheduleMemberSearch" />
             </div>
           </div>
           <div class="flex gap-3">
@@ -62,7 +62,7 @@
               <img :src="member.user?.profile_photo_url || member.user?.avatar || member.profile_photo_url || member.avatar || '/images/default-avatar.png'" class="h-10 w-10 flex-shrink-0 rounded-full object-cover border border-gray-200 dark:border-gray-700" alt="" />
               <div class="min-w-0 flex-1 break-words">
                 <div class="font-medium text-gray-900 dark:text-white">{{ member.user?.name || member.name }}</div>
-                <div class="text-xs text-gray-500">{{ member.user?.email || member.email }}</div>
+                <div class="text-xs text-gray-500">{{ member.user?.username || member.username || '-' }}</div>
                 <div v-if="member.department_memberships?.length" class="mt-1.5 flex flex-wrap gap-1.5">
                   <span v-for="dept in member.department_memberships" :key="dept.id" class="inline-block max-w-full break-words rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">
                     {{ dept.name || dept.department?.name }}

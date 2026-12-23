@@ -273,7 +273,7 @@ onMounted(load)
             <img :src="head.profile_photo_url || head.avatar || '/images/default-avatar.png'" :alt="head.name" class="h-16 w-16 rounded-full object-cover" />
             <div>
               <p class="font-medium text-gray-900 dark:text-white">{{ head.name }}</p>
-              <p class="text-sm text-gray-500">{{ head.email || '-' }}</p>
+              <p class="text-sm text-gray-500">{{ head.username || '-' }}</p>
             </div>
             <button @click="onClearHead" class="mt-2 min-h-[44px] rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700">ยกเลิกการเป็นหัวหน้า</button>
           </div>

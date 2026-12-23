@@ -767,7 +767,7 @@ const statusBadgeClass = (status: string) => {
               >
                 <option :value="null" disabled>เลือกสมาชิก</option>
                 <option v-for="member in availableMembers" :key="member.user_id" :value="member.user_id">
-                  {{ member.user?.name }} ({{ member.user?.email }})
+                  {{ member.user?.name }} ({{ member.user?.username || '-' }})
                 </option>
               </select>
               <p v-if="formErrors.user_id" class="text-sm text-red-500 mt-1">{{ formErrors.user_id[0] }}</p>

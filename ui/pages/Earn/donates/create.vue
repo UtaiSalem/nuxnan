@@ -578,7 +578,7 @@ watch(() => authStore.user, (user) => {
               <!-- Search by Name -->
               <div class="space-y-2">
                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                  ค้นหาสมาชิก (ชื่อ, อีเมล หรือรหัส)
+                  ค้นหาสมาชิก (ชื่อ, ชื่อผู้ใช้ หรือรหัส)
                 </label>
                 <div class="relative">
                   <input
@@ -586,7 +586,7 @@ watch(() => authStore.user, (user) => {
                     @input="debouncedSearch"
                     @focus="showSearchDropdown = searchResults.length > 0"
                     type="text"
-                    placeholder="พิมพ์ชื่อ, อีเมล หรือรหัสสมาชิก..."
+                    placeholder="พิมพ์ชื่อ, ชื่อผู้ใช้ หรือรหัสสมาชิก..."
                     class="w-full px-4 py-3 pl-10 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
                   />
                   <Icon 
@@ -613,8 +613,7 @@ watch(() => authStore.user, (user) => {
                       >
                       <div class="flex-grow">
                         <p class="font-medium text-gray-900 dark:text-white">{{ user.name }}</p>
-                        <p class="text-xs text-gray-500">{{ user.email }}</p>
-                        <p v-if="user.personal_code" class="text-xs text-purple-500">{{ user.personal_code }}</p>
+                        <p class="text-xs text-gray-500">{{ user.username || user.reference_code || '' }}</p>
                       </div>
                       <Icon icon="mdi:chevron-right" class="w-5 h-5 text-gray-400" />
                     </div>

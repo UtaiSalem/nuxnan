@@ -249,7 +249,7 @@ const formatDate = (dateString: string) => {
                   </h4>
                   <div class="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
                     <span v-if="request.user?.reference_code">@{{ request.user.reference_code }}</span>
-                    <span v-if="request.user?.email" class="truncate">{{ request.user.email }}</span>
+                    <span v-if="request.user?.username" class="truncate">{{ request.user.username }}</span>
                   </div>
                   <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
                     ส่งคำขอเมื่อ {{ formatDate(request.created_at) }}

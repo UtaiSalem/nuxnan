@@ -644,7 +644,7 @@ const filteredAvailableStudents = computed(() => {
   const query = studentSearchQuery.value.toLowerCase()
   return availableStudents.value.filter((s: any) => 
     s.user?.name?.toLowerCase().includes(query) ||
-    s.user?.email?.toLowerCase().includes(query) ||
+    s.user?.username?.toLowerCase().includes(query) ||
     s.student_id?.toLowerCase().includes(query)
   )
 })
@@ -1448,7 +1448,7 @@ const applyBulkRenumber = async () => {
                 />
                 <div class="flex-1 min-w-0">
                   <p class="font-medium text-gray-900 dark:text-white truncate">{{ student.user?.name }}</p>
-                  <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ student.student_id || student.user?.email }}</p>
+                  <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ student.student_id || student.user?.username || '-' }}</p>
                 </div>
               </label>
             </div>

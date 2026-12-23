@@ -511,7 +511,7 @@ onMounted(loadDashboard)
               />
               <div class="flex-1 min-w-0">
                 <p class="font-medium text-gray-900 dark:text-white truncate">{{ request.user?.name }}</p>
-                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ request.user?.email }}</p>
+                <p class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ request.user?.username || '-' }}</p>
               </div>
               <div class="flex items-center gap-2">
                 <button 
