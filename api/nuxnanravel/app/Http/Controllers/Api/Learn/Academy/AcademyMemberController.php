@@ -672,13 +672,14 @@ class AcademyMemberController extends Controller
             ->where('is_current', true)
             ->value('id');
 
-        // Search by name, email, or member code
+        // Search by name, username, or member code
+        // D9: ค้นด้วยอีเมลได้เฉพาะผู้ดูแลแพลตฟอร์ม — ที่นี่เป็นหน้าของผู้ดูแลโรงเรียน
         if ($request->has('search') && $request->search) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->whereHas('user', function ($userQuery) use ($search) {
                     $userQuery->where('name', 'LIKE', "%{$search}%")
-                        ->orWhere('email', 'LIKE', "%{$search}%")
+                        ->orWhere('username', 'LIKE', "%{$search}%")
                         ->orWhere('reference_code', 'LIKE', "%{$search}%");
                 })
                     ->orWhereHas('student', function ($studentQuery) use ($search) {
@@ -858,8 +859,8 @@ class AcademyMemberController extends Controller
         if ($request->filled('q')) {
             $q = $request->input('q');
             $query->where(function ($builder) use ($q) {
-                $builder->whereHas('user', fn ($user) => $user->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%"))
-                    ->orWhereHas('targetUser', fn ($user) => $user->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%"));
+                $builder->whereHas('user', fn ($user) => $user->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+                    ->orWhereHas('targetUser', fn ($user) => $user->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"));
             });
         }
         if ($request->filled('action')) {

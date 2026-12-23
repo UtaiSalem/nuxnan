@@ -93,7 +93,7 @@ class DepartmentController extends Controller
         $headUsers = $headUserIds->isNotEmpty()
             ? User::query()
                 ->whereIn('id', $headUserIds)
-                ->get(['id', 'name', 'email', 'profile_photo_path'])
+                ->get(['id', 'name', 'username', 'profile_photo_path'])
                 ->keyBy('id')
             : collect();
 
@@ -105,6 +105,7 @@ class DepartmentController extends Controller
             $department->setAttribute('head_user', $headUser ? [
                 'id' => $headUser->id,
                 'name' => $headUser->name,
+                'username' => $headUser->username,
                 'profile_photo_url' => $headUser->profile_photo_url,
             ] : null);
         });
@@ -209,6 +210,7 @@ class DepartmentController extends Controller
             'head' => $headUser ? [
                 'id' => $headUser->id,
                 'name' => $headUser->name,
+                'username' => $headUser->username,
                 'avatar' => $headUser->avatar,
             ] : null,
         ];
@@ -310,7 +312,7 @@ class DepartmentController extends Controller
         $this->ensureDepartmentFeatureEnabled($department, 'departments.manage-members');
 
         $query = $department->members()
-            ->select('users.id', 'users.name', 'users.email', 'users.profile_photo_path')
+            ->select('users.id', 'users.name', 'users.username', 'users.profile_photo_path')
             ->withPivot('role', 'created_at');
 
         // Search
@@ -318,7 +320,7 @@ class DepartmentController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('users.name', 'like', "%{$search}%")
-                    ->orWhere('users.email', 'like', "%{$search}%");
+                    ->orWhere('users.username', 'like', "%{$search}%");
             });
         }
 
@@ -336,6 +338,7 @@ class DepartmentController extends Controller
                     return [
                         'id' => $member->id,
                         'name' => $member->name,
+                        'username' => $member->username,
                         'avatar' => $member->avatar,
                         'profile_photo_url' => $member->profile_photo_url,
                         'role' => $member->pivot->role,
