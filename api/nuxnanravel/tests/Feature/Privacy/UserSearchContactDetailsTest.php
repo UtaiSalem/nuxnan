@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Privacy;
 
+use App\Models\Course;
+use App\Models\CourseMember;
 use App\Models\PlearndAdmin;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,5 +130,36 @@ class UserSearchContactDetailsTest extends TestCase
         // Route sits inside Route::middleware(['auth:api']) in routes/api.php.
         $this->getJson('/api/users/search?q='.urlencode('สมหญิง'))
             ->assertUnauthorized();
+    }
+
+    public function test_course_member_search_does_not_match_email(): void
+    {
+        $owner = User::factory()->create(['email_verified_at' => now()]);
+        $course = Course::factory()->create([
+            'user_id' => $owner->id,
+            'instructor_id' => $owner->id,
+        ]);
+
+        CourseMember::create([
+            'course_id' => $course->id,
+            'user_id' => $this->victim->id,
+            'course_member_status' => 1,
+            'role' => 1,
+            'status' => 1,
+        ]);
+
+        $emailRows = $this->actingAs($owner, 'api')
+            ->getJson("/api/courses/{$course->id}/members?search=".urlencode('search-probe-victim'))
+            ->assertOk()
+            ->json('members');
+
+        $this->assertNull(collect($emailRows)->firstWhere('user_id', $this->victim->id));
+
+        $nameRows = $this->actingAs($owner, 'api')
+            ->getJson("/api/courses/{$course->id}/members?search=".urlencode('สมหญิง'))
+            ->assertOk()
+            ->json('members');
+
+        $this->assertNotNull(collect($nameRows)->firstWhere('user_id', $this->victim->id));
     }
 }
