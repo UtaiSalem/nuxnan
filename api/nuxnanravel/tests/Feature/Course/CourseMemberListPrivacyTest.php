@@ -226,7 +226,8 @@ class CourseMemberListPrivacyTest extends TestCase
                     $this->assertSame('ineligible', $own['eligibility_status']);
                     $this->assertEquals(100, $own['absence_percent']);
                 } else {
-                    $this->assertSame($this->users['classmate']->email, $other['user']['email']);
+                    // D9: ครู/เจ้าของคอร์ส/ผู้ดูแลกระดาน ไม่เข้าข่ายผู้มีสิทธิ์เห็นข้อมูลติดต่อ
+                    $this->assertArrayNotHasKey('email', $other['user']);
                     $this->assertSame($this->members['classmate']->fresh()->member_email, $other['member_email']);
                     $this->assertSame('ineligible', $other['eligibility_status']);
                     $this->assertEquals(100, $other['absence_percent']);
