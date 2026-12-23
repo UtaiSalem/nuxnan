@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Earn;
 
 use App\Http\Resources\PublicLeaderboardUserResource;
+use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,22 +18,25 @@ class DonateResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        // Only the donor and platform admins may see private donation details.
+        // D9: รายละเอียดการบริจาคส่วนตัวเห็นได้เฉพาะผู้บริจาคเองกับผู้ดูแลแพลตฟอร์ม
         $viewer = $request->user();
-        $isPrivateViewer = false;
-        if ($viewer) {
-            $adminKey = 'donate_viewer_admin:'.$viewer->id;
-            if (! $request->attributes->has($adminKey)) {
-                $request->attributes->set($adminKey, $viewer->isPlearndAdmin() || $viewer->isSuperAdmin());
-            }
-            $isPrivateViewer = $request->attributes->get($adminKey)
-                || ($this->donor_id !== null && (int) $viewer->id === (int) $this->donor_id);
-        }
+        $isPrivateViewer = $viewer !== null && (
+            $viewer->isPlatformAdmin()
+            || ($this->donor_id !== null && (int) $viewer->id === (int) $this->donor_id)
+        );
+
+        // personal_code ของผู้บริจาคเปิดเผยได้เฉพาะหน้าแรก (มติเจ้าของโปรเจค 2026-12-23)
+        // WelcomeController เป็นที่เดียวที่ตั้งธงนี้ — เอนด์พอยต์อื่นได้เรซอร์สสาธารณะที่ไม่มีรหัส
+        $showPersonalCode = (bool) $request->attributes->get('donate_show_personal_code', false);
 
         return [
             'id' => $this->id,
             'donor' => $this->relationLoaded('donor') && $this->donor
-                ? ($isPrivateViewer ? new UserResource($this->donor) : new PublicLeaderboardUserResource($this->donor))
+                ? ($isPrivateViewer
+                    ? new UserResource($this->donor)
+                    : ($showPersonalCode
+                        ? new PublicLeaderboardUserResource($this->donor)
+                        : new PublicUserResource($this->donor)))
                 : null,
             'donor_name' => $this->donor_name ?? 'ไม่ประสงค์ออกนาม',
             'amounts' => $this->amounts !== null ? Number::currency($this->amounts, 'THB', 'th_TH') : '฿0.00',
