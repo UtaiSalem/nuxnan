@@ -263,7 +263,8 @@ class CourseBoardAccessTest extends TestCase
                 if ($suffix === '') {
                     $r->assertJsonPath('course.id', $this->k->id)->assertJsonPath('isBoardAdmin', $n === 'O');
                     foreach ($r->json('ungroupedMembers') as $member) {
-                        $this->assertSame($n === 'O' || $member['user_id'] === $this->u[$n]->id, array_key_exists('email', $member['user']));
+                        // D9 (G1): ungroupedMembers[].user ไม่ส่งคีย์ email ให้ใครเลย (ทั้งเจ้าของคอร์สและแถวของตัวเอง)
+                        $this->assertArrayNotHasKey('email', $member['user']);
                     }
                 }
             }
