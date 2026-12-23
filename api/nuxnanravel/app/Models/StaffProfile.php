@@ -145,9 +145,15 @@ class StaffProfile extends Model
     // Accessors
     public function getFullNameAttribute(): string
     {
+        $own = trim($this->first_name.' '.$this->last_name);
+
+        if ($own === '') {
+            return trim((string) $this->user?->name);
+        }
+
         $prefix = $this->title_prefix ? $this->title_prefix.' ' : '';
 
-        return $prefix.$this->first_name.' '.$this->last_name;
+        return $prefix.$own;
     }
 
     public function getStatusNameAttribute(): string
@@ -244,7 +250,8 @@ class StaffProfile extends Model
             $q->where('first_name', 'like', "%{$search}%")
                 ->orWhere('last_name', 'like', "%{$search}%")
                 ->orWhere('employee_id', 'like', "%{$search}%")
-                ->orWhere('nickname', 'like', "%{$search}%");
+                ->orWhere('nickname', 'like', "%{$search}%")
+                ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$search}%"));
         });
     }
 }
