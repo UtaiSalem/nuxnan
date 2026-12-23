@@ -72,7 +72,7 @@ class RemediationService
         $eligibleGrades = $session->eligible_grades ?? [];
 
         $query = $course->members()
-            ->with('user:id,name,email,profile_photo_path')
+            ->with('user:id,name,username,profile_photo_path')
             ->whereIn('completion_status', ['failed', 'completed']);
 
         if (! empty($eligibleGrades)) {

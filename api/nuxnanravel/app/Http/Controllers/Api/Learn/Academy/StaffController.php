@@ -77,7 +77,7 @@ class StaffController extends Controller
         $this->authorizeStaff($academy, $staff);
 
         $staff->load([
-            'user:id,name,email,profile_photo_path',
+            'user:id,name,username,profile_photo_path',
             'position',
             'department',
         ]);

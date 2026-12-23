@@ -76,7 +76,7 @@ class LeaveRequestController extends Controller
         $this->authorizeLeave($academy, $leave);
 
         $leave->load([
-            'staffProfile.user:id,name,email,profile_photo_path',
+            'staffProfile.user:id,name,username,profile_photo_path',
             'leaveType',
             'approver:id,name',
         ]);

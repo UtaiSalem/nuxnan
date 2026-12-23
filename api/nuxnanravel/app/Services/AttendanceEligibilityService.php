@@ -875,7 +875,7 @@ class AttendanceEligibilityService
 
         $userIds = $members->pluck('user_id')->unique();
         $users = User::whereIn('id', $userIds)
-            ->select('id', 'name', 'profile_photo_path')
+            ->select('id', 'name', 'username', 'profile_photo_path')
             ->get()
             ->keyBy('id');
 

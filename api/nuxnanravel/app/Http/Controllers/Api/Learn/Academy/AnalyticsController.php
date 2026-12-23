@@ -295,7 +295,7 @@ class AnalyticsController extends Controller
         // students.id → user เพื่อคง response รูปเดิมที่หน้า at-risk.vue ใช้ (id, name, profile_photo_path, risk_factors)
         $students = Student::whereIn('id', $atRiskStudentIds)
             ->where('academy_id', $academy->id)
-            ->with('user:id,name,profile_photo_path,email')
+            ->with('user:id,name,username,profile_photo_path')
             ->get()
             ->filter(fn ($student) => $student->user !== null)
             ->map(function ($student) use ($atRiskAttendance, $atRiskFees) {

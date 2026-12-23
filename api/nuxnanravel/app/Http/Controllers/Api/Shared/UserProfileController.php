@@ -619,17 +619,28 @@ class UserProfileController extends Controller
 
         $currentUserId = Auth::id();
 
-        $users = User::where(function ($q) use ($query) {
+        // D9: ค้นด้วยอีเมล/เบอร์โทร และการส่งอีเมล/personal_code กลับไป
+        // ทำได้เฉพาะผู้ดูแลแพลตฟอร์ม — คนทั่วไปค้นด้วยชื่อหรือรหัสอ้างอิงเท่านั้น
+        // ถ้าปล่อยให้ค้นด้วยอีเมลได้ ใครก็ตามที่ล็อกอินจะเอาอีเมลไปเช็คว่าเป็นของใครได้
+        $viewer = $request->user();
+        $isPlatformAdmin = $viewer !== null && $viewer->isPlatformAdmin();
+
+        $users = User::where(function ($q) use ($query, $isPlatformAdmin) {
             $q->where('name', 'like', "%{$query}%")
-                ->orWhere('email', 'like', "%{$query}%")
+                ->orWhere('username', 'like', "%{$query}%")
                 ->orWhere('reference_code', 'like', "%{$query}%")
-                ->orWhere('personal_code', 'like', "%{$query}%")
-                ->orWhere('phone_number', 'like', "%{$query}%");
+                ->orWhere('personal_code', 'like', "%{$query}%");
+
+            if ($isPlatformAdmin) {
+                $q->orWhere('email', 'like', "%{$query}%")
+                    ->orWhere('phone_number', 'like', "%{$query}%");
+            }
         })
             ->where('id', '!=', $currentUserId) // Exclude current user
             ->select([
                 'id',
                 'name',
+                'username',
                 'email',
                 'reference_code',
                 'personal_code',
@@ -637,50 +648,26 @@ class UserProfileController extends Controller
             ])
             ->limit($limit)
             ->get()
-            ->map(function ($user) {
+            ->map(function ($user) use ($isPlatformAdmin) {
                 $avatar = $user->profile_photo_url
                     ?: 'https://ui-avatars.com/api/?name='.urlencode($user->name).'&background=random&color=fff';
 
                 return [
                     'id' => $user->id,
                     'name' => $user->name,
-                    'email' => $this->maskEmail($user->email),
+                    'username' => $user->username,
                     'reference_code' => $user->reference_code,
-                    'personal_code' => $user->personal_code,
                     'profile_photo_url' => $avatar,
                     'avatar' => $avatar,
-                ];
+                ] + ($isPlatformAdmin ? [
+                    'email' => $user->email,
+                    'personal_code' => $user->personal_code,
+                ] : []);
             });
 
         return response()->json([
             'success' => true,
             'data' => $users,
         ]);
-    }
-
-    /**
-     * Mask email for privacy
-     */
-    private function maskEmail($email)
-    {
-        if (! $email) {
-            return null;
-        }
-
-        $parts = explode('@', $email);
-        if (count($parts) !== 2) {
-            return $email;
-        }
-
-        $name = $parts[0];
-        $domain = $parts[1];
-
-        if (strlen($name) <= 2) {
-            return $name.'***@'.$domain;
-        }
-
-        $visible = substr($name, 0, 2);
-
-        return $visible.'***@'.$domain;
     }
 }
