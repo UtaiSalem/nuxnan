@@ -62,7 +62,10 @@ class ClassroomController extends Controller
             }
         }
 
-        $withMembers = $request->boolean('include_members', false);
+        // Members include full user records; students.view alone only permits the classroom list.
+        // Silently omit members so callers requesting them can still load classrooms.
+        $withMembers = $request->boolean('include_members', false)
+            && Academy::find($academyId)?->userCan($request->user(), 'groups.view');
 
         $classrooms = $this->classroomService->listClassrooms($academyId, $filters, $withMembers);
 
