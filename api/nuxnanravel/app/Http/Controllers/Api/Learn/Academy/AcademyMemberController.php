@@ -651,7 +651,7 @@ class AcademyMemberController extends Controller
 
         $pendingRequests = AcademyMember::where('academy_id', $academy->id)
             ->where('status', 1) // pending status
-            ->with('user:id,name,email,profile_photo_path,reference_code')
+            ->with('user:id,name,username,profile_photo_path,reference_code')
             ->latest('created_at')
             ->get();
 
@@ -672,13 +672,14 @@ class AcademyMemberController extends Controller
             ->where('is_current', true)
             ->value('id');
 
-        // Search by name, email, or member code
+        // Search by name, username, or member code
+        // D9: ค้นด้วยอีเมลได้เฉพาะผู้ดูแลแพลตฟอร์ม — ที่นี่เป็นหน้าของผู้ดูแลโรงเรียน
         if ($request->has('search') && $request->search) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->whereHas('user', function ($userQuery) use ($search) {
                     $userQuery->where('name', 'LIKE', "%{$search}%")
-                        ->orWhere('email', 'LIKE', "%{$search}%")
+                        ->orWhere('username', 'LIKE', "%{$search}%")
                         ->orWhere('reference_code', 'LIKE', "%{$search}%");
                 })
                     ->orWhereHas('student', function ($studentQuery) use ($search) {
@@ -858,8 +859,8 @@ class AcademyMemberController extends Controller
         if ($request->filled('q')) {
             $q = $request->input('q');
             $query->where(function ($builder) use ($q) {
-                $builder->whereHas('user', fn ($user) => $user->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%"))
-                    ->orWhereHas('targetUser', fn ($user) => $user->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%"));
+                $builder->whereHas('user', fn ($user) => $user->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"))
+                    ->orWhereHas('targetUser', fn ($user) => $user->where('name', 'like', "%{$q}%")->orWhere('username', 'like', "%{$q}%"));
             });
         }
         if ($request->filled('action')) {
@@ -1729,7 +1730,7 @@ class AcademyMemberController extends Controller
         $memberIds = $request->member_ids;
 
         $query = AcademyMember::where('academy_id', $academy->id)
-            ->with(['user:id,email,name,reference_code', 'student', 'academyRole']);
+            ->with(['user:id,name,username,profile_photo_path,reference_code', 'student', 'academyRole']);
 
         // If specific IDs provided, filter by them
         if (! empty($memberIds)) {
@@ -1753,7 +1754,6 @@ class AcademyMemberController extends Controller
             fputcsv($file, [
                 'รหัสสมาชิก',
                 'ชื่อ',
-                'อีเมล',
                 'รหัสอ้างอิง',
                 'บทบาท',
                 'สถานะ',
@@ -1772,7 +1772,6 @@ class AcademyMemberController extends Controller
                 fputcsv($file, [
                     $member->member_code ?? '-',
                     $member->member_name ?? '-',
-                    $member->user->email ?? '-',
                     $member->user->reference_code ?? '-',
                     $member->academyRole->display_name_th ?? $member->role ?? 'สมาชิก',
                     $statusLabels[$member->status] ?? 'ไม่ทราบ',
@@ -1800,7 +1799,7 @@ class AcademyMemberController extends Controller
         }
 
         $members = AcademyMember::where('academy_id', $academy->id)
-            ->with(['user:id,email,name,reference_code', 'student'])
+            ->with(['user:id,name,username,profile_photo_path,reference_code', 'student'])
             ->where('status', 2) // Only approved members
             ->get();
 
@@ -1816,7 +1815,6 @@ class AcademyMemberController extends Controller
             fputcsv($file, [
                 'member_code',
                 'name',
-                'email',
                 'reference_code',
                 'role',
                 'status',
@@ -1827,7 +1825,6 @@ class AcademyMemberController extends Controller
                 fputcsv($file, [
                     $member->member_code ?? '',
                     $member->member_name ?? '',
-                    $member->user->email ?? '',
                     $member->user->reference_code ?? '',
                     $member->role ?? 'student',
                     $member->status_text ?? '',

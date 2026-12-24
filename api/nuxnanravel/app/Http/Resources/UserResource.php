@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,6 +15,30 @@ class UserResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $viewer = $request->user();
+
+        // POST /api/login กับ /api/register ไม่ผ่าน middleware auth:api จึงไม่มีใครเรียก
+        // shouldUse('api') ให้ → $request->user() จะไปอ่าน guard 'web' (session) แล้วได้ null
+        // ทั้งที่เพิ่งออกโทเคนให้เจ้าของบัญชีคนนี้ไปหมาด ๆ จึงต้องถาม guard api ตรง ๆ เป็นทางสำรอง
+        if ($viewer === null) {
+            try {
+                $viewer = auth('api')->user();
+            } catch (\Throwable) {
+                // โทเคนเสียหรือหมดอายุบนเส้นทางสาธารณะ — ถือว่าไม่มีผู้ชม
+                $viewer = null;
+            }
+        }
+        $resourceId = $this->resource instanceof User
+            ? (int) $this->resource->id
+            : null;
+
+        // D9: ข้อมูลติดต่อส่งให้ได้เฉพาะเจ้าของบัญชีเองหรือผู้ดูแลแพลตฟอร์ม
+        // ครูประจำวิชาและผู้ดูแลโรงเรียนไม่เข้าข่าย
+        $canSeeContactDetails = $viewer !== null && (
+            ($resourceId !== null && (int) $viewer->id === $resourceId)
+            || $viewer->isPlatformAdmin()
+        );
+
         // Generate avatar URL - trust the model accessor
         $avatarUrl = $this->profile_photo_url;
 
@@ -22,16 +47,16 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'display_name' => $this->name,
             'username' => $this->username ?? $this->name,
-            'email' => $this->email,
-            'phone' => $this->phone_number,
-            'phone_number' => $this->phone_number,
+            'email' => $this->when($canSeeContactDetails, fn () => $this->email),
+            'phone' => $this->when($canSeeContactDetails, fn () => $this->phone_number),
+            'phone_number' => $this->when($canSeeContactDetails, fn () => $this->phone_number),
             'avatar' => $avatarUrl,
             'profile_photo_url' => $this->profile_photo_url,
             'profile_photo_path' => $this->profile_photo_path,
             // User::$casts มี 'pp' => 'decimal:2' ซึ่งคืนเป็น string "1132298.00"
             // frontend รับเป็น prop ชนิด number จึงต้องแปลงที่จุดเดียวตรงนี้
             'points' => (float) $this->pp,
-            'wallet' => $this->wallet,
+            'wallet' => $this->when($canSeeContactDetails, fn () => $this->wallet),
             'xp' => (int) ($this->xp ?? 0),
             'xp_level' => (int) ($this->xp_level ?? $this->level ?? 1),
             'level' => (int) ($this->level ?? $this->xp_level ?? 1),
@@ -46,13 +71,13 @@ class UserResource extends JsonResource
             'posts' => $this->countValue('posts'),
             'friends' => $this->friendsCount(),
             'visits' => (int) ($this->visits_count ?? $this->visits ?? 0),
-            'personal_code' => $this->personal_code,
+            'personal_code' => $this->when($canSeeContactDetails, fn () => $this->personal_code),
             'reference_code' => $this->reference_code,
-            'is_plearnd_admin' => $this->isPlearndAdmin(),
-            'is_super_admin' => $this->isSuperAdmin(),
+            'is_plearnd_admin' => $this->when($canSeeContactDetails, fn () => $this->isPlearndAdmin()),
+            'is_super_admin' => $this->when($canSeeContactDetails, fn () => $this->isSuperAdmin()),
             'is_email_verified' => $this->hasVerifiedEmail(),
             'created_at' => $this->created_at,
-            'profile' => $this->whenLoaded('profile', function () {
+            'profile' => $this->whenLoaded('profile', function () use ($canSeeContactDetails) {
                 if (! $this->profile) {
                     return null;
                 }
@@ -61,29 +86,29 @@ class UserResource extends JsonResource
                     'first_name' => $this->profile->first_name,
                     'last_name' => $this->profile->last_name,
                     'bio' => $this->profile->bio,
-                    'birthdate' => $this->profile->birthdate,
+                    'birthdate' => $canSeeContactDetails ? $this->profile->birthdate : null,
                     'gender' => $this->profile->gender,
-                    'location' => $this->profile->location,
+                    'location' => $canSeeContactDetails ? $this->profile->location : null,
                     'website' => $this->profile->website,
-                    'address' => $this->profile->address,
+                    'address' => $canSeeContactDetails ? $this->profile->address : null,
                     'city' => $this->profile->city,
                     'country' => $this->profile->country,
-                    'postal_code' => $this->profile->postal_code,
+                    'postal_code' => $canSeeContactDetails ? $this->profile->postal_code : null,
                     'job_title' => $this->profile->job_title,
                     'company' => $this->profile->company,
                     'industry' => $this->profile->industry,
                     'skills' => $this->profile->skills,
                     'experience_years' => $this->profile->experience_years,
-                    'privacy_settings' => $this->profile->privacy_settings,
-                    'notification_settings' => $this->profile->notification_settings,
+                    'privacy_settings' => $canSeeContactDetails ? $this->profile->privacy_settings : null,
+                    'notification_settings' => $canSeeContactDetails ? $this->profile->notification_settings : null,
                     'social_media_links' => $this->profile->social_media_links,
-                    'show_email' => $this->profile->show_email,
-                    'show_phone' => $this->profile->show_phone,
-                    'show_birthdate' => $this->profile->show_birthdate,
-                    'show_location' => $this->profile->show_location,
-                    'allow_friend_requests' => $this->profile->allow_friend_requests,
-                    'allow_messages' => $this->profile->allow_messages,
-                    'show_online_status' => $this->profile->show_online_status,
+                    'show_email' => $canSeeContactDetails ? $this->profile->show_email : null,
+                    'show_phone' => $canSeeContactDetails ? $this->profile->show_phone : null,
+                    'show_birthdate' => $canSeeContactDetails ? $this->profile->show_birthdate : null,
+                    'show_location' => $canSeeContactDetails ? $this->profile->show_location : null,
+                    'allow_friend_requests' => $canSeeContactDetails ? $this->profile->allow_friend_requests : null,
+                    'allow_messages' => $canSeeContactDetails ? $this->profile->allow_messages : null,
+                    'show_online_status' => $canSeeContactDetails ? $this->profile->show_online_status : null,
                 ];
             }),
             'roles' => $this->whenLoaded('roles', function () {

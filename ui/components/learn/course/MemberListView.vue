@@ -32,7 +32,8 @@ interface Member {
   user?: {
     id: number
     name: string
-    email: string
+    username?: string
+    email?: string
     avatar?: string
     profile_photo_url?: string
   }
@@ -91,7 +92,7 @@ const getMemberAvatar = (member: Member) =>
   member.avatar || member.user?.avatar || member.user?.profile_photo_url || '/images/default-avatar.png'
 
 const getMemberEmail = (member: Member) =>
-  member.user?.email || '-'
+  member.member_code || member.user?.username || '-'
 
 const getMemberCode = (member: Member) =>
   member.member_code || '-'

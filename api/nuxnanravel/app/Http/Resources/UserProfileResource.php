@@ -44,6 +44,10 @@ class UserProfileResource extends JsonResource
         $access = ProfileAccess::for($request->user(), $user, $this->resource);
         $isOwner = $access->isOwner();
         $isFriend = $access->isFriend();
+        // D9: ข้อมูลติดต่อส่งให้ได้เฉพาะเจ้าของบัญชีเองหรือผู้ดูแลแพลตฟอร์ม
+        // ความเป็นเพื่อนไม่เข้าข่าย และสวิตช์ show_email / show_phone / show_birthdate
+        // ของเจ้าของโปรไฟล์ไม่มีผลกับข้อมูลติดต่ออีกต่อไป
+        $canSeeContactDetails = $isOwner || ($request->user()?->isPlatformAdmin() ?? false);
         // ข้อมูลหมวด "เกี่ยวกับ" (ชื่อจริง เพศ เว็บไซต์ ความสนใจ ทักษะ โซเชียล) เปิดตาม privacy_settings ของเจ้าของ
         $canSeeAbout = $access->canSeeAbout();
         // นับเป็นจำนวนคน ไม่ใช่จำนวนแถว — ตาราง friendships มีคู่ที่ยอมรับซ้ำ 2 แถวอยู่ (getFriendsCount() นับเกิน)
@@ -56,8 +60,8 @@ class UserProfileResource extends JsonResource
             // User basic info
             'username' => $user->username ?? $user->name,
             'display_name' => $user->name,
-            'email' => $this->when($isOwner || ($this->show_email && $isFriend), $user->email),
-            'phone' => $this->when($isOwner || ($this->show_phone && $isFriend), $user->phone_number),
+            'email' => $this->when($canSeeContactDetails, $user->email),
+            'phone' => $this->when($canSeeContactDetails, $user->phone_number),
             'personal_code' => $this->when($isOwner, $user->personal_code),
             'reference_code' => $user->reference_code,
 
@@ -68,9 +72,9 @@ class UserProfileResource extends JsonResource
                 ? (trim(($this->first_name ?? '').' '.($this->last_name ?? '')) ?: $user->name)
                 : $user->name,
             'bio' => $this->bio,
-            'birthdate' => $this->when($isOwner || ($this->show_birthdate && $isFriend), $this->birthdate),
+            'birthdate' => $this->when($canSeeContactDetails, $this->birthdate),
             'gender' => $this->when($canSeeAbout, $this->gender),
-            'location' => $this->when($isOwner || ($this->show_location && $isFriend), $this->location),
+            'location' => $this->when($canSeeContactDetails, $this->location),
             'website' => $this->when($canSeeAbout, $this->website),
             'interests' => $this->when($canSeeAbout, $this->interests),
             'skills' => $this->when($canSeeAbout, $this->skills),
@@ -155,7 +159,7 @@ class UserProfileResource extends JsonResource
 
             // Additional user info
             'is_verified' => $user->hasVerifiedEmail(),
-            'is_plearnd_admin' => $user->isPlearndAdmin(),
+            'is_plearnd_admin' => $this->when($canSeeContactDetails, fn () => $user->isPlearndAdmin()),
         ];
     }
 

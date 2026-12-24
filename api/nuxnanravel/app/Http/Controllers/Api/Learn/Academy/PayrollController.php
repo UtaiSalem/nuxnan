@@ -74,7 +74,7 @@ class PayrollController extends Controller
         $this->authorizePayroll($academy, $payroll);
 
         $payroll->load([
-            'staffProfile.user:id,name,email,profile_photo_path',
+            'staffProfile.user:id,name,username,profile_photo_path',
             'staffProfile.position:id,name',
             'items' => fn ($q) => $q->ordered(),
             'approver:id,name',
@@ -621,7 +621,7 @@ class PayrollController extends Controller
         $this->authorizePayroll($academy, $payroll);
 
         $payroll->load([
-            'staffProfile.user:id,name,email',
+            'staffProfile.user:id,name,username',
             'staffProfile.position:id,name',
             'staffProfile.department:id,name',
             'items' => fn ($q) => $q->ordered(),

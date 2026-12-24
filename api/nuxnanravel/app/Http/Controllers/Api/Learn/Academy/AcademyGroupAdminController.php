@@ -17,7 +17,7 @@ class AcademyGroupAdminController extends Controller
         return response()->json([
             'success' => true,
             'admins' => AcademyGroupAdmin::with([
-                'user:id,name,email,profile_photo_path',
+                'user:id,name,username,profile_photo_path',
                 'appointer:id,name',
             ])
                 ->where('academy_group_id', $academyGroup->id)
@@ -64,7 +64,7 @@ class AcademyGroupAdminController extends Controller
             'role' => $validated['role'] ?? 'leader',
             'appointed_by' => auth()->id(),
         ])->load([
-            'user:id,name,email,profile_photo_path',
+            'user:id,name,username,profile_photo_path',
             'appointer:id,name',
         ]);
 
@@ -111,7 +111,7 @@ class AcademyGroupAdminController extends Controller
 
         return response()->json([
             'success' => true,
-            'admin' => $admin->load('user:id,name,email,profile_photo_path'),
+            'admin' => $admin->load('user:id,name,username,profile_photo_path'),
         ]);
     }
 

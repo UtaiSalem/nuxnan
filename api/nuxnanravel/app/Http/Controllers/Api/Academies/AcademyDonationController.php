@@ -37,9 +37,6 @@ class AcademyDonationController extends Controller
         // Members need to see who funded the school before they claim from it.
         abort_unless($privileged || $user->can('claim', $academy), 403);
 
-        // Donor contact details stay with the academy owner and platform admins.
-        $request->attributes->set('academy_donate_contact_visible', $privileged);
-
         $query = AcademyDonate::with(['academy', 'donor'])->where('academy_id', $academy->id);
         if (! $privileged) {
             $query->whereIn('status', [AcademyDonate::STATUS_APPROVED, AcademyDonate::STATUS_COMPLETED]);

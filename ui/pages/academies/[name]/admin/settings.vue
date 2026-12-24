@@ -709,7 +709,7 @@ const joinModeOptions = [
                       </div>
                       <div class="min-w-0 flex-1 overflow-hidden">
                         <div class="truncate text-gray-900 dark:text-white">{{ m.user.name }}</div>
-                        <div v-if="m.user.email" class="truncate text-sm text-gray-500">{{ m.user.email }}</div>
+                        <div v-if="m.user.username" class="truncate text-sm text-gray-500">{{ m.user.username }}</div>
                       </div>
                     </button>
                   </li>

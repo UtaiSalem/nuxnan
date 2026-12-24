@@ -23,7 +23,7 @@ interface AcademyMember {
   academy_role?: AcademyRole | null
   enrollment_date?: string
   created_at?: string
-  user?: { email?: string } | null
+  user?: { email?: string; username?: string } | null
   student?: { student_id: string } | null
 }
 
@@ -242,7 +242,7 @@ function exportMembers() {
         <UInput
           v-model="searchQuery"
           icon="i-heroicons-magnifying-glass"
-          placeholder="ค้นหาชื่อ, อีเมล, รหัส..."
+          placeholder="ค้นหาชื่อ, ชื่อผู้ใช้, รหัส..."
           class="w-64"
         />
         <USelect
@@ -320,7 +320,7 @@ function exportMembers() {
                   </UBadge>
                 </div>
                 <p class="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-                  {{ member.user?.email || member.member_code || '-' }}
+                  {{ member.member_code || member.user?.username || '-' }}
                 </p>
                 <div class="flex items-center gap-2 mt-2">
                   <UBadge 
@@ -403,7 +403,7 @@ function exportMembers() {
                       {{ member.member_name }}
                     </p>
                     <p class="text-sm text-gray-500 dark:text-gray-400">
-                      {{ member.user?.email || '-' }}
+                      {{ member.member_code || member.user?.username || '-' }}
                     </p>
                   </div>
                 </div>

@@ -393,7 +393,7 @@ class EmergencyAlertController extends Controller
         }
 
         $acknowledgements = $alert->acknowledgements()
-            ->with('user:id,name,email,profile_photo_path')
+            ->with('user:id,name,username,profile_photo_path')
             ->orderByDesc('acknowledged_at')
             ->paginate($request->get('per_page', 20));
 
@@ -435,7 +435,7 @@ class EmergencyAlertController extends Controller
 
         $needHelp = $alert->acknowledgements()
             ->where('response', 'need_help')
-            ->with('user:id,name,email,profile_photo_path')
+            ->with('user:id,name,username,profile_photo_path')
             ->orderByDesc('acknowledged_at')
             ->get();
 

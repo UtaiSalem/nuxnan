@@ -5,7 +5,7 @@ import { Icon } from '@iconify/vue'
 interface MemberOption {
   userId: number
   name: string
-  email: string
+  username: string
   avatar: string | null
   raw: any
 }
@@ -51,7 +51,7 @@ const toOption = (item: any): MemberOption | null => {
   return {
     userId,
     name: user?.name ?? item?.member_name ?? item?.name ?? `User #${userId}`,
-    email: user?.email ?? item?.email ?? '',
+    username: user?.username ?? item?.username ?? '',
     avatar: user?.profile_photo_url ?? user?.profile_photo_path ?? item?.member_avatar ?? item?.profile_photo_url ?? null,
     raw: item,
   }
@@ -227,7 +227,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="min-w-0">
           <div class="font-medium text-gray-900 dark:text-white truncate">{{ member.name }}</div>
-          <div v-if="member.email" class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ member.email }}</div>
+          <div v-if="member.username" class="text-xs text-gray-500 dark:text-gray-400 truncate">{{ member.username }}</div>
         </div>
       </button>
     </div>

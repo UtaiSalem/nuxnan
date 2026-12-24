@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Resources\Earn\DonateResource;
 use App\Http\Resources\PublicLeaderboardUserResource;
+use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserResource;
 use App\Models\Donate;
 use App\Models\User;
@@ -138,7 +139,9 @@ class PublicUserDataLeakTest extends TestCase
 
         $data = (new DonateResource($donate))->toArray($request);
 
-        $this->assertInstanceOf(PublicLeaderboardUserResource::class, $data['donor']);
+        // D9: personal_code เปิดเผยได้เฉพาะหน้าแรก เอนด์พอยต์อื่นได้เรซอร์สสาธารณะที่ไม่มีรหัส
+        $this->assertInstanceOf(PublicUserResource::class, $data['donor']);
+        $this->assertArrayNotHasKey('personal_code', $data['donor']->resolve($request));
         $this->assertMissingKeys($data['donor']->resolve($request), ['email', 'phone', 'phone_number', 'wallet'], 'stranger.donor');
         $this->assertInstanceOf(MissingValue::class, $data['transaction_id']);
 
@@ -152,7 +155,18 @@ class PublicUserDataLeakTest extends TestCase
 
         $guestData = (new DonateResource($donate))->toArray($guestRequest);
 
-        $this->assertInstanceOf(PublicLeaderboardUserResource::class, $guestData['donor']);
+        $this->assertInstanceOf(PublicUserResource::class, $guestData['donor']);
+        $this->assertArrayNotHasKey('personal_code', $guestData['donor']->resolve($guestRequest));
         $this->assertInstanceOf(MissingValue::class, $guestData['transaction_id']);
+
+        // ข้อยกเว้นที่เจ้าของโปรเจคสั่งให้คงไว้ (2026-12-23): หน้าแรกยังแสดง personal_code
+        // WelcomeController เป็นที่เดียวที่ตั้งธงนี้ เทสต์นี้กันไม่ให้ใครเผลอปิดมัน
+        $welcomeRequest = Request::create('/');
+        $welcomeRequest->setUserResolver(fn () => $this->recipient);
+        $welcomeRequest->attributes->set('donate_show_personal_code', true);
+
+        $welcomeData = (new DonateResource($donate))->toArray($welcomeRequest);
+        $this->assertInstanceOf(PublicLeaderboardUserResource::class, $welcomeData['donor']);
+        $this->assertArrayHasKey('personal_code', $welcomeData['donor']->resolve($welcomeRequest));
     }
 }

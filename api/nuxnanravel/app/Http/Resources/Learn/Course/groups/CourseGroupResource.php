@@ -81,7 +81,6 @@ class CourseGroupResource extends JsonResource
                         'id' => $user->id,
                         'name' => $user->name,
                         'avatar' => $avatarUrl,
-                        ...($canSeePrivate ? ['email' => $user->email] : []),
                     ] : null,
                     'avatar' => $avatarUrl,
                     'name' => $member->member_name ?? $user?->name ?? 'Unknown User',

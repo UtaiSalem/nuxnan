@@ -150,7 +150,7 @@ const close = () => {
               <input
                 v-model="searchQuery"
                 type="text"
-                placeholder="ค้นหาด้วยชื่อ, อีเมล, หรือรหัสอ้างอิง..."
+                placeholder="ค้นหาด้วยชื่อ, ชื่อผู้ใช้, หรือรหัสอ้างอิง..."
                 class="w-full pl-10 pr-4 py-3 rounded-xl bg-gray-50 dark:bg-vikinger-dark-100 text-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-vikinger-purple/50"
               />
               <Icon 
@@ -199,7 +199,7 @@ const close = () => {
                     <h4 class="font-medium text-gray-900 dark:text-white">{{ user.name }}</h4>
                     <div class="flex items-center gap-2 text-sm text-gray-500">
                       <span v-if="user.reference_code">@{{ user.reference_code }}</span>
-                      <span v-if="user.email">{{ user.email }}</span>
+                      <span v-if="user.username">{{ user.username }}</span>
                     </div>
                   </div>
                 </div>

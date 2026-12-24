@@ -987,7 +987,7 @@ const getRoleBadge = (member: any) => {
                 v-model="searchQuery"
                 @input="onSearch"
                 type="text"
-                placeholder="ค้นหาชื่อ, อีเมล, รหัสนักเรียน..."
+                placeholder="ค้นหาชื่อ, ชื่อผู้ใช้, รหัสนักเรียน..."
                 class="w-full pl-10 pr-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-700/50 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
               />
             </div>

@@ -615,7 +615,7 @@ class SchoolEventController extends Controller
         }
 
         $registrations = $event->registrations()
-            ->with('user:id,name,email,profile_photo_path')
+            ->with('user:id,name,username,profile_photo_path')
             ->orderBy('created_at')
             ->paginate($request->get('per_page', 20));
 
@@ -657,7 +657,7 @@ class SchoolEventController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Registration confirmed',
-            'data' => $registration->load('user:id,name,email'),
+            'data' => $registration->load('user:id,name,username'),
         ]);
     }
 

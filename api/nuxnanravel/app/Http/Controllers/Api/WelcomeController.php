@@ -12,11 +12,12 @@ use App\Models\Lesson;
 use App\Models\Post;
 use App\Models\User;
 use App\Models\VisitorCounter;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class WelcomeController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         try {
             // Increment visitor counter
@@ -33,6 +34,9 @@ class WelcomeController extends Controller
 
             // route นี้เป็นสาธารณะ (ไม่ต้องล็อกอิน) — ข้อมูลผู้ใช้ต้องผ่าน resource สาธารณะเท่านั้น
             // ห้ามกลับไปใช้ UserResource ที่นี่ (มันส่ง email / เบอร์โทร / wallet)
+            // หน้าแรกเป็นที่เดียวที่แสดง personal_code ของผู้บริจาค (มติเจ้าของโปรเจค 2026-12-23)
+            $request->attributes->set('donate_show_personal_code', true);
+
             return response()->json([
                 'usersCount' => User::count(),
                 'coursesCount' => Course::count(),

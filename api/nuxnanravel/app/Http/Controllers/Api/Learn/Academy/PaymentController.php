@@ -31,7 +31,7 @@ class PaymentController extends Controller
     {
         $query = Payment::where('academy_id', $academy->id)
             ->with([
-                'user:id,name,email,profile_photo_path',
+                'user:id,name,username,profile_photo_path',
                 'tuitionFee:id,invoice_number,net_amount',
                 'paymentMethod:id,name',
             ]);
@@ -78,7 +78,7 @@ class PaymentController extends Controller
     public function show(Academy $academy, Payment $payment): JsonResponse
     {
         $payment->load([
-            'user:id,name,email,profile_photo_path',
+            'user:id,name,username,profile_photo_path',
             'tuitionFee.items',
             'paymentMethod',
             'confirmedBy:id,name',

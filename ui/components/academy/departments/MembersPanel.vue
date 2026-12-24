@@ -63,7 +63,7 @@
                       <p class="font-medium text-gray-900 dark:text-white truncate max-w-[150px] sm:max-w-xs" :title="member.name">{{ member.name }}</p>
                       <span v-if="member.id === headUserId" class="flex-shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-900/50 dark:text-amber-300">หัวหน้าฝ่าย</span>
                     </div>
-                    <p class="text-xs text-gray-500 truncate max-w-[150px] sm:max-w-xs" :title="member.email">{{ member.email || '-' }}</p>
+                    <p class="text-xs text-gray-500 truncate max-w-[150px] sm:max-w-xs" :title="member.username">{{ member.username || '-' }}</p>
                   </div>
                 </div>
               </td>
@@ -123,7 +123,7 @@ const filteredMembers = computed(() => {
     let match = true
     if (search.value) {
       const s = search.value.toLowerCase()
-      match = (m.name || '').toLowerCase().includes(s) || (m.email || '').toLowerCase().includes(s)
+      match = (m.name || '').toLowerCase().includes(s) || (m.username || '').toLowerCase().includes(s)
     }
     if (match && roleFilter.value !== 'all') {
       match = m.role === roleFilter.value

@@ -24,7 +24,7 @@ interface AcademyMember {
   graduation_date?: string
   note_comment?: string
   created_at?: string
-  user?: { email?: string } | null
+  user?: { email?: string; username?: string } | null
   student?: { student_id: string; current_classroom?: string; class_level?: string; class_section?: string } | null
   inviter?: { name: string } | null
 }
@@ -297,7 +297,7 @@ function closeModal() {
                     {{ member.member_name }}
                   </h4>
                   <p class="text-sm text-gray-500 dark:text-gray-400">
-                    {{ member.member_code || member.user?.email || '-' }}
+                    {{ member.member_code || member.user?.username || '-' }}
                   </p>
                   <div class="mt-2 flex items-center gap-2">
                     <span 

@@ -129,7 +129,7 @@ class CourseAdminController extends Controller
 
         $users = User::where(function ($q) use ($query) {
             $q->where('name', 'like', "%{$query}%")
-                ->orWhere('email', 'like', "%{$query}%")
+                ->orWhere('username', 'like', "%{$query}%")
                 ->orWhere('reference_code', 'like', "%{$query}%");
         })
             ->whereNotIn('id', $excludeIds)

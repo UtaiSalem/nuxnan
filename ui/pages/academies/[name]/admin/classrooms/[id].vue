@@ -571,7 +571,7 @@ const fetchAvailableUsers = async () => {
         .map((u: any) => ({
           id: u.user_id || u.user?.id,
           name: u.member_name || u.user?.name || u.name || '-',
-          email: u.user?.email || u.email || '',
+          username: u.user?.username || u.username || '',
           avatar: u.member_avatar || u.user?.profile_photo_url || '',
         }))
     }
@@ -984,7 +984,7 @@ onMounted(async () => {
                 </div>
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-base font-bold text-slate-900 dark:text-white">{{ homeroomTeacher?.name || 'ยังไม่ได้กำหนด' }}</p>
-                  <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ homeroomTeacher?.email || '—' }}</p>
+                  <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ homeroomTeacher?.username || '—' }}</p>
                 </div>
               </div>
               <div class="mt-4 flex items-center justify-end gap-2">
@@ -1425,7 +1425,7 @@ onMounted(async () => {
                 </div>
                 <div>
                   <h4 class="font-extrabold text-slate-950 dark:text-white text-base">{{ member.name || member.user?.name || '-' }}</h4>
-                  <p class="text-xs text-slate-400 font-mono mt-0.5">{{ member.user?.email || member.email || '—' }}</p>
+                  <p class="text-xs text-slate-400 font-mono mt-0.5">{{ member.member_code || member.user?.username || '—' }}</p>
                 </div>
               </div>
               
@@ -2035,7 +2035,7 @@ onMounted(async () => {
                   <input
                     v-model="searchQueryMember"
                     type="text"
-                    placeholder="ค้นหาชื่อหรืออีเมลบุคลากร..."
+                    placeholder="ค้นหาชื่อหรือชื่อผู้ใช้บุคลากร..."
                     class="w-full pl-9 pr-4 py-2.5 border border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm outline-none focus:ring-2 focus:ring-primary-500"
                   />
                   <Icon icon="fluent:search-24-regular" class="absolute left-3 top-3 h-4 w-4 text-slate-400" />
@@ -2068,7 +2068,7 @@ onMounted(async () => {
                 >
                   <div class="min-w-0">
                     <h4 class="font-bold text-slate-900 dark:text-white text-sm truncate">{{ user.name }}</h4>
-                    <p class="text-xs text-slate-400 font-mono mt-0.5 truncate">{{ user.email }}</p>
+                    <p class="text-xs text-slate-400 font-mono mt-0.5 truncate">{{ user.username || '-' }}</p>
                   </div>
                   
                   <button

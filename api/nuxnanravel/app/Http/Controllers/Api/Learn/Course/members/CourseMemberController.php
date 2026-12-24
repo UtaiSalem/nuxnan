@@ -86,12 +86,12 @@ class CourseMemberController extends Controller
             $query->where('group_id', $request->group_id);
         }
 
-        // Search by name or email
+        // Search by name or username (D9: ค้นด้วยอีเมลได้เฉพาะผู้ดูแลแพลตฟอร์ม)
         if ($request->has('search') && $request->search) {
             $searchTerm = '%'.$request->search.'%';
             $query->whereHas('user', function ($q) use ($searchTerm) {
                 $q->where('name', 'like', $searchTerm)
-                    ->orWhere('email', 'like', $searchTerm);
+                    ->orWhere('username', 'like', $searchTerm);
             });
         }
 
@@ -1607,12 +1607,12 @@ class CourseMemberController extends Controller
             $query->where('group_id', $request->group_id);
         }
 
-        // Search by name or email
+        // Search by name or username (D9: ค้นด้วยอีเมลได้เฉพาะผู้ดูแลแพลตฟอร์ม)
         if ($request->has('search') && $request->search) {
             $searchTerm = '%'.$request->search.'%';
             $query->whereHas('user', function ($q) use ($searchTerm) {
                 $q->where('name', 'like', $searchTerm)
-                    ->orWhere('email', 'like', $searchTerm);
+                    ->orWhere('username', 'like', $searchTerm);
             });
         }
 

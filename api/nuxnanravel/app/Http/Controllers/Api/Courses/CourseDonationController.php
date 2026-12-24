@@ -38,9 +38,6 @@ class CourseDonationController extends Controller
         // Members need to see who funded the course before they claim from it.
         abort_unless($privileged || CourseMember::where('course_id', $course->id)->where('user_id', $user->id)->exists(), 403);
 
-        // Donor contact details stay with the course owner and platform admins.
-        $request->attributes->set('course_donate_contact_visible', $privileged);
-
         $query = CourseDonate::where('course_id', $course->id);
         if (! $privileged) {
             $query->whereIn('status', [CourseDonate::STATUS_APPROVED, CourseDonate::STATUS_COMPLETED]);

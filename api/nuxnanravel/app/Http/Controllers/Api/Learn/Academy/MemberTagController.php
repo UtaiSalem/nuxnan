@@ -171,7 +171,7 @@ class MemberTagController extends Controller
         $perPage = min($request->get('per_page', 20), 100);
 
         $members = $tag->members()
-            ->with(['user:id,name,profile_photo_path,email', 'role:id,name,display_name'])
+            ->with(['user:id,name,username,profile_photo_path,reference_code', 'academyRole:id,name,display_name_th'])
             ->paginate($perPage);
 
         return response()->json([
@@ -188,12 +188,11 @@ class MemberTagController extends Controller
                         'id' => $member->user->id,
                         'name' => $member->user->name,
                         'avatar' => $member->user->profile_photo_path,
-                        'email' => $member->user->email,
                     ] : null,
-                    'role' => $member->role ? [
-                        'id' => $member->role->id,
-                        'name' => $member->role->name,
-                        'display_name' => $member->role->display_name,
+                    'role' => $member->academyRole ? [
+                        'id' => $member->academyRole->id,
+                        'name' => $member->academyRole->name,
+                        'display_name' => $member->academyRole->display_name_th,
                     ] : null,
                     'status' => $member->status,
                     'assigned_at' => $member->pivot->created_at,

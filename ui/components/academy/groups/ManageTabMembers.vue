@@ -27,7 +27,7 @@ const normalizeMember = (item: any) => ({
   id: item?.id,
   userId: item?.id,
   name: item?.name ?? `User #${item?.id ?? 'Unknown'}`,
-  email: item?.email ?? '',
+  username: item?.username ?? '',
   avatar: item?.profile_photo_url ?? item?.profile_photo_path ?? null,
   role: item?.pivot?.role ?? item?.role ?? 'student',
 })
@@ -40,7 +40,7 @@ const filteredMembers = computed(() => {
 
   return members.value.filter((member) =>
     member.name.toLowerCase().includes(keyword)
-      || member.email.toLowerCase().includes(keyword),
+      || (member.username || '').toLowerCase().includes(keyword),
   )
 })
 
@@ -158,7 +158,7 @@ const handleRemove = async (member: any) => {
         </div>
         <div class="flex-1 min-w-0">
           <div class="font-medium text-gray-900 dark:text-white truncate">{{ member.name }}</div>
-          <div class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ member.email }}</div>
+          <div class="text-sm text-gray-500 dark:text-gray-400 truncate">{{ member.username || '-' }}</div>
         </div>
         <select
           :value="member.role"

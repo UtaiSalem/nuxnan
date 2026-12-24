@@ -284,7 +284,7 @@ const getStatusBadge = (status: string) => {
                     </div>
                     <div>
                       <div class="font-medium text-gray-900 dark:text-white">{{ student.user?.displayname }}</div>
-                      <div class="text-sm text-gray-500 dark:text-gray-400">{{ student.user?.email }}</div>
+                      <div class="text-sm text-gray-500 dark:text-gray-400">{{ student.student_id || student.user?.username || '-' }}</div>
                     </div>
                   </div>
                 </td>
@@ -429,9 +429,9 @@ const getStatusBadge = (status: string) => {
                 </div>
               </div>
               <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
-                <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">อีเมล</div>
+                <div class="text-sm text-gray-500 dark:text-gray-400 mb-1">รหัสนักเรียน / ชื่อผู้ใช้</div>
                 <div class="font-medium text-gray-900 dark:text-white text-sm">
-                  {{ selectedStudent.user?.email || '-' }}
+                  {{ selectedStudent.student_id || selectedStudent.user?.username || '-' }}
                 </div>
               </div>
               <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">

@@ -945,7 +945,7 @@ class CourseController extends Controller
         // role 1=student, 2=student_leader; exclude teacher(3)/admin(4)/owner
         $query = $course->courseMembers()
             ->whereIn('role', [1, 2])
-            ->with(['user:id,name,email,profile_photo_path']);
+            ->with(['user:id,name,username,profile_photo_path,reference_code']);
 
         // Filter by Group
         if ($request->has('group_id') && $request->group_id && $request->group_id !== 'all') {
@@ -963,7 +963,7 @@ class CourseController extends Controller
                 $q->where('member_name', 'like', $searchTerm)
                     ->orWhereHas('user', function ($uq) use ($searchTerm) {
                         $uq->where('name', 'like', $searchTerm)
-                            ->orWhere('email', 'like', $searchTerm);
+                            ->orWhere('username', 'like', $searchTerm);
                     })->orWhere('member_code', 'like', $searchTerm)
                     ->orWhereRaw('order_number LIKE ?', ["%{$request->search}%"]);
             });
@@ -1036,6 +1036,7 @@ class CourseController extends Controller
             $finalGrade = $member->edited_grade ?? $realtimeGrade;
             $finalGradeName = CourseMember::getGradeNameFromGrade($finalGrade);
 
+            $member->makeHidden('member_email');
             $courseMembersProgress[] = [
                 'member' => $member,
                 'lessons_completed' => $breakdown->lessonsCompleted,

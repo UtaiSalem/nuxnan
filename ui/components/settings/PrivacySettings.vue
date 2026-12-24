@@ -12,12 +12,12 @@ const markClean = inject<() => void>('markClean', () => {})
 
 const isLoading = ref(false)
 
+// D9 (2026-12-24): เอาสวิตช์ แสดงอีเมล / แสดงเบอร์โทร / แสดงวันเกิด / แสดงที่อยู่ ออกแล้ว
+// เพราะฝั่ง API เลิกอ่านค่าพวกนี้ตั้งแต่ชาร์ด P — ข้อมูลติดต่อส่งให้เฉพาะเจ้าของบัญชีเอง
+// กับผู้ดูแลแพลตฟอร์ม ความเป็นเพื่อนไม่เข้าข่าย สวิตช์เดิมจึงกดแล้วไม่เกิดอะไรขึ้น
+// คอลัมน์ใน DB ยังอยู่ (ไม่ได้เขียน migration) ถ้าจะใส่กลับต้องแก้เรซอร์สฝั่ง API ก่อน
 const privacyForm = ref({
     profile_visibility: 'public', // public, friends, private
-    show_email: false,
-    show_phone: false,
-    show_birthdate: false,
-    show_location: false,
     allow_friend_requests: true,
     allow_messages: true,
     show_online_status: true,
@@ -57,10 +57,6 @@ function hydrateForm(data: any) {
   const p = data.profile
   privacyForm.value = {
     profile_visibility: p.privacy_settings || 'public',
-    show_email: p.show_email ?? false,
-    show_phone: p.show_phone ?? false,
-    show_birthdate: p.show_birthdate ?? false,
-    show_location: p.show_location ?? false,
     allow_friend_requests: p.allow_friend_requests ?? true,
     allow_messages: p.allow_messages ?? true,
     show_online_status: p.show_online_status ?? true,
@@ -87,10 +83,6 @@ async function savePrivacySettings() {
     try {
         const res = await api.post<any>('/api/settings/profile', {
             privacy_settings: privacyForm.value.profile_visibility,
-            show_email: privacyForm.value.show_email,
-            show_phone: privacyForm.value.show_phone,
-            show_birthdate: privacyForm.value.show_birthdate,
-            show_location: privacyForm.value.show_location,
             allow_friend_requests: privacyForm.value.allow_friend_requests,
             allow_messages: privacyForm.value.allow_messages,
             show_online_status: privacyForm.value.show_online_status,
@@ -151,75 +143,6 @@ async function savePrivacySettings() {
                         <Icon icon="fluent:checkmark-circle-24-filled" :class="`text-${option.color}-500`" />
                     </div>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Personal Information Visibility -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-        <div class="p-6 border-b border-gray-100 dark:border-gray-700 bg-purple-50/30 dark:bg-purple-900/10">
-            <h3 class="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                <Icon icon="fluent:person-info-24-regular" class="text-purple-500" />
-                การแสดงข้อมูลส่วนตัว
-            </h3>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">ควบคุมว่าจะแสดงข้อมูลใดให้ผู้อื่นเห็น</p>
-        </div>
-
-        <div class="p-6 space-y-4">
-            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
-                <div class="flex items-center gap-3">
-                    <Icon icon="fluent:mail-24-regular" class="text-gray-500 w-5 h-5" />
-                    <div>
-                        <p class="font-medium text-gray-900 dark:text-white">แสดงอีเมล</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">อนุญาตให้ผู้อื่นเห็นอีเมลของคุณ</p>
-                    </div>
-                </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" v-model="privacyForm.show_email" class="sr-only peer" />
-                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-                </label>
-            </div>
-
-            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
-                <div class="flex items-center gap-3">
-                    <Icon icon="fluent:call-24-regular" class="text-gray-500 w-5 h-5" />
-                    <div>
-                        <p class="font-medium text-gray-900 dark:text-white">แสดงเบอร์โทรศัพท์</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">อนุญาตให้ผู้อื่นเห็นเบอร์โทรศัพท์ของคุณ</p>
-                    </div>
-                </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" v-model="privacyForm.show_phone" class="sr-only peer" />
-                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-                </label>
-            </div>
-
-            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
-                <div class="flex items-center gap-3">
-                    <Icon icon="fluent:calendar-24-regular" class="text-gray-500 w-5 h-5" />
-                    <div>
-                        <p class="font-medium text-gray-900 dark:text-white">แสดงวันเกิด</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">อนุญาตให้ผู้อื่นเห็นวันเกิดของคุณ</p>
-                    </div>
-                </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" v-model="privacyForm.show_birthdate" class="sr-only peer" />
-                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-                </label>
-            </div>
-
-            <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/50 rounded-xl">
-                <div class="flex items-center gap-3">
-                    <Icon icon="fluent:location-24-regular" class="text-gray-500 w-5 h-5" />
-                    <div>
-                        <p class="font-medium text-gray-900 dark:text-white">แสดงที่อยู่</p>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">อนุญาตให้ผู้อื่นเห็นที่อยู่ของคุณ</p>
-                    </div>
-                </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" v-model="privacyForm.show_location" class="sr-only peer" />
-                    <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
-                </label>
             </div>
         </div>
     </div>

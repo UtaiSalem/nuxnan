@@ -120,7 +120,7 @@ class CourseMemberListPrivacyTest extends TestCase
         }
     }
 
-    public function test_student_sees_ranking_but_only_own_email_and_attendance(): void
+    public function test_student_sees_ranking_but_no_contact_details_and_only_own_attendance(): void
     {
         $this->login('student');
         $response = $this->getJson($this->url('feeds'))->assertOk();
@@ -128,7 +128,7 @@ class CourseMemberListPrivacyTest extends TestCase
         $rows = $response->json('courseGroups.0.members');
         $own = $this->row($rows, 'student');
         $other = $this->row($rows, 'classmate');
-        $this->assertSame($this->users['student']->email, $own['user']['email']);
+        $this->assertArrayNotHasKey('email', $own['user']);
         $this->assertArrayHasKey('eligibility_status', $own);
         $this->assertArrayHasKey('absence_percent', $own);
         $this->assertArrayNotHasKey('email', $other['user']);
@@ -159,7 +159,7 @@ class CourseMemberListPrivacyTest extends TestCase
         foreach (['feeds' => 'ungroupedMembers', 'groups' => 'ungrouped_members'] as $endpoint => $key) {
             $response = $this->getJson($this->url($endpoint))->assertOk();
             $own = $this->row($response->json($key), 'student');
-            $this->assertSame($this->users['student']->email, $own['user']['email']);
+            $this->assertArrayNotHasKey('email', $own['user']);
             $this->assertEquals($this->members['student']->fresh()->attendance_rate ?? 0, $own['attendance_rate']);
             if ($endpoint === 'groups') {
                 $this->assertSame('ineligible', $own['eligibility_status']);
@@ -168,7 +168,7 @@ class CourseMemberListPrivacyTest extends TestCase
         }
     }
 
-    public function test_board_admins_see_every_members_private_fields(): void
+    public function test_board_admins_see_eligibility_but_no_contact_details(): void
     {
         foreach (['owner', 'instructor', 'admin', 'super'] as $name) {
             $this->login($name);
@@ -178,12 +178,12 @@ class CourseMemberListPrivacyTest extends TestCase
             $this->assertNotEmpty($rows);
             foreach ($rows as $row) {
                 $this->assertIsArray($row['user']);
-                $this->assertArrayHasKey('email', $row['user']);
+                $this->assertArrayNotHasKey('email', $row['user']);
                 $this->assertArrayHasKey('eligibility_status', $row);
                 $this->assertArrayHasKey('absence_percent', $row);
             }
             $ungrouped = $this->row($feed->json('ungroupedMembers'), 'ungrouped');
-            $this->assertSame($this->users['ungrouped']->email, $ungrouped['user']['email']);
+            $this->assertArrayNotHasKey('email', $ungrouped['user']);
             $this->assertNotNull($ungrouped['attendance_rate']);
 
             $groups = $this->getJson($this->url('groups'))->assertOk();
@@ -192,12 +192,12 @@ class CourseMemberListPrivacyTest extends TestCase
             $this->assertNotEmpty($rows);
             foreach ($rows as $row) {
                 $this->assertIsArray($row['user']);
-                $this->assertArrayHasKey('email', $row['user']);
+                $this->assertArrayNotHasKey('email', $row['user']);
                 $this->assertSame('ineligible', $row['eligibility_status']);
                 $this->assertEquals(100, $row['absence_percent']);
             }
             $ungrouped = $this->row($groups->json('ungrouped_members'), 'ungrouped');
-            $this->assertSame($this->users['ungrouped']->email, $ungrouped['user']['email']);
+            $this->assertArrayNotHasKey('email', $ungrouped['user']);
             $this->assertSame('ineligible', $ungrouped['eligibility_status']);
             $this->assertEquals(100, $ungrouped['absence_percent']);
         }
@@ -226,7 +226,8 @@ class CourseMemberListPrivacyTest extends TestCase
                     $this->assertSame('ineligible', $own['eligibility_status']);
                     $this->assertEquals(100, $own['absence_percent']);
                 } else {
-                    $this->assertSame($this->users['classmate']->email, $other['user']['email']);
+                    // D9: ครู/เจ้าของคอร์ส/ผู้ดูแลกระดาน ไม่เข้าข่ายผู้มีสิทธิ์เห็นข้อมูลติดต่อ
+                    $this->assertArrayNotHasKey('email', $other['user']);
                     $this->assertSame($this->members['classmate']->fresh()->member_email, $other['member_email']);
                     $this->assertSame('ineligible', $other['eligibility_status']);
                     $this->assertEquals(100, $other['absence_percent']);

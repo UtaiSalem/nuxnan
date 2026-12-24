@@ -354,14 +354,13 @@ class CourseCompletionController extends Controller
     {
         $this->authorize('manage', $course);
 
-        $members = $course->members()
-            ->with('user:id,name,email,student_id')
+        $members = $course->courseMembers()
+            ->with('user:id,name')
             ->get()
             ->map(function ($member) {
                 return [
-                    'student_id' => $member->user->student_id ?? $member->user->id,
-                    'name' => $member->user->name,
-                    'email' => $member->user->email,
+                    'student_id' => $member->member_code ?? $member->user_id,
+                    'name' => $member->user->name ?? $member->member_name,
                     'total_score' => $member->final_percentage ?? $member->draft_percentage,
                     'grade' => $member->final_grade ?? $member->draft_grade,
                     'grade_point' => $member->final_grade_point ?? $member->draft_grade_point,

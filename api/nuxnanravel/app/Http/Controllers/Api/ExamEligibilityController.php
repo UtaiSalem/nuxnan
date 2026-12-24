@@ -460,7 +460,7 @@ class ExamEligibilityController extends Controller
 
         $requests = ExamEligibilityOverride::where('course_id', $course->id)
             ->where('status', 'pending')
-            ->with(['student:id,name,profile_photo_path,email', 'courseMember'])
+            ->with(['student:id,name,username,profile_photo_path', 'courseMember'])
             ->orderBy('created_at', 'desc')
             ->get();
 

@@ -293,7 +293,7 @@ class AcademyGroupController extends Controller
      */
     public function pendingMembers(AcademyGroup $academyGroup)
     {
-        $pending = AcademyGroupMember::with('user:id,name,email,profile_photo_path')
+        $pending = AcademyGroupMember::with('user:id,name,username,profile_photo_path')
             ->where('academy_group_id', $academyGroup->id)
             ->where('status', 1)
             ->get();

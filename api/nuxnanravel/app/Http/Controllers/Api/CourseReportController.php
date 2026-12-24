@@ -95,7 +95,7 @@ class CourseReportController extends Controller
 
         // Get course members with scores
         $query = $course->courseMembers()
-            ->with(['user:id,name,email,profile_photo_path', 'group:id,name']);
+            ->with(['user:id,name,profile_photo_path', 'group:id,name']);
 
         if ($groupId) {
             $query->where('group_id', $groupId);
@@ -147,7 +147,7 @@ class CourseReportController extends Controller
 
         // Get members
         $membersQuery = $course->courseMembers()
-            ->with(['user:id,name,email', 'group:id,name']);
+            ->with(['user:id,name', 'group:id,name']);
 
         if ($groupId) {
             $membersQuery->where('group_id', $groupId);
@@ -180,7 +180,7 @@ class CourseReportController extends Controller
         $groupId = $request->get('group_id');
 
         $membersQuery = $course->courseMembers()
-            ->with(['user:id,name,email', 'group:id,name']);
+            ->with(['user:id,name', 'group:id,name']);
 
         if ($groupId) {
             $membersQuery->where('group_id', $groupId);
@@ -209,7 +209,7 @@ class CourseReportController extends Controller
         $groupId = $request->get('group_id');
 
         $membersQuery = $course->courseMembers()
-            ->with(['user:id,name,email,profile_photo_path', 'group:id,name']);
+            ->with(['user:id,name,profile_photo_path', 'group:id,name']);
 
         if ($groupId) {
             $membersQuery->where('group_id', $groupId);
@@ -254,7 +254,7 @@ class CourseReportController extends Controller
         $this->authorize('manage', $course);
 
         $certificates = CourseCertificate::where('course_id', $course->id)
-            ->with(['member.user:id,name,email', 'member.group:id,name'])
+            ->with(['member.user:id,name', 'member.group:id,name'])
             ->orderBy('issued_at')
             ->get();
 
@@ -263,7 +263,6 @@ class CourseReportController extends Controller
                 'certificate_number' => $cert->certificate_number,
                 'verification_code' => $cert->verification_code,
                 'student_name' => $cert->member->user->name ?? '-',
-                'student_email' => $cert->member->user->email ?? '-',
                 'group' => $cert->member->group->name ?? '-',
                 'grade' => $cert->grade,
                 'issued_at' => $cert->issued_at?->format('d/m/Y'),
@@ -308,7 +307,6 @@ class CourseReportController extends Controller
             $data[] = [
                 'member_code' => $member->member_code ?? '-',
                 'name' => $member->user->name ?? '-',
-                'email' => $member->user->email ?? '-',
                 'group' => $member->group->name ?? '-',
                 'achieved_score' => $member->achieved_score ?? 0,
                 'total_score' => $computedMaxTotal,

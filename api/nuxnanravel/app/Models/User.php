@@ -41,6 +41,10 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
     /** cache ผลของ isSuperAdmin() ต่อ instance (กัน roles-exists query ซ้ำตอน serialize ลิสต์) */
     protected ?bool $isSuperAdminMemo = null;
 
+    protected ?bool $isPlearndAdminMemo = null;
+
+    protected ?bool $isPlatformAdminMemo = null;
+
     public $incrementing = true;
 
     protected static ?bool $permissionsSchemaReady = null;
@@ -110,6 +114,12 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
         'remember_token',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        // D9 ชาร์ด G2 — ตาข่ายชั้นสุดท้าย: โค้ดที่คืนโมเดลดิบออก JSON ต้องไม่ทำข้อมูลติดต่อหลุด
+        // เปิดกลับได้ทางเดียวคือ App\Support\ContactVisibility ซึ่งกั้นด้วย isPlatformAdmin()
+        'email',
+        'phone_number',
+        'personal_code',
+        'wallet',
     ];
 
     /**
@@ -702,12 +712,27 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
 
     public function isPlearndAdmin(): bool
     {
+        if ($this->isPlearndAdminMemo !== null) {
+            return $this->isPlearndAdminMemo;
+        }
+
         // ถ้า eager-load plearndAdmin มาแล้ว ใช้ในหน่วยความจำ (เลี่ยง N+1 ในลิสต์) — ไม่งั้น query
         $isAdmin = $this->relationLoaded('plearndAdmin')
             ? $this->plearndAdmin !== null
             : PlearndAdmin::where('user_id', $this->id)->exists();
 
-        return $isAdmin && $this->hasVerifiedEmail();
+        return $this->isPlearndAdminMemo = $isAdmin && $this->hasVerifiedEmail();
+    }
+
+    /**
+     * ผู้ดูแลแพลตฟอร์ม = plearnd admin หรือ super admin
+     *
+     * แคชผลไว้ในอินสแตนซ์เพราะในลิสต์หนึ่งหน้า UserResource ถูกสร้างหลายสิบตัว
+     * แต่ "ผู้ชม" เป็นคนเดียวกันทั้งรีเควสต์ ถ้าไม่แคชจะยิง query ตรวจสิทธิ์ซ้ำทีละแถว
+     */
+    public function isPlatformAdmin(): bool
+    {
+        return $this->isPlatformAdminMemo ??= ($this->isPlearndAdmin() || $this->isSuperAdmin());
     }
 
     public function getIsPlearndAdminAttribute()

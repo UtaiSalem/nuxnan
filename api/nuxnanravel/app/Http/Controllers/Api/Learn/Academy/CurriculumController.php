@@ -128,7 +128,7 @@ class CurriculumController extends Controller
         $curriculum->load([
             'curriculumCourses.course:id,name,code,credit_units,description',
             'curriculumStudents' => function ($q) {
-                $q->where('status', 'active')->with('user:id,name,email,profile_photo_path');
+                $q->where('status', 'active')->with('user:id,name,username,profile_photo_path');
             },
         ]);
 
@@ -415,7 +415,7 @@ class CurriculumController extends Controller
         $this->authorizeView($curriculum->academy);
 
         $query = $curriculum->curriculumStudents()
-            ->with('user:id,name,email,profile_photo_path');
+            ->with('user:id,name,username,profile_photo_path');
 
         // Filter by status
         if ($request->filled('status')) {
@@ -432,7 +432,7 @@ class CurriculumController extends Controller
             $search = $request->search;
             $query->whereHas('user', function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhere('username', 'like', "%{$search}%");
             });
         }
 
@@ -481,7 +481,7 @@ class CurriculumController extends Controller
             'expected_graduation' => now()->addYears($curriculum->duration_years ?? 1),
         ]);
 
-        $student->load('user:id,name,email,profile_photo_path');
+        $student->load('user:id,name,username,profile_photo_path');
 
         return response()->json([
             'success' => true,
@@ -569,7 +569,7 @@ class CurriculumController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'อัปเดตข้อมูลนักเรียนสำเร็จ',
-            'student' => $student->fresh()->load('user:id,name,email,profile_photo_path'),
+            'student' => $student->fresh()->load('user:id,name,username,profile_photo_path'),
         ]);
     }
 
