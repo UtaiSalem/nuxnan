@@ -114,6 +114,12 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
         'remember_token',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        // D9 ชาร์ด G2 — ตาข่ายชั้นสุดท้าย: โค้ดที่คืนโมเดลดิบออก JSON ต้องไม่ทำข้อมูลติดต่อหลุด
+        // เปิดกลับได้ทางเดียวคือ App\Support\ContactVisibility ซึ่งกั้นด้วย isPlatformAdmin()
+        'email',
+        'phone_number',
+        'personal_code',
+        'wallet',
     ];
 
     /**

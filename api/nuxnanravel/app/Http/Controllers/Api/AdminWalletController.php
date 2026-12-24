@@ -12,6 +12,7 @@ use App\Services\AuditLogService;
 use App\Services\WalletService;
 use App\Services\WithdrawalFundSourceService;
 use App\Support\BankAccountNameMatcher;
+use App\Support\ContactVisibility;
 use App\Support\TransactionReversal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -134,6 +135,8 @@ class AdminWalletController extends Controller
 
         $withdrawals->getCollection()->transform(fn (WalletTransaction $withdrawal) => $this->withAdminDestinationDetails($withdrawal));
 
+        ContactVisibility::revealOn($withdrawals->getCollection());
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -169,6 +172,8 @@ class AdminWalletController extends Controller
             ->where('status', WalletDepositRequest::STATUS_PENDING)
             ->orderBy('created_at', 'desc')
             ->paginate($perPage, ['*'], 'page', $page);
+
+        ContactVisibility::revealOn($depositRequests->getCollection());
 
         return response()->json([
             'success' => true,
@@ -206,6 +211,8 @@ class AdminWalletController extends Controller
                 'message' => 'Deposit request not found',
             ], 404);
         }
+
+        ContactVisibility::revealOn($depositRequest);
 
         return response()->json([
             'success' => true,
@@ -422,6 +429,8 @@ class AdminWalletController extends Controller
 
         $data = $this->withAdminDestinationDetails($transaction);
         $this->attachNameMismatch($data);
+
+        ContactVisibility::revealOn($data);
 
         return response()->json(['success' => true, 'data' => $data]);
     }
