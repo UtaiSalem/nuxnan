@@ -24,6 +24,16 @@
       ให้ผู้สมัครกรอกรหัสนี้ตอนสมัครสมาชิก
     </p>
 
+    <!-- ลิงก์ชวนสมัคร -->
+    <p
+      class="text-[10px] leading-snug break-all text-center mb-2.5 px-2 py-1.5 rounded-lg font-mono"
+      :class="isDarkMode
+        ? 'bg-vikinger-dark-700/60 text-gray-400'
+        : 'bg-white/80 text-gray-500'"
+    >
+      {{ inviteUrl }}
+    </p>
+
     <!-- ปุ่ม actions -->
     <div class="flex gap-2">
       <!-- คัดลอกรหัส -->
@@ -50,6 +60,20 @@
         {{ copiedLink ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์' }}
       </button>
     </div>
+
+    <!-- แชร์ลิงก์ -->
+    <button
+      v-if="canShare"
+      type="button"
+      @click="shareLink"
+      class="mt-2 w-full min-h-[44px] sm:min-h-0 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200"
+      :class="isDarkMode
+        ? 'bg-vikinger-purple/80 text-white hover:bg-vikinger-purple'
+        : 'bg-vikinger-purple text-white hover:bg-vikinger-purple/90'"
+    >
+      <Icon icon="fluent:share-24-regular" class="w-3.5 h-3.5 flex-shrink-0" />
+      <span>แชร์ลิงก์</span>
+    </button>
   </div>
 </template>
 
@@ -63,6 +87,20 @@ const props = defineProps<{
 
 const copied = ref(false)
 const copiedLink = ref(false)
+
+const requestOrigin = useRequestURL({ xForwardedHost: true }).origin
+
+const inviteUrl = computed(
+  () => `${requestOrigin}/auth?tab=register&ref=${encodeURIComponent(props.code)}`
+)
+
+const canShare = ref(false)
+onMounted(() => {
+  canShare.value =
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    (navigator.canShare?.({ url: inviteUrl.value }) ?? true)
+})
 
 const formattedCode = computed(() => {
   const c = props.code.replace(/\s/g, '')
@@ -79,11 +117,20 @@ const copyCode = async () => {
 
 const copyLink = async () => {
   try {
-    const origin = typeof window !== 'undefined' ? window.location.origin : ''
-    const url = `${origin}/auth?tab=register&ref=${props.code}`
-    await navigator.clipboard.writeText(url)
+    await navigator.clipboard.writeText(inviteUrl.value)
     copiedLink.value = true
     setTimeout(() => { copiedLink.value = false }, 2000)
+  } catch {}
+}
+
+const shareLink = async () => {
+  if (!import.meta.client) return
+  try {
+    await navigator.share({
+      title: 'ชวนสมัครสมาชิก',
+      text: 'สมัครสมาชิกด้วยรหัสผู้แนะนำของฉัน',
+      url: inviteUrl.value,
+    })
   } catch {}
 }
 </script>
