@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Learn\Academy;
 
-use App\Http\Resources\AcademyPostImageCommentResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 

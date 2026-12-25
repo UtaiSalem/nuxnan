@@ -3,7 +3,7 @@
 namespace App\Http\Resources\Learn\Academy;
 
 use App\Constants\AcademyGroupTypes;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use App\Models\EventRegistration;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -29,7 +29,7 @@ class AcademyPostResource extends JsonResource
                 ];
             }),
             'academy' => $this->academy ? new AcademyResource($this->academy) : null,
-            'author' => $this->user ? new UserResource($this->user) : null,
+            'author' => $this->user ? new PublicUserResource($this->user) : null,
             'content' => $this->content,
             'images' => $this->images,
             'imagesResources' => AcademyPostImageResource::collection($this->images),

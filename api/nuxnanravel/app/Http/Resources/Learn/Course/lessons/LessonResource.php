@@ -5,7 +5,7 @@ namespace App\Http\Resources\Learn\Course\lessons;
 use App\Http\Resources\Learn\Course\assignments\AssignmentResource;
 use App\Http\Resources\Learn\Course\info\CourseResource;
 use App\Http\Resources\Learn\Course\questions\QuestionResource;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use App\Models\CoursePointCampaign;
 use App\Models\CoursePointCampaignClaim;
 use App\Services\LessonAccessService;
@@ -93,7 +93,7 @@ class LessonResource extends JsonResource
 
         // ไม่ locked — ส่งข้อมูลครบ
         return array_merge($base, [
-            'creater' => new UserResource($this->user),
+            'creater' => new PublicUserResource($this->user),
             'course' => new CourseResource($this->course),
             'content' => $this->content,
             'youtube_url' => $this->youtube_url,

@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Learn\Course\questions;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use App\Models\Course;
 use App\Models\LessonAnswerQuestion;
 use App\Models\Question;
@@ -80,7 +80,7 @@ class QuestionResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'creator' => new UserResource($this->user),
+            'creator' => new PublicUserResource($this->user),
             'questionable_id' => $this->questionable_id,
             'questionable_type' => $this->questionable_type,
             'text' => $this->text,

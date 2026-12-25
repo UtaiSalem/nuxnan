@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\Learn\Course\admins;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use App\Models\Course;
 use App\Models\CourseInvitation;
 use App\Models\CourseMember;
@@ -138,7 +138,7 @@ class CourseAdminController extends Controller
 
         return response()->json([
             'success' => true,
-            'users' => UserResource::collection($users),
+            'users' => PublicUserResource::collection($users),
         ]);
     }
 

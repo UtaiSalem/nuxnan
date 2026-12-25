@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Earn;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,8 +22,8 @@ class DonateRecipientResource extends JsonResource
             'points_received' => 240, // แต้มที่ได้รับต่อครั้ง
 
             'donation' => new DonateResource($this->donation),
-            'user' => new UserResource($this->reciever), // เพิ่ม user สำหรับ FeedPost
-            'reciever' => new UserResource($this->reciever),
+            'user' => new PublicUserResource($this->reciever), // เพิ่ม user สำหรับ FeedPost
+            'reciever' => new PublicUserResource($this->reciever),
         ];
     }
 }

@@ -4,7 +4,7 @@ namespace App\Http\Resources\Play;
 
 use App\Http\Resources\Learn\Academy\AcademyPostResource;
 use App\Http\Resources\Learn\Course\posts\CoursePostResource;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,7 +19,7 @@ class ShareResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'user' => new UserResource($this->whenLoaded('user')),
+            'user' => new PublicUserResource($this->whenLoaded('user')),
             'shareable_type' => class_basename($this->shareable_type),
             'shareable_id' => $this->shareable_id,
             'shareable' => $this->getShareableResource(),
@@ -94,7 +94,7 @@ class ShareResource extends JsonResource
         return $comments->map(function ($comment) {
             return [
                 'id' => $comment->id,
-                'user' => new UserResource($comment->user),
+                'user' => new PublicUserResource($comment->user),
                 'content' => $comment->content,
                 'likes' => $comment->likes,
                 'dislikes' => $comment->dislikes,
