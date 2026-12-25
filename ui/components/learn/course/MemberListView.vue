@@ -91,7 +91,8 @@ const getMemberName = (member: Member) =>
 const getMemberAvatar = (member: Member) =>
   member.avatar || member.user?.avatar || member.user?.profile_photo_url || '/images/default-avatar.png'
 
-const getMemberEmail = (member: Member) =>
+// รหัสสมาชิก ถ้าไม่มีใช้ username แทน (ไม่ใช่อีเมล)
+const getMemberCodeOrUsername = (member: Member) =>
   member.member_code || member.user?.username || '-'
 
 const getMemberCode = (member: Member) =>
@@ -543,7 +544,7 @@ watch(() => props.viewMode, (val) => {
                       {{ getMemberName(member) }}
                     </p>
                     <p class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
-                      {{ getMemberEmail(member) }}
+                      {{ getMemberCodeOrUsername(member) }}
                     </p>
                   </div>
                 </div>
