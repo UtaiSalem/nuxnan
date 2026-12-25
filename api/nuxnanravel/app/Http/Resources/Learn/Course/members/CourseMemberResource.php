@@ -26,7 +26,6 @@ class CourseMemberResource extends JsonResource
             'user' => $canSeePrivate ? new UserResource($this->user)
                 : ($this->relationLoaded('user') && $this->user ? new PublicUserResource($this->user) : null),
             'member_name' => $this->member_name,
-            'member_email' => $canSeePrivate ? $this->member_email : null,
             'group' => $this->group,
             'access_expiry_date' => $this->access_expiry_date,
             'completion_date' => $this->completion_date,

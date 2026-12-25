@@ -157,7 +157,7 @@ const getMemberName = (member: any) => {
 // Member email
 const getMemberEmail = (member: any) => {
   const user = member.user || member.member
-  return member.member_code || member.member_email || user?.username || ''
+  return member.member_code || user?.username || ''
 }
 
 // Member code (student ID)
