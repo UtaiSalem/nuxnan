@@ -217,18 +217,17 @@ class CourseMemberListPrivacyTest extends TestCase
                     foreach (['email', 'phone', 'wallet'] as $key) {
                         $this->assertArrayNotHasKey($key, $other['user']);
                     }
-                    foreach (['member_email', 'can_take_exam', 'eligibility_status', 'absence_percent', 'eligibility_unlocked_at', 'unlock_options'] as $key) {
+                    foreach (['can_take_exam', 'eligibility_status', 'absence_percent', 'eligibility_unlocked_at', 'unlock_options'] as $key) {
                         $this->assertNull($other[$key]);
                     }
                     $own = $this->row($response->json('members'), 'student');
                     $this->assertSame($this->users['student']->email, $own['user']['email']);
-                    $this->assertSame($this->members['student']->fresh()->member_email, $own['member_email']);
                     $this->assertSame('ineligible', $own['eligibility_status']);
                     $this->assertEquals(100, $own['absence_percent']);
                 } else {
                     // D9: ครู/เจ้าของคอร์ส/ผู้ดูแลกระดาน ไม่เข้าข่ายผู้มีสิทธิ์เห็นข้อมูลติดต่อ
                     $this->assertArrayNotHasKey('email', $other['user']);
-                    $this->assertSame($this->members['classmate']->fresh()->member_email, $other['member_email']);
+                    $this->assertArrayNotHasKey('member_email', $other);
                     $this->assertSame('ineligible', $other['eligibility_status']);
                     $this->assertEquals(100, $other['absence_percent']);
                 }

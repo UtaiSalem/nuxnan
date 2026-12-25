@@ -928,7 +928,7 @@ watch(members, () => {
                             <img :src="getAvatarUrl(member.user, index)" class="w-7 h-7 rounded-full shrink-0" alt="" @error="onAvatarError($event, member.user, index)">
                             <div class="flex flex-col min-w-0">
                                 <span class="text-sm truncate max-w-[150px]">{{ member.member_name || member.user?.name }}</span>
-                                <span class="text-xs text-gray-400 truncate max-w-[150px]">{{ member.member_code || member.member_email || member.user?.username || '-' }}</span>
+                                <span class="text-xs text-gray-400 truncate max-w-[150px]">{{ member.member_code || member.user?.username || '-' }}</span>
                             </div>
                         </div>
                     </td>

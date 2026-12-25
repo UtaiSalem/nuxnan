@@ -154,10 +154,10 @@ const getMemberName = (member: any) => {
   return user?.name || member.member_name || 'Unknown User'
 }
 
-// Member email
-const getMemberEmail = (member: any) => {
+// รหัสสมาชิก ถ้าไม่มีใช้ username แทน (ไม่ใช่อีเมล — course_members ไม่เคยมีคอลัมน์อีเมล)
+const getMemberCodeOrUsername = (member: any) => {
   const user = member.user || member.member
-  return member.member_code || member.member_email || user?.username || ''
+  return member.member_code || user?.username || ''
 }
 
 // Member code (student ID)
@@ -251,8 +251,8 @@ const filteredMembers = computed(() => {
     list = list.filter((m: any) => {
       const name = getMemberName(m).toLowerCase()
       const code = String(getMemberCode(m)).toLowerCase()
-      const email = getMemberEmail(m).toLowerCase()
-      return name.includes(q) || code.includes(q) || email.includes(q)
+      const codeOrUsername = getMemberCodeOrUsername(m).toLowerCase()
+      return name.includes(q) || code.includes(q) || codeOrUsername.includes(q)
     })
   }
   return list.slice().sort((a: any, b: any) => (a.order_number || 9999) - (b.order_number || 9999))
@@ -630,7 +630,7 @@ onMounted(() => {
                       </span>
                     </template>
                   </div>
-                  <!-- Name + Email -->
+                  <!-- ชื่อ + รหัสสมาชิก -->
                   <div class="col-span-4 flex items-center gap-3 min-w-0">
                     <img 
                       :src="getMemberAvatar(member)" 
@@ -640,7 +640,7 @@ onMounted(() => {
                     <div class="min-w-0">
                       <p class="font-medium text-gray-900 dark:text-white truncate">{{ getMemberName(member) }}</p>
                       <p class="text-xs text-gray-400 dark:text-gray-500 truncate">
-                        {{ getMemberEmail(member) || `รหัส: ${getMemberCode(member)}` }}
+                        {{ getMemberCodeOrUsername(member) || `รหัส: ${getMemberCode(member)}` }}
                       </p>
                     </div>
                   </div>
@@ -825,7 +825,7 @@ onMounted(() => {
                   </span>
                 </div>
                 <p class="font-semibold text-gray-900 dark:text-white text-sm mt-2 truncate max-w-full">{{ getMemberName(member) }}</p>
-                <p v-if="getMemberEmail(member)" class="text-[11px] text-gray-400 dark:text-gray-500 truncate max-w-full">{{ getMemberEmail(member) }}</p>
+                <p v-if="getMemberCodeOrUsername(member)" class="text-[11px] text-gray-400 dark:text-gray-500 truncate max-w-full">{{ getMemberCodeOrUsername(member) }}</p>
                 <p v-else-if="getMemberCode(member) !== '-'" class="text-[11px] text-gray-400 truncate">รหัส: {{ getMemberCode(member) }}</p>
               </div>
 

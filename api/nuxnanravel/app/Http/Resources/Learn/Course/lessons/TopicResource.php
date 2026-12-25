@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Learn\Course\lessons;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,7 +18,7 @@ class TopicResource extends JsonResource
         return [
             'id' => $this->id,
             'lesson_id' => $this->lesson_id,
-            'author' => new UserResource($this->user),
+            'author' => new PublicUserResource($this->user),
             'title' => $this->title,
             'content' => $this->content,
             'youtube_url' => $this->youtube_url,

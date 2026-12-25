@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Learn\Course\lessons;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,7 +18,7 @@ class LessonCommentResource extends JsonResource
         return [
             'id' => $this->id,
             'lesson_id' => $this->lesson_id,
-            'user' => new UserResource($this->user),
+            'user' => new PublicUserResource($this->user),
             'content' => $this->content,
             'images' => $this->lessonCommentImages,
             'timestamp' => $this->created_at->toDateTimeString(),
