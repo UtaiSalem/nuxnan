@@ -27,7 +27,6 @@ interface Member {
     id: number
     name: string
     username?: string
-    email?: string
     avatar?: string
     profile_photo_url?: string
   }
@@ -69,7 +68,8 @@ const getMemberName = (member: Member) =>
 const getMemberAvatar = (member: Member) =>
   member.member_avatar || member.user?.avatar || member.user?.profile_photo_url || '/images/default-avatar.png'
 
-const getMemberEmail = (member: Member) =>
+// รหัสสมาชิก ถ้าไม่มีใช้ username แทน (ไม่ใช่อีเมล)
+const getMemberCodeOrUsername = (member: Member) =>
   member.member_code || member.user?.username || '-'
 
 const getMemberCode = (member: Member) =>
@@ -255,9 +255,9 @@ const isAllSelected = computed(() =>
                 </div>
               </div>
 
-              <!-- Email -->
+              <!-- รหัสสมาชิก / username -->
               <p class="text-xs text-gray-400 dark:text-gray-500 truncate mt-1">
-                {{ getMemberEmail(member) }}
+                {{ getMemberCodeOrUsername(member) }}
               </p>
             </div>
           </div>
@@ -428,7 +428,7 @@ const isAllSelected = computed(() =>
                       {{ getMemberName(member) }}
                     </p>
                     <p class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]">
-                      {{ getMemberEmail(member) }}
+                      {{ getMemberCodeOrUsername(member) }}
                     </p>
                   </div>
                 </div>
