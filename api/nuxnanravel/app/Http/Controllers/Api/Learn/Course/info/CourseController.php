@@ -1036,7 +1036,6 @@ class CourseController extends Controller
             $finalGrade = $member->edited_grade ?? $realtimeGrade;
             $finalGradeName = CourseMember::getGradeNameFromGrade($finalGrade);
 
-            $member->makeHidden('member_email');
             $courseMembersProgress[] = [
                 'member' => $member,
                 'lessons_completed' => $breakdown->lessonsCompleted,
