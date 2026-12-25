@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Learn\Course\assignments;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use App\Models\CourseMember;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -39,7 +39,7 @@ class AssignmentAnswerResource extends JsonResource
         return [
             'id' => $this->id,
             'assignment_id' => $this->assignment_id,
-            'student' => $answerUser ? new UserResource($answerUser) : null,
+            'student' => $answerUser ? new PublicUserResource($answerUser) : null,
             'user_id' => $this->user_id,
             'user' => $answerUser?->id,
             // เดิม fallback เป็น $this->user->firstname.' '.$this->user->lastname

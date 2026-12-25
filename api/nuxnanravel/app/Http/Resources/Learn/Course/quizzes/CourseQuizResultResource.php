@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Learn\Course\quizzes;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,7 +32,7 @@ class CourseQuizResultResource extends JsonResource
             'passed' => (bool) $this->passed,
             'status' => $this->status,
             'efficiency' => (float) $this->efficiency,
-            'user' => new UserResource($this->whenLoaded('user')),
+            'user' => new PublicUserResource($this->whenLoaded('user')),
         ];
     }
 }

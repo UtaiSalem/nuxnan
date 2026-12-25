@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Learn\Academy;
 
+use App\Http\Resources\PublicUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,7 +19,7 @@ class AcademyPostImageCommentResource extends JsonResource
             'id' => $this->id,
             'post_image_id' => $this->post_image_id,
             'user_id' => $this->user_id,
-            'user' => new UserResource($this->user),
+            'user' => new PublicUserResource($this->user),
             'content' => $this->content,
             'likes' => $this->likes,
             'dislikes' => $this->dislikes,

@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Play;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,8 +18,8 @@ class FriendshipResource extends JsonResource
         // return parent::toArray($request);
         return [
             'id' => $this->id,
-            'sender' => new UserResource($this->sender),
-            'recipient' => new UserResource($this->recipient),
+            'sender' => new PublicUserResource($this->sender),
+            'recipient' => new PublicUserResource($this->recipient),
             'sender_type' => $this->sender_type,
             'sender_id' => $this->sender_id,
             'recipient_type' => $this->recipient_type,

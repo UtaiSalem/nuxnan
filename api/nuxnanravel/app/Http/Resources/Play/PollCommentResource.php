@@ -2,7 +2,7 @@
 
 namespace App\Http\Resources\Play;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -18,7 +18,7 @@ class PollCommentResource extends JsonResource
         return [
             'id' => $this->id,
             'poll_id' => $this->poll_id,
-            'user' => new UserResource($this->user),
+            'user' => new PublicUserResource($this->user),
             'content' => $this->content,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

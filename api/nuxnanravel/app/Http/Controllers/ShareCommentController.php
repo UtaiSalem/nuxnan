@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\UserResource;
+use App\Http\Resources\PublicUserResource;
 use App\Models\Share;
 use App\Models\ShareComment;
 use Illuminate\Http\Request;
@@ -46,7 +46,7 @@ class ShareCommentController extends Controller
                 'comment' => [
                     'id' => $comment->id,
                     'share_id' => $comment->share_id,
-                    'user' => new UserResource($comment->user),
+                    'user' => new PublicUserResource($comment->user),
                     'content' => $comment->content,
                     'likes' => $comment->likes ?? 0,
                     'dislikes' => $comment->dislikes ?? 0,
@@ -87,7 +87,7 @@ class ShareCommentController extends Controller
             $formattedComments = $comments->getCollection()->map(function ($comment) {
                 return [
                     'id' => $comment->id,
-                    'user' => new UserResource($comment->user),
+                    'user' => new PublicUserResource($comment->user),
                     'content' => $comment->content,
                     'likes' => $comment->likes,
                     'dislikes' => $comment->dislikes,
