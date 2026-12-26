@@ -24,6 +24,20 @@ class GamificationRuleEngine
 
         $user = $event->user;
 
+        // บัญชีถูกลบ (soft delete) → ไม่ให้แต้ม แต่มาร์คว่าประมวลผลแล้ว
+        // ไม่งั้น job จะล้มเป็น TypeError ซ้ำทุกครั้งที่ retry
+        if (! $user) {
+            Log::info('Gamification: skipped event of a deleted user', [
+                'event_id' => $event->id,
+                'user_id' => $event->user_id,
+                'event_type' => $event->event_type,
+            ]);
+
+            $event->update(['processed_at' => now()]);
+
+            return;
+        }
+
         // 1. Process Points Rules
         $this->processPointsRules($user, $event);
 
