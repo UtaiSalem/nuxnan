@@ -4,6 +4,7 @@ import { Icon } from '@iconify/vue'
 
 import CourseActionButton from './CourseActionButton.vue'
 import { useToast } from '~/composables/useToast'
+import { DEFAULT_AVATAR, handleAvatarError } from '~/utils/avatarConstants'
 
 const props = defineProps({
   course: { type: Object, required: true },
@@ -80,6 +81,13 @@ const coverUrl = computed(() => {
   return `${config.public.apiBase}/storage/images/courses/covers/default_cover.jpg`
 })
 
+// ปกพัง → ใช้รูปปกเริ่มต้นของระบบ ไม่ใช่รูปอวาตาร์
+const onCoverError = (event: Event) => {
+  const target = event.target as HTMLImageElement
+  const fallback = `${config.public.apiBase}/storage/images/courses/covers/default_cover.jpg`
+  if (target && target.src !== fallback) target.src = fallback
+}
+
 const logoUrl = computed(() => {
   if (logoPreview.value) return logoPreview.value
   if (props.course?.logo) {
@@ -87,7 +95,7 @@ const logoUrl = computed(() => {
     return `${config.public.apiBase}/storage/images/courses/logos/${props.course.logo}`
   }
   if (props.course?.user?.avatar) return props.course.user.avatar
-  return '/images/default-avatar.png'
+  return DEFAULT_AVATAR
 })
 
 const browseCover = () => coverInput.value?.click()
@@ -183,7 +191,7 @@ const hasMetadata = computed(() => !!(semesterLabel.value || academicYearLabel.v
       class="flex items-center gap-3 px-3 py-2.5 md:hidden"
     >
       <div class="h-10 w-10 flex-shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-gray-100 dark:border-vikinger-dark-100 dark:bg-gray-800">
-        <img :src="logoUrl" alt="Course Logo" class="h-full w-full object-cover" />
+        <img :src="logoUrl" alt="Course Logo" class="h-full w-full object-cover" @error="handleAvatarError" />
       </div>
 
       <div class="min-w-0 flex-1">
@@ -213,7 +221,7 @@ const hasMetadata = computed(() => !!(semesterLabel.value || academicYearLabel.v
     <div :class="compact ? 'hidden md:block' : ''">
     <!-- ── Cover Image ── -->
     <div v-if="!hideCover" class="relative h-40 xs:h-52 sm:h-60 md:h-72 lg:h-80 w-full overflow-hidden">
-      <img :src="coverUrl" alt="Course Cover" class="h-full w-full object-cover" />
+      <img :src="coverUrl" alt="Course Cover" class="h-full w-full object-cover" @error="onCoverError" />
       <div class="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent pointer-events-none" />
 
       <!-- Cover edit button (admin) -->
@@ -252,7 +260,7 @@ const hasMetadata = computed(() => !!(semesterLabel.value || academicYearLabel.v
           :class="!hideCover ? '-mt-10 sm:-mt-14 md:-mt-18 lg:-mt-20' : ''"
         >
           <div class="h-20 w-20 sm:h-28 sm:w-28 md:h-36 md:w-36 lg:h-44 lg:w-44 overflow-hidden rounded-2xl border-4 border-white dark:border-vikinger-dark-200 bg-gray-100 dark:bg-gray-800 shadow-xl">
-            <img :src="logoUrl" alt="Course Logo" class="h-full w-full object-cover" />
+            <img :src="logoUrl" alt="Course Logo" class="h-full w-full object-cover" @error="handleAvatarError" />
           </div>
           <!-- Logo edit (admin) -->
           <div v-if="isAdmin" class="absolute -bottom-1 -right-1">
