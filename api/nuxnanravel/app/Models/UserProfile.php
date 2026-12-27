@@ -13,6 +13,7 @@ class UserProfile extends Model
 
     protected $fillable = [
         'user_id',
+        'learning_visibility',
         'first_name',
         'last_name',
         'bio',
@@ -97,6 +98,25 @@ class UserProfile extends Model
         $value = is_string($value) ? trim($value, " \"\t\n\r") : null;
 
         return in_array($value, ['public', 'friends', 'private'], true) ? $value : 'public';
+    }
+
+    /**
+     * D1 (เคาะ 2026-12-27) — ค่าเริ่มต้นของ "การเรียน" คือ friends ไม่ใช่ public
+     * จึงใช้ normalizePrivacy() ไม่ได้ เพราะตัวนั้น fallback เป็น public
+     */
+    public static function normalizeLearningVisibility(mixed $value): string
+    {
+        $value = is_string($value) ? trim($value, " \"\t\n\r") : null;
+
+        return in_array($value, ['public', 'friends', 'private'], true) ? $value : 'friends';
+    }
+
+    protected function learningVisibility(): Attribute
+    {
+        return Attribute::make(
+            get: fn ($value) => self::normalizeLearningVisibility($value),
+            set: fn ($value) => self::normalizeLearningVisibility($value),
+        );
     }
 
     /**

@@ -121,6 +121,8 @@ Route::middleware(['auth:api'])->group(function () {
     Route::get('/users/{identifier}/show', [UserProfileController::class, 'show'])->name('user.profile.show');
     Route::get('/users/{identifier}/stats', [UserProfileController::class, 'stats'])->name('user.stats');
     Route::get('/users/{identifier}/activities', [UserProfileController::class, 'activities'])->name('user.activities');
+    // เฟส 2 shard 2.1 — แท็บ "การเรียน" (D1 เห็นตาม learning_visibility · D8 เรียนจบ = completion_status completed)
+    Route::get('/users/{identifier}/learning', [UserProfileController::class, 'learning'])->name('user.learning');
 
     // Forgot Password (Authenticated?) - Logic from old web.php seems to have it under auth:sanctum?
     // Usually forgot password is public, but let's keep it as is if that's what it was,

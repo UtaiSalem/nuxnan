@@ -8,6 +8,7 @@ use App\Http\Resources\Play\ActivityResource;
 use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserProfileResource;
 use App\Models\Activity;
+use App\Models\CourseMember;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\Profile\ProfileAccess;
@@ -585,6 +586,80 @@ class UserProfileController extends Controller
     /**
      * Get friendship status between auth user and target user (ตาราง friendships)
      */
+    /**
+     * GET /api/users/{identifier}/learning?status=in_progress|completed|all
+     *
+     * แท็บ "การเรียน" ของโปรไฟล์ — เฟส 2 shard 2.1
+     *
+     * D1: เห็นได้ตาม learning_visibility (ค่าเริ่ม friends) และต้องผ่าน privacy รวมด้วย
+     * D8: "เรียนจบ" = course_members.completion_status === 'completed' เท่านั้น
+     *     **ห้ามใช้ grade_accepted_at** เพราะคนที่ได้ F ก็มีค่านั้น (= กดรับเกรดแล้ว ไม่ใช่เรียนจบ)
+     *     วันที่ที่แสดงใช้ completed_at ซึ่งถูกเขียนคู่กันเสมอทั้งเส้นรับเกรดปกติและสอบแก้
+     *
+     * ไม่ส่งคะแนน/เกรดใด ๆ ออกไป แม้แต่ของเจ้าของ (ผลการเรียนมีหน้าของมันเอง)
+     */
+    public function learning(Request $request, string $identifier)
+    {
+        $user = $this->findUserByProfileIdentifier($identifier);
+
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        $access = ProfileAccess::for(Auth::user(), $user);
+
+        if (! $access->canSeeLearning()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'เจ้าของโปรไฟล์ไม่ได้เปิดเผยข้อมูลการเรียน',
+                'code' => 'LEARNING_HIDDEN',
+            ], 403);
+        }
+
+        $status = $request->query('status', 'all');
+        if (! in_array($status, ['all', 'in_progress', 'completed'], true)) {
+            $status = 'all';
+        }
+
+        $query = CourseMember::query()
+            ->where('user_id', $user->id)
+            // role 1 = นักเรียน · คอร์สที่สอนอยู่แท็บ teaching (shard 2.3) ไม่ใช่ที่นี่
+            ->where('role', 1)
+            // status 1 = active · status 0 คือคำขอเข้าร่วมที่ยังไม่อนุมัติ ยังไม่นับว่าเรียน
+            ->where('status', 1)
+            ->with(['course:id,name,logo,academy_id,status', 'course.academy:id,name,logo'])
+            ->orderByDesc('id');
+
+        if ($status === 'completed') {
+            $query->where('completion_status', 'completed');
+        } elseif ($status === 'in_progress') {
+            $query->where('completion_status', '<>', 'completed');
+        }
+
+        $members = $query->paginate(min((int) $request->query('per_page', 12), 50));
+
+        return response()->json([
+            'success' => true,
+            'status' => $status,
+            'learning' => $members->through(fn (CourseMember $member) => [
+                'id' => $member->id,
+                'completion_status' => $member->completion_status,
+                'is_completed' => $member->completion_status === 'completed',
+                'completed_at' => $member->completed_at?->toDateString(),
+                'course' => $member->course ? [
+                    'id' => $member->course->id,
+                    'name' => $member->course->name,
+                    'logo' => $member->course->logo,
+                    'academy' => $member->course->academy ? [
+                        'id' => $member->course->academy->id,
+                        'name' => $member->course->academy->name,
+                        'logo' => $member->course->academy->logo,
+                    ] : null,
+                ] : null,
+            ]),
+        ]);
+    }
+
     private function getFriendshipStatus(ProfileAccess $access): array
     {
         $status = $access->friendshipStatus();
