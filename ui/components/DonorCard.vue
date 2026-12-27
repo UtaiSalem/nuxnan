@@ -69,10 +69,11 @@ const emit = defineEmits<{
 const isSendingRequest = ref(false)
 const requestSent = ref(false)
 
-// Computed property for donor avatar with simple fallback
-const donorAvatar = computed(() => {
-  return props.donate.donor?.avatar || '/images/default-avatar.png'
-})
+// Computed property for donor avatar — resolveAvatarUrl จัดการทั้ง full URL,
+// path /storage, และกรณี null ให้คืน DEFAULT_AVATAR
+const donorAvatar = computed(() =>
+  resolveAvatarUrl(props.donate.donor?.avatar, config.public.apiBase as string)
+)
 
 const sendFriendRequest = async () => {
   if (!props.donate.donor) return
@@ -147,6 +148,7 @@ const shouldShowAddFriend = () => {
             class="w-20 h-20 rounded-full border-4 border-white shadow-lg transform hover:scale-110 transition-transform duration-300"
             :src="donorAvatar"
             :alt="donate.donor ? donate.donor.username + ' photo' : 'donor-image'"
+            @error="handleAvatarError"
           />
           <div
             class="absolute -bottom-1 -right-1 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full p-1 animate-pulse-slow"
@@ -172,7 +174,7 @@ const shouldShowAddFriend = () => {
             <NuxtLink
               v-if="donate.donor && donate.donor.reference_code"
               :to="`/auth?tab=register&ref=${donate.donor.reference_code}`"
-              class="inline-flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-white bg-gradient-to-r from-teal-400 to-emerald-500 rounded-lg hover:from-teal-500 hover:to-emerald-600 transform hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
+              class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1.5 text-sm font-semibold text-white bg-gradient-to-r from-teal-400 to-emerald-500 rounded-lg hover:from-teal-500 hover:to-emerald-600 transform hover:scale-105 transition-all duration-300 shadow-md hover:shadow-lg"
             >
               <Icon icon="mdi:account-star" class="w-4 h-4" />
               <span>สมัครต่อ</span>
