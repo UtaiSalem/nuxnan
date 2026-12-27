@@ -7,7 +7,9 @@ use App\Http\Requests\UpdateUserProfileRequest;
 use App\Http\Resources\Play\ActivityResource;
 use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserProfileResource;
+use App\Models\Academy;
 use App\Models\Activity;
+use App\Models\Course;
 use App\Models\CourseCertificate;
 use App\Models\CourseMember;
 use App\Models\Post;
@@ -18,6 +20,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -728,6 +731,134 @@ class UserProfileController extends Controller
                 ] : null,
             ]),
         ]);
+    }
+
+    /**
+     * GET /api/users/{identifier}/teaching
+     *
+     * แท็บ "การสอน" ของโปรไฟล์ — เฟส 2 shard 2.3
+     *
+     * **ไม่มีประตูความเป็นส่วนตัว** (แผนข้อ 5.2 = "ทุกคน") ต่างจาก 2.1/2.2 โดยตั้งใจ:
+     * คอร์สที่ส่งออกไปเป็น `status = 1` (เผยแพร่แล้ว) ทั้งหมด ซึ่งเปิดสาธารณะ
+     * ที่หน้าคอร์สของมันเองอยู่แล้ว การตั้งประตูตรงนี้จึงเป็นแค่พิธีกรรม
+     * ไม่ได้ปิดอะไรจริง · ส่วนคอร์สฉบับร่าง/เก็บถาวร ไม่ถูกส่งออกเลย
+     *
+     * **ใครคือ "ผู้สอน"** — รวมสองทาง ไม่ใช่แค่เจ้าของ:
+     *   1. `courses.user_id` (เจ้าของคอร์ส)
+     *   2. แถวใน `course_members` ที่ role 3 (teacher/assistant) หรือ 4 (admin)
+     *
+     * แผนเดิมเขียนไว้แค่ "คอร์สที่เป็นเจ้าของ" แต่บน dev มีครูร่วม 3 แถวที่ไม่ใช่
+     * เจ้าของคอร์ส (ผู้ใช้ 288 ช่วยดูแลคอร์ส 19/20/21 ด้วย role 4) ถ้าเอาแต่เจ้าของ
+     * คนนั้นจะไม่เห็นคอร์สที่ตัวเองช่วยสอนเลย — จึง union แล้ว dedupe ด้วย id
+     *
+     * ส่วนอีก 21 แถวที่ role 3 เป็นแถวของเจ้าของคอร์สเอง (ระบบออกให้ตอนสร้างคอร์ส)
+     * ซึ่งซ้ำกับทางที่ 1 อยู่แล้ว การ union จึงต้อง distinct ไม่งั้นได้คอร์สซ้ำ
+     */
+    public function teaching(Request $request, string $identifier)
+    {
+        $user = $this->findUserByProfileIdentifier($identifier);
+
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        $coTaughtCourseIds = CourseMember::query()
+            ->where('user_id', $user->id)
+            ->whereIn('role', [3, 4])
+            ->where('status', 1)
+            ->pluck('course_id');
+
+        $courses = Course::query()
+            ->where('status', 1)
+            ->where(function ($query) use ($user, $coTaughtCourseIds) {
+                $query->where('user_id', $user->id);
+
+                if ($coTaughtCourseIds->isNotEmpty()) {
+                    $query->orWhereIn('id', $coTaughtCourseIds);
+                }
+            })
+            // นับผู้เรียนด้วย withCount ไม่ใช่วนนับทีละคอร์ส — นับเฉพาะนักเรียนที่อนุมัติแล้ว
+            ->withCount(['courseMembers as students_count' => fn ($q) => $q->where('role', 1)->where('status', 1)])
+            ->with(['academy:id,name,logo'])
+            ->orderByDesc('id')
+            ->paginate(min((int) $request->query('per_page', 12), 50));
+
+        return response()->json([
+            'success' => true,
+            'teaching' => $courses->through(fn (Course $course) => [
+                'id' => $course->id,
+                'name' => $course->name,
+                'logo' => $course->logo,
+                'cover' => $course->cover,
+                'students_count' => (int) $course->students_count,
+                'is_owner' => (int) $course->user_id === (int) $user->id,
+                'academy' => $course->academy ? [
+                    'id' => $course->academy->id,
+                    'name' => $course->academy->name,
+                    'logo' => $course->academy->logo,
+                ] : null,
+            ]),
+            'academies' => $this->staffAcademies($user),
+            'total_students' => (int) $this->totalStudentsTaught($user, $coTaughtCourseIds),
+        ]);
+    }
+
+    /**
+     * โรงเรียนที่ผู้ใช้เป็นบุคลากร (ครู/ผู้บริหาร)
+     *
+     * `academy_members.role` เป็น **สตริง** ('teacher' / 'admin' / 'student')
+     * ไม่ใช่ตัวเลขเหมือน `course_members.role` — เคยพลาดตรงนี้มาแล้ว
+     * และ `status = 2` คือ "อนุมัติแล้ว" (ไม่ใช่ 1)
+     *
+     * เจ้าของโรงเรียน **ไม่มีแถวใน academy_members** จึงต้อง union เข้ามาต่างหาก
+     */
+    private function staffAcademies(User $user): array
+    {
+        $staffAcademyIds = DB::table('academy_members')
+            ->where('user_id', $user->id)
+            ->whereIn('role', ['teacher', 'admin'])
+            ->where('status', 2)
+            ->pluck('academy_id');
+
+        return Academy::query()
+            ->where(function ($query) use ($user, $staffAcademyIds) {
+                $query->where('user_id', $user->id);
+
+                if ($staffAcademyIds->isNotEmpty()) {
+                    $query->orWhereIn('id', $staffAcademyIds);
+                }
+            })
+            ->orderByDesc('id')
+            ->get(['id', 'name', 'logo'])
+            ->map(fn (Academy $academy) => [
+                'id' => $academy->id,
+                'name' => $academy->name,
+                'logo' => $academy->logo,
+                'is_owner' => (int) $academy->user_id === (int) $user->id,
+            ])
+            ->all();
+    }
+
+    /**
+     * ผู้เรียนรวมทุกคอร์สที่สอน — นับครั้งเดียวด้วย query เดียว
+     * ไม่ใช่บวกจากหน้าที่กำลังแสดง เพราะหน้าถัดไปจะได้ยอดคนละตัว
+     */
+    private function totalStudentsTaught(User $user, $coTaughtCourseIds): int
+    {
+        return CourseMember::query()
+            ->where('role', 1)
+            ->where('status', 1)
+            ->whereIn('course_id', Course::query()
+                ->where('status', 1)
+                ->where(function ($query) use ($user, $coTaughtCourseIds) {
+                    $query->where('user_id', $user->id);
+
+                    if ($coTaughtCourseIds->isNotEmpty()) {
+                        $query->orWhereIn('id', $coTaughtCourseIds);
+                    }
+                })
+                ->select('id'))
+            ->count();
     }
 
     private function getFriendshipStatus(ProfileAccess $access): array
