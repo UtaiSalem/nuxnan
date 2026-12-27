@@ -8,6 +8,7 @@ use App\Http\Resources\Play\ActivityResource;
 use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserProfileResource;
 use App\Models\Activity;
+use App\Models\CourseCertificate;
 use App\Models\CourseMember;
 use App\Models\Post;
 use App\Models\User;
@@ -654,6 +655,75 @@ class UserProfileController extends Controller
                         'id' => $member->course->academy->id,
                         'name' => $member->course->academy->name,
                         'logo' => $member->course->academy->logo,
+                    ] : null,
+                ] : null,
+            ]),
+        ]);
+    }
+
+    /**
+     * GET /api/users/{identifier}/certificates
+     *
+     * แท็บ "ใบประกาศ" ของโปรไฟล์ — เฟส 2 shard 2.2
+     *
+     * D1: ใบประกาศเป็นส่วนหนึ่งของ "การเรียน" จึงใช้ประตูเดียวกับ shard 2.1
+     *     (`canSeeLearning()` = ต้องผ่านทั้ง privacy รวม และ learning_visibility)
+     *
+     * ส่งเฉพาะใบที่ `status = issued` — draft ยังไม่ออก · revoked ถูกเพิกถอน
+     * · expired หมดอายุ ไม่ควรโชว์บนโปรไฟล์ว่าเป็นผลงาน
+     *
+     * ไม่ส่ง `grade` / `score` / `grade_point` ออกไป แม้แต่ของเจ้าของ ตามเกณฑ์เดียว
+     * กับ shard 2.1 — ใบประกาศใช้ยืนยัน "ว่าจบ" ไม่ใช่ใช้ประกาศคะแนน
+     *
+     * ⚠️ `verification_code` ส่งออกไปตามแผน (ข้อ 5.2) เพื่อให้กดไปหน้ายืนยันได้
+     *    endpoint ยืนยันเป็น public อยู่แล้ว และตัวมันเองเปิดเผยชื่อ-คอร์ส-เกรด
+     *    ใครก็ตามที่เห็นแท็บนี้จึงเห็นเกรดได้ทางอ้อม — เป็นพฤติกรรมเดิมของ
+     *    `GET /api/certificates/verify/{code}` ไม่ได้เพิ่มใหม่ใน shard นี้
+     */
+    public function certificates(Request $request, string $identifier)
+    {
+        $user = $this->findUserByProfileIdentifier($identifier);
+
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        $access = ProfileAccess::for(Auth::user(), $user);
+
+        if (! $access->canSeeLearning()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'เจ้าของโปรไฟล์ไม่ได้เปิดเผยข้อมูลการเรียน',
+                'code' => 'LEARNING_HIDDEN',
+            ], 403);
+        }
+
+        $certificates = CourseCertificate::query()
+            ->where('student_id', $user->id)
+            ->issued()
+            ->with(['course:id,name,cover,academy_id', 'course.academy:id,name'])
+            ->orderByDesc('issue_date')
+            ->paginate(min((int) $request->query('per_page', 12), 50));
+
+        return response()->json([
+            'success' => true,
+            'certificates' => $certificates->through(fn (CourseCertificate $certificate) => [
+                'id' => $certificate->id,
+                'certificate_number' => $certificate->certificate_number,
+                'type' => $certificate->type,
+                'type_label' => $certificate->type_label,
+                'course_title' => $certificate->course_title ?: $certificate->course?->name,
+                'completion_date' => $certificate->completion_date?->toDateString(),
+                'issue_date' => $certificate->issue_date?->toDateString(),
+                'verification_code' => $certificate->verification_code,
+                'is_valid' => $certificate->isValid(),
+                'course' => $certificate->course ? [
+                    'id' => $certificate->course->id,
+                    'name' => $certificate->course->name,
+                    'cover' => $certificate->course->cover,
+                    'academy' => $certificate->course->academy ? [
+                        'id' => $certificate->course->academy->id,
+                        'name' => $certificate->course->academy->name,
                     ] : null,
                 ] : null,
             ]),
