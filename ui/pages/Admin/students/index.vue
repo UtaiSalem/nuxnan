@@ -79,27 +79,27 @@ onMounted(() => {
           v-model="searchQuery" 
           type="text" 
           placeholder="รหัส, ชื่อ-สกุล..."
-          class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600"
+          class="min-h-[44px] sm:min-h-0 w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600"
           @keyup.enter="fetchStudents"
         >
       </div>
       <div>
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ระดับชั้น</label>
-        <select v-model="selectedClassLevel" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600">
+        <select v-model="selectedClassLevel" class="min-h-[44px] sm:min-h-0 w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600">
           <option value="">ทั้งหมด</option>
           <option v-for="level in classLevels" :key="level" :value="level">{{ level }}</option>
         </select>
       </div>
       <div>
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">ห้อง</label>
-        <select v-model="selectedClassSection" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600">
+        <select v-model="selectedClassSection" class="min-h-[44px] sm:min-h-0 w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600">
           <option value="">ทั้งหมด</option>
           <option v-for="section in classSections" :key="section" :value="section">{{ section }}</option>
         </select>
       </div>
       <div>
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">สถานะ</label>
-        <select v-model="selectedStatus" class="w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600">
+        <select v-model="selectedStatus" class="min-h-[44px] sm:min-h-0 w-full rounded-md border-gray-300 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:border-gray-600">
           <option value="">ทั้งหมด</option>
           <option v-for="status in statusOptions" :key="status.value" :value="status.value">{{ status.label }}</option>
         </select>

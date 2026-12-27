@@ -114,7 +114,7 @@ class AcademyDonateClaimsOrphanCheck extends Command
         $this->newLine();
         $this->info('==================================================');
         if ($totalOrphans === 0) {
-            $this->info("ผลรวม: 0 orphan → ปลอดภัยที่จะรัน migration 000003 FK-repair");
+            $this->info('ผลรวม: 0 orphan → ปลอดภัยที่จะรัน migration 000003 FK-repair');
         } else {
             $this->error("ผลรวม: {$totalOrphans} orphan → ต้องเคลียร์/ซ่อมก่อน ไม่งั้น migration 000003 จะ fail (errno 1452)");
         }

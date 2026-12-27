@@ -874,7 +874,7 @@ class StudentCardController extends Controller
         try {
             $classroom = $this->resolveCurrentClassroom($academy, $request->input('class_level'), $request->input('class_section'));
 
-            $studentCard = DB::transaction(function () use ($request, $academy, $academyId, $classroom) {
+            $studentCard = DB::transaction(function () use ($request, $academyId, $classroom) {
                 $data = $request->only([
                     'student_number', 'title_name', 'first_name_thai', 'last_name_thai',
                     'first_name_english', 'national_id', 'birth_date', 'class_level', 'class_section',

@@ -10,6 +10,7 @@ use App\Models\Classroom;
 use App\Models\SchoolAnnouncement;
 use App\Models\Student;
 use App\Services\AuditLogService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -508,7 +509,7 @@ class AnnouncementController extends Controller
     /**
      * AN-S1/G3 — ตรวจว่า scope_id (ฝ่าย/ห้องเรียน) อยู่ในโรงเรียนนี้จริง · คืน JsonResponse ถ้าไม่ผ่าน
      */
-    private function validateScopeBelongsToAcademy(Academy $academy, ?string $scopeType, $scopeId): ?\Illuminate\Http\JsonResponse
+    private function validateScopeBelongsToAcademy(Academy $academy, ?string $scopeType, $scopeId): ?JsonResponse
     {
         if (! $scopeId || ! in_array($scopeType, ['department', 'classroom'], true)) {
             return null;

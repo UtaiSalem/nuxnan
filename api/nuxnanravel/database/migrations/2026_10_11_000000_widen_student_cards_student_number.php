@@ -30,7 +30,7 @@ return new class extends Migration
             ->exists();
 
         if ($hasTooLong) {
-            throw new \RuntimeException(
+            throw new RuntimeException(
                 'ย้อนกลับไม่ได้: มี student_cards.student_number ยาวเกิน 8 ตัวอยู่ในตาราง — จัดการข้อมูลก่อนจึงจะย้อน schema ได้'
             );
         }
