@@ -69,6 +69,36 @@ class RepairBrokenAvatarPathsMigrationTest extends TestCase
         ]);
     }
 
+    public function test_rows_past_the_first_chunk_page_are_not_skipped(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatars/keep.txt', 'x');
+
+        $now = now();
+        $users = [];
+
+        for ($i = 1; $i <= 505; $i++) {
+            $users[] = [
+                'name' => 'Avatar repair '.$i,
+                'email' => "avatar-chunk-{$i}@x.test",
+                'password' => 'x',
+                'username' => "avatar-chunk-{$i}",
+                'reference_code' => "R{$i}",
+                'personal_code' => "P{$i}",
+                'profile_photo_path' => "avatars/missing/{$i}_gone.jpg",
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        DB::table('users')->insert($users);
+
+        $this->migration()->up();
+
+        $this->assertDatabaseCount('avatar_path_repairs', 505);
+        $this->assertSame(0, DB::table('users')->whereNotNull('profile_photo_path')->count());
+    }
+
     public function test_existing_file_and_external_url_are_left_alone(): void
     {
         Storage::fake('public');

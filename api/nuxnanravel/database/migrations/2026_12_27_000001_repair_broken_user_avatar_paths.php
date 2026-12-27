@@ -53,14 +53,18 @@ return new class extends Migration
         $cleared = 0;
         $repointed = 0;
 
+        // ไม่กรอง profile_photo_path ใน query นี้ เพราะการล้างเป็น null จะทำให้
+        // result set หด และ offset ของ chunk() ข้ามแถวในชุดถัดไป
         DB::table('users')
-            ->whereNotNull('profile_photo_path')
-            ->where('profile_photo_path', '<>', '')
             ->select(['id', 'profile_photo_path'])
             ->orderBy('id')
             ->chunk(500, function ($users) use ($disk, &$cleared, &$repointed) {
                 foreach ($users as $user) {
                     $path = $user->profile_photo_path;
+
+                    if ($path === null || $path === '') {
+                        continue;
+                    }
 
                     // รูปจาก social login เป็น URL เต็ม ไม่ได้อยู่บนดิสก์เรา
                     if (filter_var($path, FILTER_VALIDATE_URL)) {
