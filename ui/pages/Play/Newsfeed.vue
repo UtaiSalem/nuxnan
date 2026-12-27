@@ -61,7 +61,6 @@ const userStats = computed(() => ({
 
 // Profile completion
 const profileCompletion = computed(() => 59)
-const quests = ref({ completed: 11, total: 30 })
 const badges = ref({ unlocked: 22, total: 46 })
 
 // Recent Stories
@@ -259,7 +258,6 @@ onUnmounted(() => {
         <PopularCoursesWidget />
         <ProfileCompletionWidget
           :completion="profileCompletion"
-          :quests="quests"
           :badges="badges"
         />
         <StatsBoxWidget :stats="userStats" />

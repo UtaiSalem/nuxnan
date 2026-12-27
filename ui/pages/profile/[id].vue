@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
+import { Dialog, DialogPanel, DialogTitle } from '@headlessui/vue'
 import BaseCard from '~/components/atoms/BaseCard.vue'
 import FeedPost from '~/components/play/feed/FeedPost.vue'
 import CreatePostBox from '~/components/play/feed/CreatePostBox.vue'
@@ -405,14 +406,6 @@ const profileMissingFields = computed(() => {
   return profile.value?.profile_completion?.missing_fields ?? []
 })
 
-const userQuests = computed(() => {
-  // TODO: Replace with actual quests data when API is ready
-  return {
-    completed: profile.value?.quests_completed ?? 0,
-    total: profile.value?.quests_total ?? 30
-  }
-})
-
 const userBadges = computed(() => {
   // TODO: Replace with actual badges data when API is ready
   if (!profile.value?.badges) {
@@ -614,7 +607,7 @@ const allTabs = [
 
 const tabs = computed(() => {
   if (canViewFullProfile.value || isOwnProfile.value) {
-    return allTabs
+    return allTabs.filter(tab => tab.key !== 'cart' || isOwnProfile.value)
   }
   
   // If not friends/private, only show public tabs
@@ -628,8 +621,15 @@ const mobileBottomTabs = [
   { key: 'about', label: 'About', icon: 'fluent:person-info-24-filled' },
   { key: 'friends', label: 'Friends', icon: 'fluent:people-24-filled' },
   { key: 'photos', label: 'Photos', icon: 'fluent:image-24-filled' },
-  { key: 'badges', label: 'Badges', icon: 'fluent:trophy-24-filled' },
 ]
+
+const showMoreTabs = ref(false)
+const moreTabs = computed(() => tabs.value.filter(tab => !mobileBottomTabs.some(main => main.key === tab.key)))
+const isMoreTabActive = computed(() => moreTabs.value.some(tab => tab.key === activeTab.value))
+const selectMoreTab = (key: string) => {
+  activeTab.value = key
+  showMoreTabs.value = false
+}
 
 // Social media icons mapping
 const socialIcons: Record<string, { icon: string; color: string }> = {
@@ -738,26 +738,15 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
               </button>
             </div>
 
-            <!-- Name & Action Buttons Row -->
-            <div class="flex-1 flex flex-col md:flex-row items-center md:items-center justify-between gap-4 mt-2 md:mt-0">
+            <!-- Action Buttons Row -->
+            <div class="min-w-0 flex-1 flex justify-center md:justify-end mt-2 md:mt-0">
               
-              <!-- Name & Verified Badge -->
-              <div class="text-center md:text-left">
-                <h1 class="text-2xl md:text-3xl font-black text-gray-900 dark:text-white flex items-center justify-center md:justify-start gap-2">
-                  {{ displayName }}
-                  <Icon v-if="profile.is_verified" icon="fluent:checkmark-circle-24-filled" class="w-6 h-6 text-vikinger-cyan" />
-                </h1>
-                <p class="text-vikinger-cyan font-bold text-sm">@{{ profile.username }}</p>
-                <p v-if="profile.title || profile.bio" class="text-gray-500 dark:text-gray-400 text-sm mt-1 max-w-md">
-                  {{ profile.title || (profile.bio?.substring(0, 60) + (profile.bio?.length > 60 ? '...' : '')) }}
-                </p>
-              </div>
-
               <!-- Action Buttons -->
-              <div class="flex gap-3 flex-shrink-0">
+              <div class="flex flex-wrap justify-center gap-3 flex-shrink-0 whitespace-nowrap">
                 <template v-if="!isOwnProfile">
                   <button v-if="showFriendButton" class="min-h-[44px] sm:min-h-0" 
                     @click="handleFriendAction"
+                    :aria-label="friendButtonConfig.text"
                     :disabled="isProcessingFriend"
                     :class="[
                       'px-5 py-2.5 rounded-xl font-bold transition-all flex items-center gap-2 shadow-lg disabled:opacity-70 hover:scale-105',
@@ -777,6 +766,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                   
                   <button
                     @click="handleMessage"
+                    aria-label="ส่งข้อความ"
                     class="min-h-[44px] sm:min-h-0 px-5 py-2.5 bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-white rounded-xl hover:bg-gray-300 dark:hover:bg-gray-700 transition-all flex items-center gap-2 font-bold"
                   >
                     <Icon icon="fluent:chat-24-regular" class="w-5 h-5" />
@@ -785,6 +775,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
 
                   <button
                     @click="showReportModal = true"
+                    aria-label="ร้องเรียน"
                     title="ร้องเรียนบัญชีทุจริต"
                     class="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 px-4 py-2.5 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 rounded-xl hover:bg-red-100 dark:hover:bg-red-900/40 transition-all flex items-center justify-center gap-2 font-bold"
                   >
@@ -805,13 +796,25 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
               </div>
             </div>
           </div>
+
+          <!-- Name & Verified Badge -->
+          <div class="min-w-0 mt-4 text-center md:text-left break-words">
+            <h1 class="text-2xl md:text-3xl font-black text-gray-900 dark:text-white flex items-center justify-center md:justify-start gap-2 min-w-0 break-words">
+              <span class="min-w-0 break-words">{{ displayName }}</span>
+              <Icon v-if="profile.is_verified" icon="fluent:checkmark-circle-24-filled" class="w-6 h-6 text-vikinger-cyan flex-shrink-0" />
+            </h1>
+            <p class="text-vikinger-cyan font-bold text-sm">@{{ profile.username }}</p>
+            <p v-if="profile.title || profile.bio" class="text-gray-500 dark:text-gray-400 text-sm mt-1 max-w-md">
+              {{ profile.title || (profile.bio?.substring(0, 60) + (profile.bio?.length > 60 ? '...' : '')) }}
+            </p>
+          </div>
         </div>
 
         <!-- Stats Bar -->
         <div class="border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50">
-          <div class="flex items-center justify-center gap-4 md:gap-8 px-6 py-4">
+          <div class="flex flex-wrap items-center justify-center gap-2 md:gap-8 px-3 md:px-6 py-4">
             <!-- Posts -->
-            <div class="stat-card group flex items-center gap-3 p-2 md:p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all cursor-pointer">
+            <div class="stat-card group flex-shrink-0 whitespace-nowrap flex items-center gap-2 md:gap-3 p-2 md:p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all cursor-pointer">
               <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                 <Icon icon="fluent:document-24-filled" class="w-5 h-5 text-white" />
               </div>
@@ -822,7 +825,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
             </div>
             
             <!-- Friends -->
-            <div class="stat-card group flex items-center gap-3 p-2 md:p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all cursor-pointer">
+            <div class="stat-card group flex-shrink-0 whitespace-nowrap flex items-center gap-2 md:gap-3 p-2 md:p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all cursor-pointer">
               <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                 <Icon icon="fluent:people-24-filled" class="w-5 h-5 text-white" />
               </div>
@@ -833,7 +836,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
             </div>
             
             <!-- Visits — เจ้าของโปรไฟล์เท่านั้น (API ไม่ส่งยอดของคนอื่น) -->
-            <div v-if="isOwnProfile" class="stat-card group flex items-center gap-3 p-2 md:p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all cursor-pointer">
+            <div v-if="isOwnProfile" class="stat-card group flex-shrink-0 whitespace-nowrap flex items-center gap-2 md:gap-3 p-2 md:p-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800/50 transition-all cursor-pointer">
               <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
                 <Icon icon="fluent:eye-24-filled" class="w-5 h-5 text-white" />
               </div>
@@ -963,7 +966,6 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
             v-if="isOwnProfile" 
             :percentage="profileCompletionPercentage"
             :missing-fields="profileMissingFields"
-            :quests="userQuests"
             :badges="userBadges"
             @edit-profile="goToEditProfile"
           />
@@ -1125,25 +1127,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                 </div>
               </div>
 
-              <!-- Next Level Reward - Enhanced -->
-              <div class="relative overflow-hidden p-4 bg-gradient-to-r from-yellow-900/30 via-amber-900/20 to-yellow-900/30 rounded-xl border border-yellow-600/30">
-                <!-- Shine Effect -->
-                <div class="absolute inset-0 bg-gradient-to-r from-transparent via-yellow-400/5 to-transparent animate-shimmer"></div>
-                
-                <div class="relative flex items-center gap-4">
-                  <div class="relative">
-                    <div class="absolute inset-0 bg-yellow-400 rounded-xl blur-md opacity-40 animate-pulse"></div>
-                    <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-400 via-amber-500 to-orange-500 flex items-center justify-center shadow-lg border border-yellow-300/30">
-                      <Icon icon="fluent:gift-24-filled" class="w-6 h-6 text-white" />
-                    </div>
-                  </div>
-                  <div class="flex-1">
-                    <p class="text-sm font-bold text-white">Next Level Reward</p>
-                    <p class="text-xs text-yellow-400/80">Unlock: +500 points & special badge</p>
-                  </div>
-                  <Icon icon="fluent:chevron-right-24-regular" class="w-5 h-5 text-yellow-400" />
-                </div>
-              </div>
+
             </div>
           </div>
 
@@ -1280,21 +1264,15 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                   </div>
                 </template>
                 <template v-else>
-                  <div 
-                    v-for="i in 5" 
-                    :key="i"
-                    class="group relative aspect-square rounded-xl flex items-center justify-center transition-all bg-gray-800/50 border border-gray-700 opacity-50"
-                  >
-                    <Icon 
-                      icon="fluent:trophy-24-regular" 
-                      class="w-6 h-6 text-gray-600" 
-                    />
+                  <div class="col-span-5 min-w-0 py-4 text-center text-gray-500 dark:text-gray-400">
+                    <Icon icon="fluent:trophy-24-regular" class="w-8 h-8 mx-auto mb-2 text-gray-400 dark:text-gray-500" />
+                    <p class="text-sm break-words">ยังไม่มีเหรียญรางวัล</p>
                   </div>
                 </template>
               </div>
               
               <!-- View All Button -->
-              <button class="min-h-[44px] sm:min-h-0 w-full py-2.5 px-4 bg-gray-800 hover:bg-gray-700 text-white rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition-all">
+              <button v-if="userBadges.list.length > 0" class="min-h-[44px] sm:min-h-0 w-full py-2.5 px-4 bg-gray-800 hover:bg-gray-700 text-white rounded-xl text-sm font-medium flex items-center justify-center gap-2 transition-all">
                 <span>View All Badges</span>
                 <Icon icon="fluent:chevron-right-24-regular" class="w-4 h-4" />
               </button>
@@ -1552,7 +1530,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
           </template>
 
           <!-- Cart Tab -->
-          <template v-if="activeTab === 'cart'">
+          <template v-if="activeTab === 'cart' && isOwnProfile">
             <CartList 
               :user-id="profile.reference_code || profile.user_id"
               :is-own-profile="isOwnProfile"
@@ -1652,7 +1630,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                     </div>
                   </div>
                   <div class="text-right">
-                    <p class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-400">{{ profile.streak || 7 }}</p>
+                    <p class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-red-400">{{ profile.streak ?? 0 }}</p>
                     <p class="text-xs text-gray-400 font-medium uppercase">วัน</p>
                   </div>
                 </div>
@@ -1722,48 +1700,6 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                 <Icon icon="fluent:trophy-24-regular" class="w-4 h-4" />
                 <span>ดูความสำเร็จทั้งหมด</span>
               </button>
-            </div>
-          </div>
-
-          <!-- Stream Box / Featured Content - Premium Style -->
-          <div class="vikinger-card vikinger-card-hover relative overflow-hidden !rounded-2xl dark:!bg-gradient-to-br dark:!from-gray-900 dark:!via-gray-800 dark:!to-gray-900">
-            <div class="relative">
-              <!-- Header -->
-              <div class="flex items-center justify-between mb-5">
-                <h3 class="text-lg font-black text-white flex items-center gap-2">
-                  <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-red-500 to-pink-600 flex items-center justify-center">
-                    <Icon icon="fluent:video-24-filled" class="w-4 h-4 text-white" />
-                  </div>
-                  Stream Box
-                </h3>
-                <div class="flex items-center gap-2">
-                  <span class="px-2 py-1 bg-red-500/20 text-red-400 text-xs font-bold rounded-full flex items-center gap-1">
-                    <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                    OFFLINE
-                  </span>
-                </div>
-              </div>
-              
-              <!-- Stream Preview - Enhanced -->
-              <div class="relative aspect-video bg-gradient-to-br from-gray-800 to-gray-900 rounded-xl overflow-hidden border border-gray-700">
-                <!-- Placeholder Animation -->
-                <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <div class="relative mb-4">
-                    <div class="absolute inset-0 bg-vikinger-purple/30 rounded-full blur-xl animate-pulse"></div>
-                    <div class="relative w-20 h-20 rounded-full bg-gradient-to-br from-gray-700 to-gray-800 flex items-center justify-center border border-gray-600">
-                      <Icon icon="fluent:video-off-24-regular" class="w-10 h-10 text-gray-500" />
-                    </div>
-                  </div>
-                  <p class="text-gray-400 text-sm font-medium">ไม่มีการถ่ายทอดสด</p>
-                  <p class="text-gray-500 text-xs mt-1">No active stream</p>
-                </div>
-                
-                <!-- Go Live Button for Own Profile -->
-                <button v-if="isOwnProfile" class="min-h-[44px] sm:min-h-0 absolute bottom-4 left-1/2 -translate-x-1/2 px-6 py-2.5 bg-gradient-to-r from-red-500 to-pink-600 text-white rounded-xl font-bold text-sm hover:from-red-600 hover:to-pink-700 transition-all flex items-center gap-2 shadow-lg">
-                  <Icon icon="fluent:video-24-filled" class="w-4 h-4" />
-                  Go Live
-                </button>
-              </div>
             </div>
           </div>
 
@@ -2078,7 +2014,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
           :key="tab.key"
           @click="activeTab = tab.key"
           :class="[
-            'flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all flex-1 max-w-[72px]',
+            'min-h-[44px] min-w-0 flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all flex-1 max-w-[72px]',
             activeTab === tab.key 
               ? 'text-vikinger-purple dark:text-vikinger-cyan bg-vikinger-purple/10 dark:bg-vikinger-cyan/10' 
               : 'text-gray-500 dark:text-gray-400'
@@ -2103,8 +2039,58 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
             {{ tab.label }}
           </span>
         </button>
+        <button
+          type="button"
+          :aria-expanded="showMoreTabs"
+          aria-controls="profile-more-tabs"
+          aria-haspopup="dialog"
+          @click="showMoreTabs = true"
+          :class="[
+            'min-h-[44px] min-w-0 flex-1 max-w-[72px] flex flex-col items-center justify-center px-2 py-1.5 rounded-xl transition-all',
+            isMoreTabActive
+              ? 'text-vikinger-purple dark:text-vikinger-cyan bg-vikinger-purple/10 dark:bg-vikinger-cyan/10'
+              : 'text-gray-500 dark:text-gray-400'
+          ]"
+        >
+          <span :class="['w-8 h-8 mb-0.5 rounded-lg flex items-center justify-center', isMoreTabActive ? 'bg-gradient-to-br from-vikinger-purple to-vikinger-cyan text-white' : 'bg-transparent']">
+            <Icon icon="fluent:more-horizontal-24-filled" class="w-5 h-5" />
+          </span>
+          <span class="text-[10px] font-bold whitespace-nowrap">เพิ่มเติม</span>
+        </button>
       </div>
     </div>
+
+    <Dialog :open="showMoreTabs" class="relative z-[60] md:hidden" @close="showMoreTabs = false">
+      <div class="fixed inset-0 bg-black/50 dark:bg-black/70" aria-hidden="true" />
+      <div class="fixed inset-0 flex items-end justify-center">
+        <DialogPanel id="profile-more-tabs" class="w-full min-w-0 max-h-[80dvh] overflow-y-auto rounded-t-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-gray-900 dark:text-white">
+          <div class="flex items-center gap-3 mb-3">
+            <DialogTitle class="min-w-0 flex-1 break-words text-lg font-bold">เพิ่มเติม</DialogTitle>
+            <button type="button" aria-label="ปิด" class="min-h-[44px] min-w-[44px] flex-shrink-0 whitespace-nowrap flex items-center justify-center rounded-xl text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800" @click="showMoreTabs = false">
+              <Icon icon="fluent:dismiss-24-regular" class="w-5 h-5" />
+            </button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              v-for="tab in moreTabs"
+              :key="tab.key"
+              type="button"
+              :aria-pressed="activeTab === tab.key"
+              @click="selectMoreTab(tab.key)"
+              :class="[
+                'min-h-[44px] min-w-0 flex flex-col items-center justify-center gap-2 rounded-xl p-3 text-sm',
+                activeTab === tab.key
+                  ? 'bg-vikinger-purple/10 dark:bg-vikinger-cyan/10 text-vikinger-purple dark:text-vikinger-cyan'
+                  : 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+              ]"
+            >
+              <Icon :icon="tab.icon" class="w-6 h-6 flex-shrink-0" />
+              <span class="w-full min-w-0 break-words">{{ tab.label }}</span>
+            </button>
+          </div>
+        </DialogPanel>
+      </div>
+    </Dialog>
 
     <!-- Report fraudulent account modal -->
     <ReportAccountModal

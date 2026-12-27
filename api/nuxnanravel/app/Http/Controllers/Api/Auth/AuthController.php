@@ -204,7 +204,9 @@ class AuthController extends Controller
     {
         $user = auth('api')->user();
         $user->load('roles'); // Load relationships for resource
-        $user->loadCount(['posts', 'followers', 'following', 'userAchievements']);
+        // ไม่ loadCount('posts') แล้ว: ค่านั้นนับแค่แถวในตาราง posts และจะไปทับ posts_count
+        // ที่ UserResource คำนวณตามนิยามของหน้าโปรไฟล์ ทำให้แถบข้างโชว์ 0 ทั้งที่โปรไฟล์โชว์เลขจริง
+        $user->loadCount(['followers', 'following', 'userAchievements']);
 
         return response()->json([
             'success' => true,
@@ -324,7 +326,9 @@ class AuthController extends Controller
     {
         $user = auth('api')->user();
         $user->load('roles'); // Load relationships for resource
-        $user->loadCount(['posts', 'followers', 'following', 'userAchievements']);
+        // ไม่ loadCount('posts') แล้ว: ค่านั้นนับแค่แถวในตาราง posts และจะไปทับ posts_count
+        // ที่ UserResource คำนวณตามนิยามของหน้าโปรไฟล์ ทำให้แถบข้างโชว์ 0 ทั้งที่โปรไฟล์โชว์เลขจริง
+        $user->loadCount(['followers', 'following', 'userAchievements']);
 
         return response()->json([
             'success' => true,

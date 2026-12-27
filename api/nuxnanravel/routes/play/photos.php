@@ -66,8 +66,9 @@ Route::middleware('auth:api')->group(function () {
 
     // User Photos Routes (View other users' photos)
     Route::prefix('users/{identifier}')->group(function () {
-        // Get user's photos
-        Route::get('/photos', [PhotoController::class, 'index']);
+        // /photos ย้ายไป routes/api.php (UserProfileController@photos) ตาม D3 — เฟส 2 shard 2.5
+        // แท็บรูปภาพของโปรไฟล์เอารูปจากโพสต์ ไม่ใช่จากตาราง photos
+        // ห้ามลงทะเบียน URI เดิมซ้ำที่นี่ ไม่งั้นตัวที่ require ก่อนจะชนะแบบเงียบ ๆ
 
         // Get user's albums
         Route::get('/albums', [AlbumController::class, 'index']);

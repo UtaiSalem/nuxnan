@@ -7,9 +7,14 @@ use App\Http\Requests\UpdateUserProfileRequest;
 use App\Http\Resources\Play\ActivityResource;
 use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserProfileResource;
+use App\Models\Academy;
 use App\Models\Activity;
+use App\Models\Course;
+use App\Models\CourseCertificate;
 use App\Models\CourseMember;
+use App\Models\LevelDefinition;
 use App\Models\Post;
+use App\Models\PostImage;
 use App\Models\User;
 use App\Services\Profile\ProfileAccess;
 use App\Support\ProfileUserResolver;
@@ -17,6 +22,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -558,7 +564,15 @@ class UserProfileController extends Controller
             }
         }
 
-        $postsCount = Activity::where('user_id', $user->id)->count();
+        // โพสต์ = กิจกรรมที่ activityable เป็น Post หรือ CoursePost ตามนิยามเดียวกับ UserProfileResource
+        // ของเดิมนับ activities ทุกแถว จึงรวมการบริจาคและยอดเข้าชมการสนับสนุนเป็น "โพสต์" ด้วย
+        $levels = (Auth::check() && (int) Auth::id() === (int) $user->id) ? [1, 2, 3] : [3];
+        $postsCount = $user->activities()
+            ->whereHasMorph('activityable', ['App\Models\Post', 'App\Models\CoursePost'],
+                function ($q) use ($levels) {
+                    $q->whereIn('privacy_settings', $levels);
+                }
+            )->count();
 
         // Get friends count (ตาราง friendships) — นับเป็นจำนวนคน เพราะบางคู่ถูกบันทึกว่ายอมรับซ้ำ 2 แถว
         $friendsCount = $user->getFriendsQueryBuilder()->count();
@@ -657,6 +671,424 @@ class UserProfileController extends Controller
                     ] : null,
                 ] : null,
             ]),
+        ]);
+    }
+
+    /**
+     * GET /api/users/{identifier}/certificates
+     *
+     * แท็บ "ใบประกาศ" ของโปรไฟล์ — เฟส 2 shard 2.2
+     *
+     * D1: ใบประกาศเป็นส่วนหนึ่งของ "การเรียน" จึงใช้ประตูเดียวกับ shard 2.1
+     *     (`canSeeLearning()` = ต้องผ่านทั้ง privacy รวม และ learning_visibility)
+     *
+     * ส่งเฉพาะใบที่ `status = issued` — draft ยังไม่ออก · revoked ถูกเพิกถอน
+     * · expired หมดอายุ ไม่ควรโชว์บนโปรไฟล์ว่าเป็นผลงาน
+     *
+     * ไม่ส่ง `grade` / `score` / `grade_point` ออกไป แม้แต่ของเจ้าของ ตามเกณฑ์เดียว
+     * กับ shard 2.1 — ใบประกาศใช้ยืนยัน "ว่าจบ" ไม่ใช่ใช้ประกาศคะแนน
+     *
+     * ⚠️ `verification_code` ส่งออกไปตามแผน (ข้อ 5.2) เพื่อให้กดไปหน้ายืนยันได้
+     *    endpoint ยืนยันเป็น public อยู่แล้ว และตัวมันเองเปิดเผยชื่อ-คอร์ส-เกรด
+     *    ใครก็ตามที่เห็นแท็บนี้จึงเห็นเกรดได้ทางอ้อม — เป็นพฤติกรรมเดิมของ
+     *    `GET /api/certificates/verify/{code}` ไม่ได้เพิ่มใหม่ใน shard นี้
+     */
+    public function certificates(Request $request, string $identifier)
+    {
+        $user = $this->findUserByProfileIdentifier($identifier);
+
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        $access = ProfileAccess::for(Auth::user(), $user);
+
+        if (! $access->canSeeLearning()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'เจ้าของโปรไฟล์ไม่ได้เปิดเผยข้อมูลการเรียน',
+                'code' => 'LEARNING_HIDDEN',
+            ], 403);
+        }
+
+        $certificates = CourseCertificate::query()
+            ->where('student_id', $user->id)
+            ->issued()
+            ->with(['course:id,name,cover,academy_id', 'course.academy:id,name'])
+            ->orderByDesc('issue_date')
+            ->paginate(min((int) $request->query('per_page', 12), 50));
+
+        return response()->json([
+            'success' => true,
+            'certificates' => $certificates->through(fn (CourseCertificate $certificate) => [
+                'id' => $certificate->id,
+                'certificate_number' => $certificate->certificate_number,
+                'type' => $certificate->type,
+                'type_label' => $certificate->type_label,
+                'course_title' => $certificate->course_title ?: $certificate->course?->name,
+                'completion_date' => $certificate->completion_date?->toDateString(),
+                'issue_date' => $certificate->issue_date?->toDateString(),
+                'verification_code' => $certificate->verification_code,
+                'is_valid' => $certificate->isValid(),
+                'course' => $certificate->course ? [
+                    'id' => $certificate->course->id,
+                    'name' => $certificate->course->name,
+                    'cover' => $certificate->course->cover,
+                    'academy' => $certificate->course->academy ? [
+                        'id' => $certificate->course->academy->id,
+                        'name' => $certificate->course->academy->name,
+                    ] : null,
+                ] : null,
+            ]),
+        ]);
+    }
+
+    /**
+     * GET /api/users/{identifier}/teaching
+     *
+     * แท็บ "การสอน" ของโปรไฟล์ — เฟส 2 shard 2.3
+     *
+     * **ไม่มีประตูความเป็นส่วนตัว** (แผนข้อ 5.2 = "ทุกคน") ต่างจาก 2.1/2.2 โดยตั้งใจ:
+     * คอร์สที่ส่งออกไปเป็น `status = 1` (เผยแพร่แล้ว) ทั้งหมด ซึ่งเปิดสาธารณะ
+     * ที่หน้าคอร์สของมันเองอยู่แล้ว การตั้งประตูตรงนี้จึงเป็นแค่พิธีกรรม
+     * ไม่ได้ปิดอะไรจริง · ส่วนคอร์สฉบับร่าง/เก็บถาวร ไม่ถูกส่งออกเลย
+     *
+     * **ใครคือ "ผู้สอน"** — รวมสองทาง ไม่ใช่แค่เจ้าของ:
+     *   1. `courses.user_id` (เจ้าของคอร์ส)
+     *   2. แถวใน `course_members` ที่ role 3 (teacher/assistant) หรือ 4 (admin)
+     *
+     * แผนเดิมเขียนไว้แค่ "คอร์สที่เป็นเจ้าของ" แต่บน dev มีครูร่วม 3 แถวที่ไม่ใช่
+     * เจ้าของคอร์ส (ผู้ใช้ 288 ช่วยดูแลคอร์ส 19/20/21 ด้วย role 4) ถ้าเอาแต่เจ้าของ
+     * คนนั้นจะไม่เห็นคอร์สที่ตัวเองช่วยสอนเลย — จึง union แล้ว dedupe ด้วย id
+     *
+     * ส่วนอีก 21 แถวที่ role 3 เป็นแถวของเจ้าของคอร์สเอง (ระบบออกให้ตอนสร้างคอร์ส)
+     * ซึ่งซ้ำกับทางที่ 1 อยู่แล้ว การ union จึงต้อง distinct ไม่งั้นได้คอร์สซ้ำ
+     */
+    public function teaching(Request $request, string $identifier)
+    {
+        $user = $this->findUserByProfileIdentifier($identifier);
+
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        $coTaughtCourseIds = CourseMember::query()
+            ->where('user_id', $user->id)
+            ->whereIn('role', [3, 4])
+            ->where('status', 1)
+            ->pluck('course_id');
+
+        $courses = Course::query()
+            ->where('status', 1)
+            ->where(function ($query) use ($user, $coTaughtCourseIds) {
+                $query->where('user_id', $user->id);
+
+                if ($coTaughtCourseIds->isNotEmpty()) {
+                    $query->orWhereIn('id', $coTaughtCourseIds);
+                }
+            })
+            // นับผู้เรียนด้วย withCount ไม่ใช่วนนับทีละคอร์ส — นับเฉพาะนักเรียนที่อนุมัติแล้ว
+            ->withCount(['courseMembers as students_count' => fn ($q) => $q->where('role', 1)->where('status', 1)])
+            ->with(['academy:id,name,logo'])
+            ->orderByDesc('id')
+            ->paginate(min((int) $request->query('per_page', 12), 50));
+
+        return response()->json([
+            'success' => true,
+            'teaching' => $courses->through(fn (Course $course) => [
+                'id' => $course->id,
+                'name' => $course->name,
+                'logo' => $course->logo,
+                'cover' => $course->cover,
+                'students_count' => (int) $course->students_count,
+                'is_owner' => (int) $course->user_id === (int) $user->id,
+                'academy' => $course->academy ? [
+                    'id' => $course->academy->id,
+                    'name' => $course->academy->name,
+                    'logo' => $course->academy->logo,
+                ] : null,
+            ]),
+            'academies' => $this->staffAcademies($user),
+            'total_students' => (int) $this->totalStudentsTaught($user, $coTaughtCourseIds),
+        ]);
+    }
+
+    /**
+     * โรงเรียนที่ผู้ใช้เป็นบุคลากร (ครู/ผู้บริหาร)
+     *
+     * `academy_members.role` เป็น **สตริง** ('teacher' / 'admin' / 'student')
+     * ไม่ใช่ตัวเลขเหมือน `course_members.role` — เคยพลาดตรงนี้มาแล้ว
+     * และ `status = 2` คือ "อนุมัติแล้ว" (ไม่ใช่ 1)
+     *
+     * เจ้าของโรงเรียน **ไม่มีแถวใน academy_members** จึงต้อง union เข้ามาต่างหาก
+     */
+    private function staffAcademies(User $user): array
+    {
+        $staffAcademyIds = DB::table('academy_members')
+            ->where('user_id', $user->id)
+            ->whereIn('role', ['teacher', 'admin'])
+            ->where('status', 2)
+            ->pluck('academy_id');
+
+        return Academy::query()
+            ->where(function ($query) use ($user, $staffAcademyIds) {
+                $query->where('user_id', $user->id);
+
+                if ($staffAcademyIds->isNotEmpty()) {
+                    $query->orWhereIn('id', $staffAcademyIds);
+                }
+            })
+            ->orderByDesc('id')
+            ->get(['id', 'name', 'logo'])
+            ->map(fn (Academy $academy) => [
+                'id' => $academy->id,
+                'name' => $academy->name,
+                'logo' => $academy->logo,
+                'is_owner' => (int) $academy->user_id === (int) $user->id,
+            ])
+            ->all();
+    }
+
+    /**
+     * ผู้เรียนรวมทุกคอร์สที่สอน — นับครั้งเดียวด้วย query เดียว
+     * ไม่ใช่บวกจากหน้าที่กำลังแสดง เพราะหน้าถัดไปจะได้ยอดคนละตัว
+     */
+    private function totalStudentsTaught(User $user, $coTaughtCourseIds): int
+    {
+        return CourseMember::query()
+            ->where('role', 1)
+            ->where('status', 1)
+            ->whereIn('course_id', Course::query()
+                ->where('status', 1)
+                ->where(function ($query) use ($user, $coTaughtCourseIds) {
+                    $query->where('user_id', $user->id);
+
+                    if ($coTaughtCourseIds->isNotEmpty()) {
+                        $query->orWhereIn('id', $coTaughtCourseIds);
+                    }
+                })
+                ->select('id'))
+            ->count();
+    }
+
+    /**
+     * GET /api/users/{identifier}/achievements
+     *
+     * แท็บ "ความสำเร็จ" ของโปรไฟล์ — เฟส 2 shard 2.4
+     * แผนข้อ 5.2 = เห็นได้ "ทุกคน" จึงไม่มีประตูความเป็นส่วนตัว เหมือน 2.3
+     *
+     * 🔴 **ใช้ `xp_level` ไม่ใช่ `level`** — สองคอลัมน์นี้ควรเป็นกระจกของกันและกัน
+     * (`PointsService::updateUserLevel()` เขียนพร้อมกัน) แต่บน dev มี 30 แถวที่ไม่ตรง
+     * และฝั่งที่ผิดคือ `level`:
+     *
+     *     user 256: xp = 0 แต่ level = 61 (xp_level = 1)
+     *     user 298: xp = 0 แต่ level = 31 (xp_level = 1)
+     *     user 127: level = 0 ซึ่งต่ำกว่าเลเวลต่ำสุดที่มีจริง (1)
+     *
+     * `level_definitions` มีถึงเลเวล 50 เท่านั้น เลเวล 61 จึงไม่มีอยู่จริง
+     * ถ้าอ่าน `level` โปรไฟล์จะโชว์ "เลเวล 61" ให้คนที่ยังไม่มี XP สักแต้ม
+     * `UserProfileResource` กับ `FriendController` ก็อ่าน `xp_level` อยู่แล้ว
+     * (ซ่อมคอลัมน์ `level` ต้องทำเป็น migration ต่างหาก อยู่นอกขอบเขต shard นี้)
+     */
+    public function achievements(Request $request, string $identifier)
+    {
+        $user = $this->findUserByProfileIdentifier($identifier);
+
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        $payload = [
+            'success' => true,
+            'level' => $this->levelSummary($user),
+            'typing' => $this->typingAchievements($user),
+            'streak' => $this->streakSummary($user),
+        ];
+
+        // แผนข้อ 5.2: badge แสดง "เฉพาะเมื่อตาราง badges มีข้อมูล" — ตอนนี้ว่างทั้งตาราง
+        // ส่งคีย์ออกไปเลยจะทำให้หน้าเว็บต้องเดาว่าควรวาดหัวข้อว่างหรือไม่
+        if (DB::table('badges')->exists()) {
+            $payload['badges'] = DB::table('user_badges')
+                ->join('badges', 'badges.id', '=', 'user_badges.badge_id')
+                ->where('user_badges.user_id', $user->id)
+                ->get(['badges.id', 'badges.name', 'badges.icon'])
+                ->all();
+        }
+
+        return response()->json($payload);
+    }
+
+    /**
+     * เลเวล + แถบ XP
+     *
+     * ⚠️ ชื่อ `xp_for_next_level` หลอก — มันคือ **ช่วง XP ของเลเวลปัจจุบัน**
+     * (`xp_required` ของเลเวลถัดไป ลบของเลเวลนี้) ไม่ใช่ยอดสะสมที่ต้องไปให้ถึง
+     * ดู `PointsService::updateUserLevel()` · `current_xp` คือความคืบหน้าในเลเวลนี้
+     * ที่เลเวลสูงสุดค่านี้เป็น 0 → ต้องกันหารศูนย์
+     */
+    private function levelSummary(User $user): array
+    {
+        $level = max(1, (int) ($user->xp_level ?? 1));
+        $definition = LevelDefinition::where('level', $level)->first();
+        $span = (int) ($user->xp_for_next_level ?? 0);
+        $progress = (int) ($user->current_xp ?? 0);
+        $isMaxLevel = $span <= 0;
+
+        return [
+            'level' => $level,
+            'name' => $definition?->name_th ?: ($definition?->name ?: "เลเวล {$level}"),
+            'icon' => $definition?->icon,
+            'color' => $definition?->color,
+            'xp_total' => (int) ($user->xp ?? 0),
+            'current_xp' => $progress,
+            'xp_for_next_level' => $span,
+            'progress_percent' => $isMaxLevel ? 100 : min(100, (int) round($progress * 100 / $span)),
+            'is_max_level' => $isMaxLevel,
+        ];
+    }
+
+    /**
+     * ความสำเร็จเกมพิมพ์ดีด — ชุดเดียวที่มีข้อมูลจริง (คำนิยาม 8 รายการ)
+     *
+     * ส่งทั้ง 8 รายการเสมอ พร้อม `earned` เพื่อให้หน้าเว็บโชว์ "ยังไม่ได้" แบบจาง ๆ ได้
+     * ส่งแค่ที่ได้แล้วจะทำให้คนที่ยังไม่ได้เห็นจอว่างโดยไม่รู้ว่ามีอะไรให้ไล่เก็บ
+     *
+     * ไม่ส่ง `condition` ออกไป — ในตารางเก็บเป็น JSON ที่ถูก encode ซ้อนสองชั้น
+     * และเป็นกติกาภายในของเกม ไม่ใช่ข้อมูลที่โปรไฟล์ต้องเปิดเผย
+     */
+    private function typingAchievements(User $user): array
+    {
+        $earnedAt = DB::table('typing_user_achievements')
+            ->where('user_id', $user->id)
+            ->pluck('earned_at', 'achievement_id');
+
+        return DB::table('typing_achievements')
+            ->where('is_active', 1)
+            ->orderBy('id')
+            ->get(['id', 'key', 'name', 'description', 'icon', 'xp_reward'])
+            ->map(fn ($achievement) => [
+                'key' => $achievement->key,
+                'name' => $achievement->name,
+                'description' => $achievement->description,
+                'icon' => $achievement->icon,
+                'xp_reward' => (int) $achievement->xp_reward,
+                'earned' => $earnedAt->has($achievement->id),
+                'earned_at' => $earnedAt->get($achievement->id),
+            ])
+            ->all();
+    }
+
+    /**
+     * สถิติต่อเนื่อง — แผนข้อ 5.2 ให้แสดง "เฉพาะเมื่อ > 0"
+     *
+     * ⚠️ บน dev ทั้ง 1,122 แถวใน `point_streaks` มี current_streak = 0 และ
+     * longest_streak = 0 ทั้งหมด บล็อกนี้จึงยังไม่เคยขึ้นจริงสักครั้ง
+     * (คืน null = หน้าเว็บไม่ต้องวาดหัวข้อ) — ถือว่ายังหลับอยู่ ไม่ใช่ว่าพัง
+     *
+     * นับ longest ด้วย ไม่ใช่แค่ current: คนที่เคยต่อเนื่อง 30 วันแล้วขาดเมื่อวาน
+     * ก็ยังควรได้เครดิตของ 30 วันนั้น
+     */
+    private function streakSummary(User $user): ?array
+    {
+        $streak = DB::table('point_streaks')->where('user_id', $user->id)->first();
+
+        if (! $streak) {
+            return null;
+        }
+
+        $current = (int) $streak->current_streak;
+        $longest = (int) $streak->longest_streak;
+
+        if ($current <= 0 && $longest <= 0) {
+            return null;
+        }
+
+        return [
+            'current' => $current,
+            'longest' => $longest,
+            'last_activity_date' => $streak->last_activity_date,
+        ];
+    }
+
+    /**
+     * GET /api/users/{identifier}/photos
+     *
+     * แท็บ "รูปภาพ" ของโปรไฟล์ — เฟส 2 shard 2.5 ตาม **D3**
+     *
+     * D3 เคาะว่าแท็บนี้เอารูป **จากโพสต์** ไม่ใช่จากระบบอัปโหลดรูป/อัลบั้มเดิม
+     * เพราะใช้ privacy ของโพสต์ได้ตรง ๆ · `/api/profile/photos` (ระบบเดิม) คงไว้
+     * แต่ไม่มีปุ่มอัปโหลดบนโปรไฟล์
+     *
+     * **ความเป็นส่วนตัวมาจากโพสต์ ไม่ใช่จากโปรไฟล์** จึงไม่เรียก ProfileAccess เลย
+     * ใช้ `Post::visibleTo()` ตัวเดียวกับฟีด (1=เฉพาะฉัน · 2=เพื่อน · 3=สาธารณะ)
+     * ถ้าเขียนเงื่อนไขเองจะหลุดจากกติกาฟีดที่เคาะไว้ใน D1–D6 ทันทีที่ฝั่งนั้นแก้
+     *
+     * 🔴 `scopeVisibleTo()` **ไม่ได้เช็ก `is_published`** (ต่างจาก `scopeInNewsfeedOf`)
+     * ถ้าใช้มันเปล่า ๆ รูปจากโพสต์ฉบับร่างและโพสต์ตั้งเวลาที่ยังไม่ถึงกำหนด
+     * จะโผล่บนโปรไฟล์ของคนอื่น — จึงต้องกรอง `is_published` + โพสต์ตั้งเวลาเพิ่มเอง
+     *
+     * ⚠️ รูปแบบ response เป็น `{success, data, meta}` ไม่เหมือนแท็บอื่นในเฟสนี้
+     * เพราะ endpoint นี้ "แก้ของเดิม" ไม่ใช่ของใหม่ — `components/profile/PhotosGallery.vue`
+     * อ่าน `response.data` กับ `response.meta` อยู่แล้ว การเปลี่ยนรูปแบบจะทำให้
+     * หน้าที่ใช้งานได้อยู่พังทันที
+     *
+     * ⚠️ ทั้งระบบมี `post_images` อยู่ **1 แถว** (และตาราง `photos` เดิมมี 2)
+     * แท็บนี้จึงว่างเกือบทุกโปรไฟล์ — เป็นสภาพของข้อมูล ไม่ใช่ความผิดพลาด
+     */
+    public function photos(Request $request, string $identifier)
+    {
+        $user = $this->findUserByProfileIdentifier($identifier);
+
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        $viewer = Auth::user();
+
+        $visiblePostIds = Post::query()
+            ->where('user_id', $user->id)
+            ->where('is_published', 1)
+            ->where(function ($query) {
+                $query->where('is_scheduled', false)
+                    ->orWhereNull('is_scheduled')
+                    ->orWhere('scheduled_at', '<=', now());
+            })
+            ->visibleTo($viewer)
+            ->select('id');
+
+        $photos = PostImage::query()
+            ->whereIn('post_id', $visiblePostIds)
+            ->orderByDesc('id')
+            ->paginate(min((int) $request->query('per_page', 20), 50));
+
+        // เช็ก "ถูกใจแล้วหรือยัง" ครั้งเดียวสำหรับทั้งหน้า ไม่ใช่ถามทีละรูป
+        $likedImageIds = $viewer
+            ? DB::table('post_image_likes')
+                ->where('user_id', $viewer->id)
+                ->whereIn('post_image_id', $photos->getCollection()->pluck('id'))
+                ->pluck('post_image_id')
+                ->all()
+            : [];
+
+        return response()->json([
+            'success' => true,
+            'data' => $photos->getCollection()->map(fn (PostImage $image) => [
+                'id' => $image->id,
+                'post_id' => $image->post_id,
+                'url' => $image->full_url,
+                'thumbnail_url' => null,
+                'caption' => $image->caption,
+                'created_at' => $image->created_at?->toIso8601String(),
+                'likes_count' => (int) $image->likes,
+                'comments_count' => (int) $image->comments,
+                'is_liked' => in_array($image->id, $likedImageIds, true),
+            ])->all(),
+            'meta' => [
+                'current_page' => $photos->currentPage(),
+                'last_page' => $photos->lastPage(),
+                'per_page' => $photos->perPage(),
+                'total' => $photos->total(),
+            ],
         ]);
     }
 

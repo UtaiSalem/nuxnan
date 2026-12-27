@@ -62,45 +62,6 @@ const fetchGroups = async () => {
   }
 }
 
-// Mock data
-const getMockGroups = (): Group[] => [
-  {
-    id: 1,
-    name: 'นักพัฒนา Vue.js Thailand',
-    slug: 'vuejs-thailand',
-    description: 'ชุมชนนักพัฒนา Vue.js ในประเทศไทย',
-    cover_image: 'https://picsum.photos/400/200?random=1',
-    members_count: 1250,
-    category: 'Technology',
-    privacy: 'public',
-    is_member: true,
-    is_admin: true
-  },
-  {
-    id: 2,
-    name: 'หนังสืออ่านแล้วดี',
-    slug: 'good-books',
-    description: 'แชร์หนังสือที่อ่านแล้วรู้สึกดี',
-    cover_image: 'https://picsum.photos/400/200?random=2',
-    members_count: 856,
-    category: 'Education',
-    privacy: 'public',
-    is_member: true,
-    is_admin: false
-  },
-  {
-    id: 3,
-    name: 'Plearnd Developers',
-    slug: 'plearnd-dev',
-    description: 'กลุ่มสำหรับนักพัฒนา Plearnd',
-    cover_image: 'https://picsum.photos/400/200?random=3',
-    members_count: 324,
-    category: 'Technology',
-    privacy: 'private',
-    is_member: true,
-    is_admin: false
-  }
-]
 
 // Privacy icons
 const privacyConfig = {

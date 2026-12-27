@@ -14,11 +14,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 // use App\Models\User; // Recursive import removed
 
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Multicaret\Acquaintances\Status;
 use Multicaret\Acquaintances\Traits\Friendable;
 use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
@@ -930,8 +932,62 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
      */
     public function scopeWithCardCounts($query)
     {
-        return $query->withCount(['posts', 'followers', 'following', 'friends'])
-            ->with(['roles', 'plearndAdmin']);
+        // Count distinct live users, not friendship rows (pairs can exist in both directions).
+        $friendsCount = DB::table('friendships')
+            ->join('users as card_friends', function ($join) {
+                $join->on(function ($join) {
+                    $join->on('friendships.sender_id', '=', 'users.id')
+                        ->where('friendships.sender_type', $this->getMorphClass())
+                        ->on('card_friends.id', '=', 'friendships.recipient_id');
+                })->orOn(function ($join) {
+                    $join->on('friendships.recipient_id', '=', 'users.id')
+                        ->where('friendships.recipient_type', $this->getMorphClass())
+                        ->on('card_friends.id', '=', 'friendships.sender_id');
+                });
+            })
+            ->where('friendships.status', Status::ACCEPTED)
+            ->whereColumn('card_friends.id', '!=', 'users.id')
+            ->whereNull('card_friends.deleted_at')
+            ->selectRaw('COUNT(DISTINCT card_friends.id)');
+
+        // นับโพสต์ด้วยนิยามเดียวกับหน้าโปรไฟล์ (UserProfileResource): กิจกรรมที่ activityable
+        // เป็น Post หรือ CoursePost ไม่ใช่แถวในตาราง posts อย่างเดียว ไม่งั้นคนที่โพสต์เฉพาะ
+        // ในคอร์สจะขึ้น 0 ทั้งที่หน้าโปรไฟล์ตัวเองโชว์เลขจริง
+        //
+        // ระดับสิทธิ์: เจ้าตัวเห็นครบ [1,2,3] คนอื่นเห็นเฉพาะสาธารณะ [3] — ไม่ใช้ [2,3] ของเพื่อน
+        // เพราะต้องเช็กความเป็นเพื่อนรายแถว = N+1 ทันที (ดู UserResourceQueryCountTest)
+        // ของเดิมนับทุกแถวในตาราง posts โดยไม่กรองสิทธิ์เลย เลขใหม่จึงน้อยกว่าหรือเท่าเดิมเสมอ
+        $viewerId = Auth::id();
+        $postsCount = DB::table('activities')
+            ->whereColumn('activities.user_id', 'users.id')
+            ->where(function ($outer) use ($viewerId) {
+                foreach ([['App\Models\Post', 'posts'], ['App\Models\CoursePost', 'course_posts']] as [$morphType, $table]) {
+                    $outer->orWhere(function ($branch) use ($morphType, $table, $viewerId) {
+                        $branch->where('activities.activityable_type', $morphType)
+                            ->whereExists(function ($exists) use ($table, $viewerId) {
+                                $exists->select(DB::raw(1))
+                                    ->from($table)
+                                    ->whereColumn($table.'.id', 'activities.activityable_id')
+                                    ->where(function ($privacy) use ($table, $viewerId) {
+                                        $privacy->where($table.'.privacy_settings', 3);
+
+                                        if ($viewerId !== null) {
+                                            $privacy->orWhere(function ($own) use ($table, $viewerId) {
+                                                $own->where('activities.user_id', $viewerId)
+                                                    ->whereIn($table.'.privacy_settings', [1, 2]);
+                                            });
+                                        }
+                                    });
+                            });
+                    });
+                }
+            })
+            ->selectRaw('COUNT(*)');
+
+        return $query->withCount(['followers', 'following'])
+            ->selectSub($postsCount, 'posts_count')
+            ->selectSub($friendsCount, 'friends_count')
+            ->with(['roles', 'plearndAdmin', 'profile']);
     }
 
     /**

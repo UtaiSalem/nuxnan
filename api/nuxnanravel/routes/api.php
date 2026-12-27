@@ -123,6 +123,14 @@ Route::middleware(['auth:api'])->group(function () {
     Route::get('/users/{identifier}/activities', [UserProfileController::class, 'activities'])->name('user.activities');
     // เฟส 2 shard 2.1 — แท็บ "การเรียน" (D1 เห็นตาม learning_visibility · D8 เรียนจบ = completion_status completed)
     Route::get('/users/{identifier}/learning', [UserProfileController::class, 'learning'])->name('user.learning');
+    // เฟส 2 shard 2.2 — แท็บ "ใบประกาศ" (ประตูเดียวกับการเรียนตาม D1)
+    Route::get('/users/{identifier}/certificates', [UserProfileController::class, 'certificates'])->name('user.certificates');
+    // เฟส 2 shard 2.3 — แท็บ "การสอน" (เห็นได้ทุกคน คอร์สที่ส่งออกเผยแพร่แล้วทั้งหมด)
+    Route::get('/users/{identifier}/teaching', [UserProfileController::class, 'teaching'])->name('user.teaching');
+    // เฟส 2 shard 2.4 — แท็บ "ความสำเร็จ" (เห็นได้ทุกคน ตามแผนข้อ 5.2)
+    Route::get('/users/{identifier}/achievements', [UserProfileController::class, 'achievements'])->name('user.achievements');
+    // เฟส 2 shard 2.5 — แท็บ "รูปภาพ" ตาม D3 (รูปจากโพสต์ · privacy ตามโพสต์)
+    Route::get('/users/{identifier}/photos', [UserProfileController::class, 'photos'])->name('user.photos');
 
     // Forgot Password (Authenticated?) - Logic from old web.php seems to have it under auth:sanctum?
     // Usually forgot password is public, but let's keep it as is if that's what it was,

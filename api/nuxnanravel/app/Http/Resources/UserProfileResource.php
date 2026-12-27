@@ -3,9 +3,15 @@
 namespace App\Http\Resources;
 
 use App\Models\Badge;
+use App\Models\Course;
+use App\Models\CourseCertificate;
+use App\Models\CourseMember;
+use App\Models\LevelDefinition;
+use App\Models\User;
 use App\Services\Profile\ProfileAccess;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class UserProfileResource extends JsonResource
@@ -36,10 +42,6 @@ class UserProfileResource extends JsonResource
             ? min(100, round(($currentXp / $xpForNextLevel) * 100))
             : 0;
 
-        // Still need calculateLevel for grade calculation
-        $points = $user->pp ?? 0;
-        $levelData = $this->calculateLevel($points);
-
         // สิทธิ์ทั้งหมดของผู้ชมตัดสินที่ ProfileAccess (ความเป็นเพื่อนจากตาราง friendships)
         $access = ProfileAccess::for($request->user(), $user, $this->resource);
         $isOwner = $access->isOwner();
@@ -52,6 +54,13 @@ class UserProfileResource extends JsonResource
         $canSeeAbout = $access->canSeeAbout();
         // นับเป็นจำนวนคน ไม่ใช่จำนวนแถว — ตาราง friendships มีคู่ที่ยอมรับซ้ำ 2 แถวอยู่ (getFriendsCount() นับเกิน)
         $friendsCount = $user->getFriendsQueryBuilder()->count();
+        // นับครั้งเดียวแล้วใช้ซ้ำทั้งใน posts_count และ counts.posts
+        $postsCount = $user->activities()
+            ->whereHasMorph('activityable', ['App\Models\Post', 'App\Models\CoursePost'],
+                function ($q) use ($access) {
+                    $q->whereIn('privacy_settings', $access->postPrivacyLevels());
+                }
+            )->count();
 
         return [
             'id' => $this->id,
@@ -92,19 +101,15 @@ class UserProfileResource extends JsonResource
             'friends' => $friendsCount,
             'friends_count' => $friendsCount,
             'mutual_friends' => $access->mutualFriendsCount(),
-            'posts_count' => $user->activities()
-                ->whereHasMorph('activityable', ['App\Models\Post', 'App\Models\CoursePost'],
-                    function ($q) use ($access) {
-                        $q->whereIn('privacy_settings', $access->postPrivacyLevels());
-                    }
-                )->count(),
+            'posts_count' => $postsCount,
             // ยอดผู้เข้าชม — เจ้าของเห็นคนเดียว
             'visits' => $this->when($isOwner, $this->visits ?? 0),
             'visits_count' => $this->when($isOwner, $this->visits ?? 0),
 
             // Level & Experience (from actual XP system, consistent with auth/sidebar)
             'level' => $xpLevel,
-            'grade' => $this->getStudentGrade($user),
+            // ชื่อขั้นจาก level_definitions — ไม่มีคำนิยามก็ยังได้ชื่อกลาง ๆ
+            'level_name' => $this->levelName($xpLevel),
             'experience' => $currentXp,
             'experience_to_next_level' => $xpForNextLevel,
             'total_experience' => (int) ($user->xp ?? 0),
@@ -137,6 +142,26 @@ class UserProfileResource extends JsonResource
             // Points & Wallet — ข้อมูลการเงินส่วนตัว ส่งให้เจ้าของบัญชีเท่านั้น
             'points' => $this->when($isOwner, $user->pp ?? 0),
             'wallet' => $this->when($isOwner, $user->wallet ?? 0),
+
+            // บทบาทจริงจากตาราง roles (ADMIN / INSTRUCTOR / VENDOR / STUDENT / SUPER_ADMIN)
+            // ไม่ได้เดาจากพฤติกรรม — `user_roles` มีข้อมูลจริง 2,078 แถว
+            'roles' => $user->roles->pluck('name')->values(),
+
+            // ผู้ชมคนนี้เห็นอะไรได้บ้าง — หน้าเว็บใช้ตัดสินว่าจะวาดแท็บไหน
+            // ไม่ต้องยิง endpoint แล้วรอ 403 กลับมา
+            'visibility' => [
+                'about' => $canSeeAbout,
+                'friends' => $access->canSeeFriendsList(),
+                'learning' => $access->canSeeLearning(),
+                'posts' => $access->postPrivacyLevels(),
+            ],
+
+            // จำนวนของแต่ละแท็บ — คีย์ที่ผู้ชมไม่มีสิทธิ์เห็นเป็น null ไม่ใช่ 0
+            // (0 กับ "ไม่ให้ดู" คนละเรื่อง ถ้าส่ง 0 หน้าเว็บจะโชว์แท็บว่างแทนที่จะซ่อน)
+            'counts' => $this->profileCounts($user, $access, $postsCount, $friendsCount),
+
+            // ชั้นเรียนปัจจุบันจากตาราง classrooms จริง — อยู่ใต้ learning_visibility
+            'classroom' => $access->canSeeLearning() ? $this->currentClassroom($user) : null,
 
             // Settings
             'privacy_settings' => $access->privacyLevel(),
@@ -297,109 +322,117 @@ class UserProfileResource extends JsonResource
     }
 
     /**
-     * Calculate user level from points
-     * Level formula: Points needed = 100 * level^1.5
-     *
-     * Level Tiers & Border Colors:
-     * 1-4:   Gray (#969696)     - Beginner
-     * 5-9:   Green (#4fc35b)    - Novice
-     * 10-19: Teal (#1bc5bd)     - Apprentice
-     * 20-29: Cyan (#23d2e2)     - Journeyman
-     * 30-39: Blue (#3b82f6)     - Expert
-     * 40-49: Purple (#615dfa)   - Master
-     * 50-59: Orange (#f59e0b)   - Grandmaster
-     * 60-79: Red (#ef4444)      - Legend
-     * 80-99: Pink (#ec4899)     - Mythic
-     * 100+:  Gold (#fbbf24)     - Immortal
+     * ชื่อขั้นของเลเวล จาก `level_definitions` (มีถึงเลเวล 50)
      */
-    private function calculateLevel(int $points): array
+    private function levelName(int $level): string
     {
-        // XP thresholds for each level (cumulative)
-        // Formula: totalXP = 100 * (level^1.5)
-        $level = 1;
-        $totalXpForCurrentLevel = 0;
-        $totalXpForNextLevel = 100;
+        $definition = LevelDefinition::where('level', max(1, $level))->first();
 
-        while ($points >= $totalXpForNextLevel && $level < 999) {
-            $level++;
-            $totalXpForCurrentLevel = $totalXpForNextLevel;
-            $totalXpForNextLevel = (int) round(100 * pow($level + 1, 1.5));
-        }
+        return $definition?->name_th ?: ($definition?->name ?: "เลเวล {$level}");
+    }
 
-        $currentLevelXp = $points - $totalXpForCurrentLevel;
-        $xpNeededForNextLevel = $totalXpForNextLevel - $totalXpForCurrentLevel;
-        $xpToNext = max(0, $totalXpForNextLevel - $points);
+    /**
+     * จำนวนของแต่ละแท็บ
+     *
+     * คีย์ที่ผู้ชมไม่มีสิทธิ์เห็นเป็น **null** ไม่ใช่ 0 — ถ้าส่ง 0 หน้าเว็บแยกไม่ออกว่า
+     * "ไม่มีข้อมูล" กับ "ไม่ให้ดู" แล้วจะวาดแท็บว่างแทนที่จะซ่อนแท็บ
+     *
+     * นิยามของแต่ละตัวต้องตรงกับ endpoint ของแท็บนั้นเป๊ะ ๆ ไม่งั้นเลขบนแท็บ
+     * จะไม่ตรงกับจำนวนรายการข้างใน:
+     *   learning     = course_members role 1 + status 1 (เหมือน shard 2.1)
+     *   certificates = course_certificates ที่ issued (เหมือน shard 2.2)
+     *   teaching     = คอร์สเผยแพร่ที่เป็นเจ้าของ **หรือ** เป็นครูร่วม (เหมือน shard 2.3)
+     *   achievements = ความสำเร็จเกมพิมพ์ที่ได้แล้ว (เหมือน shard 2.4)
+     *
+     * @return array<string, int|null>
+     */
+    private function profileCounts(User $user, ProfileAccess $access, int $postsCount, int $friendsCount): array
+    {
+        $canSeeLearning = $access->canSeeLearning();
 
-        // Progress percentage within current level
-        $progress = $xpNeededForNextLevel > 0
-            ? round(($currentLevelXp / $xpNeededForNextLevel) * 100)
-            : 100;
+        $coTaughtCourseIds = CourseMember::query()
+            ->where('user_id', $user->id)
+            ->whereIn('role', [3, 4])
+            ->where('status', 1)
+            ->pluck('course_id');
 
         return [
-            'level' => $level,
-            'current_xp' => $points,
-            'level_xp' => $currentLevelXp,
-            'xp_to_next' => $xpToNext,
-            'xp_for_level' => $xpNeededForNextLevel,
-            'progress' => min(100, $progress),
+            'posts' => $postsCount,
+            'friends' => $access->canSeeFriendsList() ? $friendsCount : null,
+            'learning' => $canSeeLearning
+                ? CourseMember::where('user_id', $user->id)->where('role', 1)->where('status', 1)->count()
+                : null,
+            'certificates' => $canSeeLearning
+                ? CourseCertificate::where('student_id', $user->id)->issued()->count()
+                : null,
+            'teaching' => Course::query()
+                ->where('status', 1)
+                ->where(function ($query) use ($user, $coTaughtCourseIds) {
+                    $query->where('user_id', $user->id);
+
+                    if ($coTaughtCourseIds->isNotEmpty()) {
+                        $query->orWhereIn('id', $coTaughtCourseIds);
+                    }
+                })
+                ->count(),
+            'achievements' => DB::table('typing_user_achievements')->where('user_id', $user->id)->count(),
         ];
     }
 
     /**
-     * Get student grade level (ม.1-6)
-     * Returns grade 1-6 based on student info
-     * If no student record, defaults to 6 (highest)
+     * ชั้นเรียนปัจจุบัน — จากตาราง `classrooms` จริง
+     *
+     * แทนที่ `grade` ตัวเก่าที่ **แต่งขึ้นจากแต้ม**: ของเดิมถ้าไม่มีระเบียนนักเรียน
+     * จะเอาเลเวลเกมมาแปลงเป็น ม.1–ม.6 (เลเวล 50+ = ม.6) ซึ่งไม่ใช่ข้อมูลจริงสักนิด
+     *
+     * ทางเดิน: users → students.user_id → classroom_students.student_id → classrooms
+     * (`classroom_students.student_id` ชี้ `students.id` **ไม่ใช่** `users.id`)
+     *
+     * เอาเฉพาะแถว `status = active` ในปีการศึกษาที่ `is_current` — แถวของปีเก่า
+     * เป็นประวัติ (promoted / graduated / transferred / removed / superseded)
+     *
+     * @return array<string, mixed>|null
      */
-    private function getStudentGrade($user): int
+    private function currentClassroom(User $user): ?array
     {
-        // Try to get grade from student relationship
-        if ($user->student) {
-            $classLevel = $user->student->class_level ?? null;
-            if ($classLevel) {
-                // Parse class level (e.g., "ม.1", "ม.2", etc.)
-                if (preg_match('/[มm]\.?(\d)/i', $classLevel, $matches)) {
-                    return (int) $matches[1];
-                }
-                // Try numeric only
-                if (is_numeric($classLevel) && $classLevel >= 1 && $classLevel <= 6) {
-                    return (int) $classLevel;
-                }
-            }
+        $studentIds = DB::table('students')->where('user_id', $user->id)->pluck('id');
+
+        if ($studentIds->isEmpty()) {
+            return null;
         }
 
-        // Try to get from student_cards
-        if (method_exists($user, 'studentCards') && $user->studentCards) {
-            $studentCard = $user->studentCards->first();
-            if ($studentCard && $studentCard->class_level) {
-                $level = $studentCard->class_level;
-                if ($level >= 1 && $level <= 6) {
-                    return (int) $level;
-                }
-            }
+        $row = DB::table('classroom_students')
+            ->join('classrooms', 'classrooms.id', '=', 'classroom_students.classroom_id')
+            ->join('academic_years', 'academic_years.id', '=', 'classroom_students.academic_year_id')
+            ->leftJoin('academies', 'academies.id', '=', 'classrooms.academy_id')
+            ->whereIn('classroom_students.student_id', $studentIds)
+            ->where('classroom_students.status', 'active')
+            ->where('academic_years.is_current', 1)
+            ->orderByDesc('classroom_students.id')
+            ->first([
+                'classrooms.id',
+                'classrooms.name',
+                'classrooms.grade_level',
+                'classrooms.section',
+                'classrooms.academic_year',
+                'academies.id as academy_id',
+                'academies.name as academy_name',
+            ]);
+
+        if (! $row) {
+            return null;
         }
 
-        // Default: calculate grade from user level (1-10=ม.1, 11-20=ม.2, etc.)
-        $points = $user->pp ?? 0;
-        $levelData = $this->calculateLevel($points);
-        $userLevel = $levelData['level'];
-
-        // Map user level to grade
-        if ($userLevel >= 50) {
-            return 6;
-        }
-        if ($userLevel >= 40) {
-            return 5;
-        }
-        if ($userLevel >= 30) {
-            return 4;
-        }
-        if ($userLevel >= 20) {
-            return 3;
-        }
-        if ($userLevel >= 10) {
-            return 2;
-        }
-
-        return 1;
+        return [
+            'id' => $row->id,
+            'name' => $row->name,
+            'grade_level' => $row->grade_level,
+            'section' => $row->section,
+            'academic_year' => $row->academic_year,
+            'academy' => $row->academy_id ? [
+                'id' => $row->academy_id,
+                'name' => $row->academy_name,
+            ] : null,
+        ];
     }
 }
