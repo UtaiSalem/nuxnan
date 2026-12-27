@@ -1023,9 +1023,9 @@ class UserProfileController extends Controller
      * ใช้ `Post::visibleTo()` ตัวเดียวกับฟีด (1=เฉพาะฉัน · 2=เพื่อน · 3=สาธารณะ)
      * ถ้าเขียนเงื่อนไขเองจะหลุดจากกติกาฟีดที่เคาะไว้ใน D1–D6 ทันทีที่ฝั่งนั้นแก้
      *
-     * 🔴 `scopeVisibleTo()` **ไม่ได้เช็ก `is_published`** (ต่างจาก `scopeInNewsfeedOf`)
-     * ถ้าใช้มันเปล่า ๆ รูปจากโพสต์ฉบับร่างและโพสต์ตั้งเวลาที่ยังไม่ถึงกำหนด
-     * จะโผล่บนโปรไฟล์ของคนอื่น — จึงต้องกรอง `is_published` + โพสต์ตั้งเวลาเพิ่มเอง
+     * ✅ ตั้งแต่ 2026-12-28 `scopeVisibleTo()` กันโพสต์ที่ยังไม่เผยแพร่ของ **คนอื่น** ในตัวแล้ว
+     * แต่มันยอมให้เจ้าของเห็นร่างของตัวเอง ส่วนแท็บนี้ไม่มีปุ่มอัปโหลด/จัดการร่าง
+     * จึงคงกรอง `published()` ไว้สำหรับทุกคนรวมทั้งเจ้าของ — สโคปคือด่านกันข้อมูลรั่ว บรรทัดนี้คือกติกาของแท็บ
      *
      * ⚠️ รูปแบบ response เป็น `{success, data, meta}` ไม่เหมือนแท็บอื่นในเฟสนี้
      * เพราะ endpoint นี้ "แก้ของเดิม" ไม่ใช่ของใหม่ — `components/profile/PhotosGallery.vue`
@@ -1047,12 +1047,7 @@ class UserProfileController extends Controller
 
         $visiblePostIds = Post::query()
             ->where('user_id', $user->id)
-            ->where('is_published', 1)
-            ->where(function ($query) {
-                $query->where('is_scheduled', false)
-                    ->orWhereNull('is_scheduled')
-                    ->orWhere('scheduled_at', '<=', now());
-            })
+            ->published()
             ->visibleTo($viewer)
             ->select('id');
 

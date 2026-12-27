@@ -277,18 +277,43 @@ class Post extends Model
 
     /**
      * Scope posts visible to a specific user.
+     *
+     * โพสต์ของ **คนอื่น** ต้องเผยแพร่แล้วเท่านั้น — ฉบับร่าง (`is_published` เท็จ)
+     * กับโพสต์ตั้งเวลาที่ยังไม่ถึงกำหนด ห้ามหลุดออกนอกเด็ดขาด (เงื่อนไขเดียวกับ `scopePublished()`)
+     * ส่วน **เจ้าของโพสต์** ยังเห็นของตัวเองทุกสถานะตามเดิม (หน้าโปรไฟล์/รูปภาพของตัวเองจึงไม่พัง)
      */
     public function scopeVisibleTo($query, ?User $viewer, ?FeedAudience $audience = null)
     {
         $friendIds = $viewer ? ($audience?->friendIds ?? $viewer->getFriendsQueryBuilder()->pluck('id')->all()) : [];
 
         return $query->where(function ($q) use ($viewer, $friendIds) {
-            $q->where('posts.privacy_settings', '3');
+            $q->where(function ($others) use ($friendIds) {
+                $others->where(function ($reach) use ($friendIds) {
+                    $reach->where('posts.privacy_settings', '3')
+                        ->orWhere(fn ($friends) => $friends->where('posts.privacy_settings', '2')->whereIn('posts.user_id', $friendIds));
+                })->where('posts.is_published', 1)
+                    ->where(fn ($schedule) => $schedule->where('posts.is_scheduled', false)
+                        ->orWhereNull('posts.is_scheduled')
+                        ->orWhere('posts.scheduled_at', '<=', now()));
+            });
+
             if ($viewer !== null) {
-                $q->orWhere('posts.user_id', $viewer->id)
-                    ->orWhere(fn ($friends) => $friends->where('posts.privacy_settings', '2')->whereIn('posts.user_id', $friendIds));
+                $q->orWhere('posts.user_id', $viewer->id);
             }
         });
+    }
+
+    /**
+     * โพสต์นี้เผยแพร่แล้วจริง ณ เวลานี้หรือยัง — เกณฑ์เดียวกับ `scopePublished()` / `scopeVisibleTo()`
+     * ใช้ตอนเช็กโพสต์รายตัว (เช่น `GET /api/posts/{post}`) ที่ไม่ได้มาจาก query
+     */
+    public function isPublishedNow(): bool
+    {
+        if (! $this->is_published) {
+            return false;
+        }
+
+        return ! $this->is_scheduled || $this->scheduled_at === null || $this->scheduled_at->lessThanOrEqualTo(now());
     }
 
     public function scopeInNewsfeedOf($query, User $viewer, ?FeedAudience $audience = null)
