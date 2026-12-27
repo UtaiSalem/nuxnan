@@ -30,8 +30,10 @@ class LessonCompletionService
 
         $progress->markAsCompleted();
 
-        // Fire gamification event
-        UsageEventService::fire($user, UsageEventType::LESSON_COMPLETE->value, 'lesson', $lesson->id);
+        // ยิง event เฉพาะครั้งแรกที่จบจริง — เปิดบทเรียนที่จบแล้วซ้ำไม่ควรสร้างงานใหม่
+        if (! $wasAlreadyCompleted) {
+            UsageEventService::fire($user, UsageEventType::LESSON_COMPLETE->value, 'lesson', $lesson->id);
+        }
 
         // Auto-unlock if there is a pending reading override and requirements are met
         $member = CourseMember::where('user_id', $user->id)

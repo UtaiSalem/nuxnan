@@ -38,7 +38,13 @@ class UsageEventService
         $service = app(self::class);
         $event = $service->record($user, $eventType, $sourceType, $sourceId, $context);
 
-        // Dispatch job to process the event
+        // ส่งงานเฉพาะ event ที่เพิ่งถูกสร้างจริง ๆ
+        // key กันซ้ำกันได้แค่ "แถว" ถ้า dispatch ทุกครั้งที่เรียก งานจะซ้อนกันหลายสิบงานต่อ event เดียว
+        // (เคยสะสมถึง 7,813 งานส่วนเกิน = 26.5% ของคิว)
+        if (! $event->wasRecentlyCreated) {
+            return;
+        }
+
         ProcessUsageEvent::dispatch($event);
     }
 
