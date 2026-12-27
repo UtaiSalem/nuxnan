@@ -5,9 +5,14 @@ namespace App\Http\Resources;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Auth;
 
 class UserResource extends JsonResource
 {
+    private ?int $friendsCountMemo = null;
+
+    private ?int $postsCountMemo = null;
+
     /**
      * Transform the resource into an array.
      *
@@ -42,6 +47,8 @@ class UserResource extends JsonResource
         // Generate avatar URL - trust the model accessor
         $avatarUrl = $this->profile_photo_url;
 
+        $visitsCount = $this->visitsCount();
+
         return [
             'id' => $this->id,
             'name' => $this->name,
@@ -63,14 +70,14 @@ class UserResource extends JsonResource
             'current_xp' => (int) ($this->current_xp ?? 0),
             'xp_for_next_level' => (int) ($this->xp_for_next_level ?? 0),
             'level_progress' => $this->levelProgress(),
-            'posts_count' => $this->countValue('posts'),
+            'posts_count' => $this->postsCount($request),
             'friends_count' => $this->friendsCount(),
             'followers_count' => $this->countValue('followers'),
             'following_count' => $this->countValue('following'),
-            'visits_count' => (int) ($this->visits_count ?? $this->visits ?? 0),
-            'posts' => $this->countValue('posts'),
+            'visits_count' => $visitsCount,
+            'posts' => $this->postsCount($request),
             'friends' => $this->friendsCount(),
-            'visits' => (int) ($this->visits_count ?? $this->visits ?? 0),
+            'visits' => $visitsCount,
             'personal_code' => $this->when($canSeeContactDetails, fn () => $this->personal_code),
             'reference_code' => $this->reference_code,
             'is_plearnd_admin' => $this->when($canSeeContactDetails, fn () => $this->isPlearndAdmin()),
@@ -148,20 +155,61 @@ class UserResource extends JsonResource
         }
     }
 
+    /**
+     * โพสต์ = กิจกรรมที่ activityable เป็น Post หรือ CoursePost ตามนิยามเดียวกับ UserProfileResource
+     * ไม่ใช่แถวในตาราง posts อย่างเดียว (คนที่โพสต์เฉพาะในคอร์สจะได้ 0 ทั้งที่โปรไฟล์โชว์เลขจริง)
+     * เจ้าตัวเห็นครบ [1,2,3] คนอื่นเห็นเฉพาะสาธารณะ [3] — เหตุผลเรื่อง N+1 อยู่ใน User::scopeWithCardCounts()
+     */
+    private function postsCount(?Request $request = null): int
+    {
+        if (isset($this->posts_count)) {
+            return (int) $this->posts_count;
+        }
+
+        if ($this->postsCountMemo !== null) {
+            return $this->postsCountMemo;
+        }
+
+        try {
+            $viewerId = $request?->user()?->id ?? Auth::id();
+            $levels = ($viewerId !== null && (int) $viewerId === (int) $this->resource->id) ? [1, 2, 3] : [3];
+
+            return $this->postsCountMemo = (int) $this->resource->activities()
+                ->whereHasMorph('activityable', ['App\Models\Post', 'App\Models\CoursePost'],
+                    function ($q) use ($levels) {
+                        $q->whereIn('privacy_settings', $levels);
+                    }
+                )->count();
+        } catch (\Throwable) {
+            return $this->postsCountMemo = 0;
+        }
+    }
+
+    private function visitsCount(): ?int
+    {
+        try {
+            $visits = $this->resource->profile?->visits;
+
+            return $visits === null ? null : (int) $visits;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     private function friendsCount(): int
     {
         if (isset($this->friends_count)) {
             return (int) $this->friends_count;
         }
 
-        if (! method_exists($this->resource, 'friends')) {
-            return 0;
+        if ($this->friendsCountMemo !== null) {
+            return $this->friendsCountMemo;
         }
 
         try {
-            return (int) $this->friends()->count();
+            return $this->friendsCountMemo = (int) $this->resource->getFriendsQueryBuilder()->count();
         } catch (\Throwable) {
-            return 0;
+            return $this->friendsCountMemo = 0;
         }
     }
 }

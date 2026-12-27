@@ -564,7 +564,15 @@ class UserProfileController extends Controller
             }
         }
 
-        $postsCount = Activity::where('user_id', $user->id)->count();
+        // โพสต์ = กิจกรรมที่ activityable เป็น Post หรือ CoursePost ตามนิยามเดียวกับ UserProfileResource
+        // ของเดิมนับ activities ทุกแถว จึงรวมการบริจาคและยอดเข้าชมการสนับสนุนเป็น "โพสต์" ด้วย
+        $levels = (Auth::check() && (int) Auth::id() === (int) $user->id) ? [1, 2, 3] : [3];
+        $postsCount = $user->activities()
+            ->whereHasMorph('activityable', ['App\Models\Post', 'App\Models\CoursePost'],
+                function ($q) use ($levels) {
+                    $q->whereIn('privacy_settings', $levels);
+                }
+            )->count();
 
         // Get friends count (ตาราง friendships) — นับเป็นจำนวนคน เพราะบางคู่ถูกบันทึกว่ายอมรับซ้ำ 2 แถว
         $friendsCount = $user->getFriendsQueryBuilder()->count();
