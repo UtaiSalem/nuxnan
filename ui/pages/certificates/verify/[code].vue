@@ -1,6 +1,6 @@
 <template>
-  <!-- หน้าสาธารณะ: ใครก็เปิดได้ด้วยรหัสยืนยัน ไม่ต้องล็อกอิน -->
   <div class="min-h-screen bg-gray-50 dark:bg-gray-900 px-4 py-6 sm:px-6 sm:py-10">
+    <!-- หน้าสาธารณะ: ใครก็เปิดได้ด้วยรหัสยืนยัน ไม่ต้องล็อกอิน -->
     <div class="mx-auto w-full max-w-2xl">
       <!-- หัวเรื่อง -->
       <div class="mb-4 sm:mb-6 text-center">
@@ -115,7 +115,7 @@ definePageMeta({
 })
 
 const route = useRoute()
-const api = useApi()
+const config = useRuntimeConfig()
 
 const code = computed(() => String(route.params.code ?? ''))
 
@@ -135,7 +135,10 @@ const load = async () => {
   certificate.value = null
 
   try {
-    const res: any = await api.get(`/api/certificates/verify/${encodeURIComponent(code.value)}`)
+    const res: any = await $fetch(
+      `${config.public.apiBase}/api/certificates/verify/${encodeURIComponent(code.value)}`,
+      { headers: { Accept: 'application/json' } }
+    )
     const data = res?.data ?? {}
 
     certificate.value = data.certificate ?? null
@@ -148,12 +151,12 @@ const load = async () => {
       notFound.value = true
     }
   } catch (err: any) {
-    // useApi คืน error ที่ .data (ไม่ใช่ .response.data) — ดู composables/useApi.ts
+    // $fetch คืน FetchError พร้อม statusCode/status และ body ที่ .data
     const status = err?.statusCode ?? err?.status
     if (status === 404) {
       notFound.value = true
     } else {
-      loadError.value = err?.data?.message || 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ'
+      loadError.value = err?.data?.message || err?.response?._data?.message || 'เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ'
     }
   } finally {
     isLoading.value = false
@@ -217,6 +220,6 @@ const detailRows = computed(() => [
 
 useHead({ title: 'ตรวจสอบใบประกาศ' })
 
-// โหลดฝั่ง client ไม่ทำตอน SSR — useApi เป็น client-side fetch ที่พ่วง token
+// โหลดฝั่ง client ไม่ทำตอน SSR — $fetch เรียก API สาธารณะโดยไม่ต้องใช้ token
 onMounted(load)
 </script>
