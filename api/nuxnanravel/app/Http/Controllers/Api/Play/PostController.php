@@ -635,6 +635,8 @@ class PostController extends Controller
             $query->where('user_id', auth()->id())
                 ->where('is_approved', true);
         })
+            // ถูกแท็กไม่ได้แปลว่าเห็นได้ — ประตูเดียวกับฟีด (privacy + เผยแพร่แล้วเท่านั้น)
+            ->visibleTo(auth()->user())
             ->with(['user', 'postImages'])
             ->latest()
             ->paginate(15);
@@ -717,6 +719,11 @@ class PostController extends Controller
     {
         if ($viewer && (int) $post->user_id === (int) $viewer->id) {
             return true;
+        }
+
+        // ฉบับร่าง/โพสต์ตั้งเวลาที่ยังไม่ถึงกำหนด = คนอื่นห้ามเห็น (เกณฑ์เดียวกับ Post::scopeVisibleTo())
+        if (! $post->isPublishedNow()) {
+            return false;
         }
 
         $privacy = (int) $post->privacy_settings;
