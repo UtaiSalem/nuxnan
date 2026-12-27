@@ -33,6 +33,11 @@ class CourseMember extends Model
             'completion_date' => 'datetime',
             'access_expiry_date' => 'datetime',
             'last_accessed_at' => 'datetime',
+            // ไม่เคยถูก cast มาก่อน ทั้งที่มีโค้ดเรียก ?->format('Y-m-d') บนมันอยู่แล้ว
+            // (CourseCompletionController::exportGrades) ซึ่งจะ fatal ทันทีที่คอลัมน์มีค่า
+            // ตอนนี้ยังไม่ระเบิดเพราะทั้ง 5,010 แถวยังว่าง — จะระเบิดตอนปิดเกรดรอบแรก
+            'completed_at' => 'datetime',
+            'grade_accepted_at' => 'datetime',
             'last_accessed_tab' => 'integer',
             'last_viewed_group_id' => 'integer',
         ];
