@@ -119,6 +119,38 @@ class ProfileAccess
         return $this->canSeeFullProfile();
     }
 
+    /** public | friends | private — ค่าเริ่มต้น friends ตาม D1 */
+    public function learningVisibility(): string
+    {
+        return UserProfile::normalizeLearningVisibility(
+            $this->profile?->getAttributes()['learning_visibility'] ?? null
+        );
+    }
+
+    /**
+     * "การเรียน" (คอร์ส ใบประกาศ ชั้นเรียน โรงเรียน) — D1
+     *
+     * ต้องผ่าน **ทั้งสองชั้น**: privacy รวมของโปรไฟล์ และ learning_visibility
+     * ถ้าเจ้าของตั้งทั้งโปรไฟล์เป็น private แล้วการเรียนยังหลุดออกไปได้ จะขัดเจตนาเขา
+     * ส่วนทางกลับกัน โปรไฟล์ public + การเรียน friends = เห็นได้เฉพาะเพื่อน ตามที่ตั้งใจ
+     */
+    public function canSeeLearning(): bool
+    {
+        if ($this->isOwner()) {
+            return true;
+        }
+
+        if (! $this->canSeeFullProfile()) {
+            return false;
+        }
+
+        return match ($this->learningVisibility()) {
+            'public' => true,
+            'friends' => $this->isFriend(),
+            default => false,
+        };
+    }
+
     /**
      * ระดับ privacy ของโพสต์ที่ผู้ชมเห็นได้: เจ้าของ [1,2,3] · เพื่อน [2,3] · คนอื่น/guest [3]
      *
