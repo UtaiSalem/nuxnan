@@ -11,17 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasColumn('courses', 'semester_id')) {
+        if (! Schema::hasColumn('courses', 'semester_id')) {
             Schema::table('courses', function (Blueprint $table) {
                 $table->unsignedBigInteger('semester_id')->nullable()->after('academy_id');
             });
         }
-        
+
         try {
             Schema::table('courses', function (Blueprint $table) {
                 $table->foreign('semester_id')->references('id')->on('semesters')->onDelete('set null');
             });
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Log or ignore if foreign key fails for some reason
         }
     }

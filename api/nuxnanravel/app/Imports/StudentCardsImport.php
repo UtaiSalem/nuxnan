@@ -74,7 +74,7 @@ class StudentCardsImport implements SkipsEmptyRows, ToArray
      * ยืนยันว่าหัวคอลัมน์ที่จำเป็นครบ (รหัสนักเรียน + ชื่อ/นามสกุลไทย + ระดับชั้น + ห้อง)
      *
      * @param  array<string, int>  $headerIndexes
-     * @return array<int, string>  รายชื่อ field ที่ขาด (ว่าง = ครบ)
+     * @return array<int, string> รายชื่อ field ที่ขาด (ว่าง = ครบ)
      */
     public static function missingRequired(array $headerIndexes): array
     {
