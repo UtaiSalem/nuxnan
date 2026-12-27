@@ -65,8 +65,13 @@ class UserResource extends JsonResource
             'points' => (float) $this->pp,
             'wallet' => $this->when($canSeeContactDetails, fn () => $this->wallet),
             'xp' => (int) ($this->xp ?? 0),
+            // `level` กับ `xp_level` ควรเป็นกระจกของกันและกัน — `PointsService::updateUserLevel()`
+            // เขียนพร้อมกัน — แต่ `level` เคยถูกสูตรเก่า (คิดจาก pp) เขียนไว้คนเดียวจนเพี้ยน
+            // (เช่น เลเวล 61 ทั้งที่ `level_definitions` มีถึง 50) migration
+            // 2026_12_28_000000_repair_users_level_out_of_sync_with_xp_level ซ่อมข้อมูลแล้ว
+            // แต่ยังอ่าน `xp_level` ก่อนไว้ กันไม่ให้ค่าที่ดริฟต์หลุดออก API อีก · คีย์ยังอยู่ครบ
             'xp_level' => (int) ($this->xp_level ?? $this->level ?? 1),
-            'level' => (int) ($this->level ?? $this->xp_level ?? 1),
+            'level' => (int) ($this->xp_level ?? $this->level ?? 1),
             'current_xp' => (int) ($this->current_xp ?? 0),
             'xp_for_next_level' => (int) ($this->xp_for_next_level ?? 0),
             'level_progress' => $this->levelProgress(),
