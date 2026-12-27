@@ -74,45 +74,6 @@ const fetchVideos = async () => {
   }
 }
 
-// Mock data
-const getMockVideos = (): Video[] => [
-  {
-    id: 1,
-    title: 'How to Build a Nuxt 3 App from Scratch',
-    description: 'เรียนรู้การสร้าง Web Application ด้วย Nuxt 3 ตั้งแต่ต้นจนจบ',
-    thumbnail: 'https://picsum.photos/640/360?random=20',
-    video_url: 'https://example.com/video1.mp4',
-    duration: 1845, // 30:45
-    views_count: 15420,
-    likes_count: 892,
-    created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
-    privacy: 'public'
-  },
-  {
-    id: 2,
-    title: 'Vue 3 Composition API Tips & Tricks',
-    description: 'เทคนิคการใช้งาน Composition API อย่างมีประสิทธิภาพ',
-    thumbnail: 'https://picsum.photos/640/360?random=21',
-    video_url: 'https://example.com/video2.mp4',
-    duration: 925, // 15:25
-    views_count: 8756,
-    likes_count: 456,
-    created_at: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(),
-    privacy: 'public'
-  },
-  {
-    id: 3,
-    title: 'การใช้งาน Tailwind CSS กับ Vue',
-    description: 'วิธีการ Setup และ Best Practices ในการใช้ Tailwind CSS',
-    thumbnail: 'https://picsum.photos/640/360?random=22',
-    video_url: 'https://example.com/video3.mp4',
-    duration: 2234, // 37:14
-    views_count: 12340,
-    likes_count: 678,
-    created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(),
-    privacy: 'friends'
-  }
-]
 
 // Format duration
 const formatDuration = (seconds: number): string => {

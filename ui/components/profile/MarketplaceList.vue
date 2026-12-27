@@ -60,7 +60,7 @@ const fetchProducts = async () => {
         slug: `product-${post.id}`, // Placeholder slug
         price: post.price || 0,
         currency: 'THB',
-        image: post.images && post.images.length > 0 ? post.images[0].url : 'https://picsum.photos/400/400?random=' + post.id,
+        image: post.images?.[0]?.url || '',
         category: 'General', // Placeholder category
         status: post.status === 'sold' ? 'sold' : 'active',
         likes_count: post.likes_count || 0,
@@ -78,45 +78,6 @@ const fetchProducts = async () => {
   }
 }
 
-// Mock data
-const getMockProducts = (): Product[] => [
-  {
-    id: 1,
-    title: 'Gaming Keyboard RGB',
-    slug: 'gaming-keyboard-rgb',
-    price: 1500,
-    currency: 'THB',
-    image: 'https://picsum.photos/400/400?random=30',
-    category: 'Electronics',
-    status: 'active',
-    likes_count: 24,
-    created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 2,
-    title: 'Vue.js Course E-Book',
-    slug: 'vuejs-ebook',
-    price: 499,
-    currency: 'THB',
-    image: 'https://picsum.photos/400/400?random=31',
-    category: 'Digital',
-    status: 'active',
-    likes_count: 156,
-    created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
-  },
-  {
-    id: 3,
-    title: 'Used Monitor 24"',
-    slug: 'monitor-24',
-    price: 2500,
-    currency: 'THB',
-    image: 'https://picsum.photos/400/400?random=32',
-    category: 'Electronics',
-    status: 'sold',
-    likes_count: 12,
-    created_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
-  }
-]
 
 // Navigate
 const goToProduct = (product: Product) => {
@@ -198,11 +159,15 @@ onMounted(() => {
       >
         <!-- Image -->
         <div class="aspect-square relative overflow-hidden bg-gray-700">
-          <img 
+          <img
+            v-if="product.image"
             :src="product.image" 
             :alt="product.title"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           />
+          <div v-else class="w-full h-full flex items-center justify-center bg-gray-100 dark:bg-gray-700" role="img" aria-label="ไม่มีรูปสินค้า">
+            <Icon icon="fluent:image-24-regular" class="w-12 h-12 text-gray-400 dark:text-gray-500" />
+          </div>
           
           <button class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center absolute top-2 right-2 p-1.5 bg-black/50 hover:bg-red-500 text-white rounded-full transition-colors opacity-0 group-hover:opacity-100">
             <Icon icon="fluent:heart-24-regular" class="w-4 h-4" />

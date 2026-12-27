@@ -75,63 +75,6 @@ const fetchPosts = async () => {
   }
 }
 
-// Mock data
-const getMockPosts = (): BlogPost[] => [
-  {
-    id: 1,
-    title: 'The Future of Web Development with Vue 3',
-    slug: 'future-vue-3',
-    excerpt: 'Exploring the new features in Vue 3, including Composition API, Teleport, and Suspense. Why these changes matter for modern web apps.',
-    cover_image: 'https://picsum.photos/800/400?random=20',
-    author: {
-      id: 1,
-      name: 'John Doe',
-      avatar: 'https://i.pravatar.cc/150?u=1'
-    },
-    category: 'Technology',
-    published_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    read_time: 5,
-    views_count: 1250,
-    likes_count: 45,
-    comments_count: 12
-  },
-  {
-    id: 2,
-    title: 'Getting Started with Tailwind CSS',
-    slug: 'start-tailwind-css',
-    excerpt: 'A comprehensive guide to setting up and using Tailwind CSS in your next project. Learn about utility-first CSS and how it speeds up development.',
-    cover_image: 'https://picsum.photos/800/400?random=21',
-    author: {
-      id: 1,
-      name: 'John Doe',
-      avatar: 'https://i.pravatar.cc/150?u=1'
-    },
-    category: 'Design',
-    published_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-    read_time: 8,
-    views_count: 980,
-    likes_count: 32,
-    comments_count: 8
-  },
-  {
-    id: 3,
-    title: 'Understanding TypeScript Generics',
-    slug: 'typescript-generics',
-    excerpt: 'Deep dive into TypeScript Generics. How to write reusable and type-safe code using generic components and functions.',
-    cover_image: 'https://picsum.photos/800/400?random=22',
-    author: {
-      id: 1,
-      name: 'John Doe',
-      avatar: 'https://i.pravatar.cc/150?u=1'
-    },
-    category: 'Programming',
-    published_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-    read_time: 12,
-    views_count: 2100,
-    likes_count: 89,
-    comments_count: 24
-  }
-]
 
 // Format date
 const formatDate = (dateStr: string) => {

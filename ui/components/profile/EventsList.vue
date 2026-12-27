@@ -69,56 +69,6 @@ const fetchEvents = async () => {
   }
 }
 
-// Mock data
-const getMockEvents = (): Event[] => {
-  const now = new Date()
-  const future1 = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
-  const future2 = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)
-  const past1 = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-  
-  return [
-    {
-      id: 1,
-      title: 'Nuxt.js Workshop Thailand 2024',
-      slug: 'nuxtjs-workshop-2024',
-      description: 'เวิร์คช็อปสร้างเว็บไซต์ด้วย Nuxt.js 3',
-      cover_image: 'https://picsum.photos/400/200?random=10',
-      start_date: future1.toISOString(),
-      location: 'Online via Zoom',
-      is_online: true,
-      attendees_count: 128,
-      status: 'going',
-      category: 'Technology',
-      price: 0
-    },
-    {
-      id: 2,
-      title: 'Tech Meetup Bangkok',
-      slug: 'tech-meetup-bangkok',
-      description: 'พบปะนักพัฒนาจากทั่วประเทศ',
-      cover_image: 'https://picsum.photos/400/200?random=11',
-      start_date: future2.toISOString(),
-      location: 'True Digital Park, กรุงเทพฯ',
-      is_online: false,
-      attendees_count: 256,
-      status: 'interested',
-      category: 'Networking'
-    },
-    {
-      id: 3,
-      title: 'Web Development Basics',
-      slug: 'web-dev-basics',
-      description: 'คอร์สพื้นฐานการพัฒนาเว็บไซต์',
-      cover_image: 'https://picsum.photos/400/200?random=12',
-      start_date: past1.toISOString(),
-      location: 'Online',
-      is_online: true,
-      attendees_count: 89,
-      status: 'hosting',
-      category: 'Education'
-    }
-  ]
-}
 
 // Format date
 const formatEventDate = (dateStr: string) => {

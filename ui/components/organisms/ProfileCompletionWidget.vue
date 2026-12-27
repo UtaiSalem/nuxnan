@@ -7,10 +7,6 @@ const props = defineProps({
     type: Number,
     default: 0
   },
-  quests: {
-    type: Object,
-    default: () => ({ completed: 0, total: 30 })
-  },
   badges: {
     type: Object,
     default: () => ({ unlocked: 0, total: 46 })
@@ -65,7 +61,7 @@ const handleEditClick = () => {
 </script>
 
 <template>
-  <div class="vikinger-card vikinger-card-hover relative overflow-hidden !rounded-2xl !p-0">
+  <div class="vikinger-card vikinger-card-hover relative overflow-hidden !rounded-2xl !p-0 bg-white dark:bg-gray-900">
     <!-- Header with Gradient -->
     <div class="relative bg-gradient-to-r from-vikinger-purple via-indigo-500 to-vikinger-cyan p-4">
       <div class="absolute inset-0 bg-[url('/images/patterns/circuit.svg')] bg-repeat opacity-10"></div>
@@ -133,8 +129,8 @@ const handleEditClick = () => {
             class="flex items-center gap-3 p-2 rounded-xl bg-gray-50 dark:bg-gray-800/50 hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors cursor-pointer group"
             @click="handleEditClick"
           >
-            <div class="w-8 h-8 rounded-lg bg-vikinger-purple/20 flex items-center justify-center group-hover:bg-vikinger-purple/30 transition-colors">
-              <Icon :icon="getFieldIcon(field.field)" class="w-4 h-4 text-vikinger-purple" />
+            <div class="w-8 h-8 rounded-lg bg-vikinger-purple/20 dark:bg-vikinger-cyan/20 flex items-center justify-center group-hover:bg-vikinger-purple/30 dark:group-hover:bg-vikinger-cyan/30 transition-colors">
+              <Icon :icon="getFieldIcon(field.field)" class="w-4 h-4 text-vikinger-purple dark:text-vikinger-cyan" />
             </div>
             <span class="text-sm text-gray-700 dark:text-gray-300 flex-1">{{ field.label }}</span>
             <span class="text-xs font-bold text-vikinger-cyan bg-vikinger-cyan/10 px-2 py-1 rounded-full">+{{ field.weight }}%</span>
@@ -155,7 +151,7 @@ const handleEditClick = () => {
       <!-- Completed Message -->
       <div v-else class="text-center py-4">
         <div class="w-16 h-16 mx-auto rounded-full bg-green-100 dark:bg-green-900/30 flex items-center justify-center mb-3">
-          <Icon icon="fluent:checkmark-circle-24-filled" class="w-10 h-10 text-green-500" />
+          <Icon icon="fluent:checkmark-circle-24-filled" class="w-10 h-10 text-green-500 dark:text-green-400" />
         </div>
         <p class="text-sm font-semibold text-gray-700 dark:text-gray-300">Profile Complete!</p>
         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">Great job completing your profile</p>
@@ -163,7 +159,7 @@ const handleEditClick = () => {
 
       <!-- All Updates Section -->
       <div class="flex items-center justify-center gap-3 py-3 border-t border-b border-gray-200 dark:border-gray-700">
-        <Icon icon="fluent:feed-24-regular" class="w-5 h-5 text-vikinger-purple" />
+        <Icon icon="fluent:feed-24-regular" class="w-5 h-5 text-vikinger-purple dark:text-vikinger-cyan" />
         <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">All Updates</span>
         <Icon icon="fluent:chevron-down-24-regular" class="w-4 h-4 text-gray-500" />
       </div>
@@ -185,20 +181,8 @@ const handleEditClick = () => {
         </button>
       </div>
 
-      <!-- Quests & Badges -->
-      <div class="grid grid-cols-2 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
-        <!-- Quests -->
-        <div class="text-center p-3 rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 border border-amber-200/50 dark:border-amber-800/30">
-          <div class="text-2xl font-black text-gray-800 dark:text-white">
-            {{ quests.completed }}/{{ quests.total }}
-          </div>
-          <div class="text-xs font-semibold text-amber-600 dark:text-amber-400 mt-1 uppercase tracking-wider">Quests</div>
-          <div class="text-[10px] text-gray-500 dark:text-gray-500">COMPLETED</div>
-          <div class="mt-2 flex justify-center">
-            <Icon icon="fluent:trophy-24-filled" class="w-8 h-8 text-amber-500 drop-shadow-lg" />
-          </div>
-        </div>
-
+      <!-- Badges -->
+      <div class="grid grid-cols-1 gap-4 pt-4 border-t border-gray-200 dark:border-gray-700">
         <!-- Badges -->
         <div class="text-center p-3 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-200/50 dark:border-blue-800/30">
           <div class="text-2xl font-black text-gray-800 dark:text-white">
