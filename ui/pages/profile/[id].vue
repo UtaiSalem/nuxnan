@@ -739,13 +739,13 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
             </div>
 
             <!-- Name & Action Buttons Row -->
-            <div class="flex-1 flex flex-col md:flex-row items-center md:items-center justify-between gap-4 mt-2 md:mt-0">
+            <div class="flex-1 flex flex-wrap flex-col md:flex-row items-center md:items-center justify-between gap-4 mt-2 md:mt-0">
               
               <!-- Name & Verified Badge -->
-              <div class="text-center md:text-left">
-                <h1 class="text-2xl md:text-3xl font-black text-gray-900 dark:text-white flex items-center justify-center md:justify-start gap-2">
+              <div class="min-w-0 flex-1 text-center md:text-left md:min-w-[18rem]">
+                <h1 class="text-2xl md:text-3xl font-black text-gray-900 dark:text-white flex items-center justify-center md:justify-start gap-2 min-w-0 break-words">
                   {{ displayName }}
-                  <Icon v-if="profile.is_verified" icon="fluent:checkmark-circle-24-filled" class="w-6 h-6 text-vikinger-cyan" />
+                  <Icon v-if="profile.is_verified" icon="fluent:checkmark-circle-24-filled" class="w-6 h-6 text-vikinger-cyan flex-shrink-0" />
                 </h1>
                 <p class="text-vikinger-cyan font-bold text-sm">@{{ profile.username }}</p>
                 <p v-if="profile.title || profile.bio" class="text-gray-500 dark:text-gray-400 text-sm mt-1 max-w-md">
