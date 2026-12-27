@@ -60,10 +60,13 @@ const hasSocialLinks = computed(() => {
   return Object.values(props.profile.social_media_links).some(v => v)
 })
 
-// Grade display
-const gradeDisplay = computed(() => {
-  if (!props.profile.grade) return null
-  return `ม.${props.profile.grade}`
+// ชั้นเรียนจริงจากตาราง classrooms (เฟส 2 shard 2.6)
+// ของเดิมอ่าน profile.grade ซึ่ง backend แต่งขึ้นจากแต้มเกมเมื่อไม่มีระเบียนนักเรียน
+// (เลเวล 50+ = ม.6) — ฟิลด์นั้นถูกลบออกจาก API แล้ว
+const classroomDisplay = computed(() => {
+  const classroom = props.profile.classroom
+  if (!classroom) return null
+  return classroom.name || [classroom.grade_level, classroom.section].filter(Boolean).join('/')
 })
 </script>
 
@@ -119,14 +122,17 @@ const gradeDisplay = computed(() => {
             </div>
           </div>
 
-          <!-- Grade -->
-          <div v-if="profile.grade" class="flex items-center gap-3 p-4 bg-gray-700/30 rounded-xl">
-            <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+          <!-- ชั้นเรียน -->
+          <div v-if="classroomDisplay" class="flex items-center gap-3 p-4 bg-gray-700/30 rounded-xl">
+            <div class="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center flex-shrink-0">
               <Icon icon="fluent:book-24-filled" class="w-5 h-5 text-blue-400" />
             </div>
-            <div>
-              <p class="text-xs text-gray-400">ระดับชั้น</p>
-              <p class="text-white font-medium">{{ gradeDisplay }}</p>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs text-gray-400">ชั้นเรียน</p>
+              <p class="text-white font-medium break-words">{{ classroomDisplay }}</p>
+              <p v-if="profile.classroom?.academy?.name" class="text-xs text-gray-400 break-words">
+                {{ profile.classroom.academy.name }}
+              </p>
             </div>
           </div>
 
