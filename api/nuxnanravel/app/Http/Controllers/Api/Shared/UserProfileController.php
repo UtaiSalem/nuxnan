@@ -14,6 +14,7 @@ use App\Models\CourseCertificate;
 use App\Models\CourseMember;
 use App\Models\LevelDefinition;
 use App\Models\Post;
+use App\Models\PostImage;
 use App\Models\User;
 use App\Services\Profile\ProfileAccess;
 use App\Support\ProfileUserResolver;
@@ -999,6 +1000,88 @@ class UserProfileController extends Controller
             'longest' => $longest,
             'last_activity_date' => $streak->last_activity_date,
         ];
+    }
+
+    /**
+     * GET /api/users/{identifier}/photos
+     *
+     * แท็บ "รูปภาพ" ของโปรไฟล์ — เฟส 2 shard 2.5 ตาม **D3**
+     *
+     * D3 เคาะว่าแท็บนี้เอารูป **จากโพสต์** ไม่ใช่จากระบบอัปโหลดรูป/อัลบั้มเดิม
+     * เพราะใช้ privacy ของโพสต์ได้ตรง ๆ · `/api/profile/photos` (ระบบเดิม) คงไว้
+     * แต่ไม่มีปุ่มอัปโหลดบนโปรไฟล์
+     *
+     * **ความเป็นส่วนตัวมาจากโพสต์ ไม่ใช่จากโปรไฟล์** จึงไม่เรียก ProfileAccess เลย
+     * ใช้ `Post::visibleTo()` ตัวเดียวกับฟีด (1=เฉพาะฉัน · 2=เพื่อน · 3=สาธารณะ)
+     * ถ้าเขียนเงื่อนไขเองจะหลุดจากกติกาฟีดที่เคาะไว้ใน D1–D6 ทันทีที่ฝั่งนั้นแก้
+     *
+     * 🔴 `scopeVisibleTo()` **ไม่ได้เช็ก `is_published`** (ต่างจาก `scopeInNewsfeedOf`)
+     * ถ้าใช้มันเปล่า ๆ รูปจากโพสต์ฉบับร่างและโพสต์ตั้งเวลาที่ยังไม่ถึงกำหนด
+     * จะโผล่บนโปรไฟล์ของคนอื่น — จึงต้องกรอง `is_published` + โพสต์ตั้งเวลาเพิ่มเอง
+     *
+     * ⚠️ รูปแบบ response เป็น `{success, data, meta}` ไม่เหมือนแท็บอื่นในเฟสนี้
+     * เพราะ endpoint นี้ "แก้ของเดิม" ไม่ใช่ของใหม่ — `components/profile/PhotosGallery.vue`
+     * อ่าน `response.data` กับ `response.meta` อยู่แล้ว การเปลี่ยนรูปแบบจะทำให้
+     * หน้าที่ใช้งานได้อยู่พังทันที
+     *
+     * ⚠️ ทั้งระบบมี `post_images` อยู่ **1 แถว** (และตาราง `photos` เดิมมี 2)
+     * แท็บนี้จึงว่างเกือบทุกโปรไฟล์ — เป็นสภาพของข้อมูล ไม่ใช่ความผิดพลาด
+     */
+    public function photos(Request $request, string $identifier)
+    {
+        $user = $this->findUserByProfileIdentifier($identifier);
+
+        if (! $user) {
+            return response()->json(['success' => false, 'message' => 'User not found'], 404);
+        }
+
+        $viewer = Auth::user();
+
+        $visiblePostIds = Post::query()
+            ->where('user_id', $user->id)
+            ->where('is_published', 1)
+            ->where(function ($query) {
+                $query->where('is_scheduled', false)
+                    ->orWhereNull('is_scheduled')
+                    ->orWhere('scheduled_at', '<=', now());
+            })
+            ->visibleTo($viewer)
+            ->select('id');
+
+        $photos = PostImage::query()
+            ->whereIn('post_id', $visiblePostIds)
+            ->orderByDesc('id')
+            ->paginate(min((int) $request->query('per_page', 20), 50));
+
+        // เช็ก "ถูกใจแล้วหรือยัง" ครั้งเดียวสำหรับทั้งหน้า ไม่ใช่ถามทีละรูป
+        $likedImageIds = $viewer
+            ? DB::table('post_image_likes')
+                ->where('user_id', $viewer->id)
+                ->whereIn('post_image_id', $photos->getCollection()->pluck('id'))
+                ->pluck('post_image_id')
+                ->all()
+            : [];
+
+        return response()->json([
+            'success' => true,
+            'data' => $photos->getCollection()->map(fn (PostImage $image) => [
+                'id' => $image->id,
+                'post_id' => $image->post_id,
+                'url' => $image->full_url,
+                'thumbnail_url' => null,
+                'caption' => $image->caption,
+                'created_at' => $image->created_at?->toIso8601String(),
+                'likes_count' => (int) $image->likes,
+                'comments_count' => (int) $image->comments,
+                'is_liked' => in_array($image->id, $likedImageIds, true),
+            ])->all(),
+            'meta' => [
+                'current_page' => $photos->currentPage(),
+                'last_page' => $photos->lastPage(),
+                'per_page' => $photos->perPage(),
+                'total' => $photos->total(),
+            ],
+        ]);
     }
 
     private function getFriendshipStatus(ProfileAccess $access): array
