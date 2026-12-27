@@ -249,6 +249,35 @@ class QuestionImportTest extends TestCase
         $this->assertEmpty($responseOk->json('rows.0.errors'));
     }
 
+    public function test_half_point_question_survives_preview_and_commit()
+    {
+        [$user, $course, $quiz] = $this->setUpQuizAndCourse();
+
+        $csv = "\xEF\xBB\xBFคำถาม,ตัวเลือก1,ตัวเลือก2,เฉลย,คะแนน\nQ-half,A,B,1,0.5";
+        $file = UploadedFile::fake()->createWithContent('half.csv', $csv);
+
+        $preview = $this->actingAs($user, 'api')->postJson(
+            "/api/courses/{$course->id}/quizzes/{$quiz->id}/questions/import/preview",
+            ['file' => $file]
+        );
+
+        $preview->assertStatus(200);
+        $preview->assertJsonPath('summary.invalid', 0);
+        $this->assertSame(0.5, (float) $preview->json('rows.0.data.points'));
+
+        // ส่งแถวที่ preview บอกว่าผ่านกลับไป commit ตรง ๆ แบบที่หน้าเว็บทำ
+        $commit = $this->actingAs($user, 'api')->postJson(
+            "/api/courses/{$course->id}/quizzes/{$quiz->id}/questions/import",
+            ['rows' => [$preview->json('rows.0.data')]]
+        );
+
+        $commit->assertStatus(200);
+        $this->assertDatabaseHas('questions', [
+            'text' => 'Q-half',
+            'points' => 0.5,
+        ]);
+    }
+
     public function test_generated_template_round_trips_through_the_parser()
     {
         $service = app(QuestionImportService::class);

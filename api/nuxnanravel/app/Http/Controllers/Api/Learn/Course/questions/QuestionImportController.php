@@ -121,7 +121,10 @@ class QuestionImportController extends Controller
             'rows.*.options' => ['required', 'array', 'min:2', 'max:6'],
             'rows.*.options.*' => ['required', 'string', 'max:1000'],
             'rows.*.correct' => ['required', 'integer', 'min:0', 'max:5'],
-            'rows.*.points' => ['nullable', 'integer', 'min:0', 'max:100'],
+            // คะแนนข้อสอบรองรับครึ่งคะแนน (ขั้น 0.5) — ห้ามเป็น integer ตรงนี้
+            // ไม่งั้นแถวที่ preview บอกว่าผ่านจะถูกตีกลับ 422 ตอน commit
+            // ขั้น .0/.5 ถูกบังคับอีกชั้นใน QuestionImportService::validateRows()
+            'rows.*.points' => ['nullable', 'numeric', 'min:0.5', 'max:100'],
             'rows.*.pp_fine' => ['nullable', 'integer', 'min:0'],
             'rows.*.explanation' => ['nullable', 'string', 'max:5000'],
         ]);
