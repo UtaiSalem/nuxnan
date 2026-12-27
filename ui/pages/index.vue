@@ -80,9 +80,6 @@ const { data: welcomeData, pending, error } = await useFetch<WelcomeData>('/api/
   baseURL: apiBase,
 })
 
-const getAvatarUrl = (avatar: string) =>
-  avatar.startsWith('http') ? avatar : `${apiBase}${avatar}`
-
 const isGetDonateLoading = ref(false)
 const isCreateDonatePageLoading = ref(false)
 
@@ -212,7 +209,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
               <NuxtLink
                 v-if="authStore.isAuthenticated"
                 to="/play/newsfeed"
-                class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl hover:shadow-md hover:shadow-blue-500/25 hover:-translate-y-px transition-all duration-200"
+                class="min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0 inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-purple-600 rounded-xl hover:shadow-md hover:shadow-blue-500/25 hover:-translate-y-px transition-all duration-200"
               >
                 <IconWrapper icon="mdi:newspaper-variant-outline" class="w-4 h-4" />
                 <span class="hidden sm:inline">กระดานข่าว</span>
@@ -220,14 +217,14 @@ const handleGetDonate = async (donateId: number, idx: number) => {
               <template v-else>
                 <NuxtLink
                   to="/auth"
-                  class="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 text-sm font-semibold text-gray-700 border border-gray-200 rounded-xl hover:border-blue-300 hover:text-blue-600 hover:-translate-y-px transition-all duration-200"
+                  class="min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0 inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 text-sm font-semibold text-gray-700 border border-gray-200 rounded-xl hover:border-blue-300 hover:text-blue-600 hover:-translate-y-px transition-all duration-200"
                 >
                   <IconWrapper icon="mdi:login" class="w-4 h-4 shrink-0" />
                   <span class="hidden sm:inline">เข้าใช้งาน</span>
                 </NuxtLink>
                 <NuxtLink
                   to="/auth?tab=register"
-                  class="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-teal-500 to-emerald-500 rounded-xl hover:shadow-md hover:shadow-teal-500/25 hover:-translate-y-px transition-all duration-200"
+                  class="min-h-[44px] min-w-[44px] justify-center sm:min-h-0 sm:min-w-0 inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 text-sm font-semibold text-white bg-gradient-to-r from-teal-500 to-emerald-500 rounded-xl hover:shadow-md hover:shadow-teal-500/25 hover:-translate-y-px transition-all duration-200"
                 >
                   <IconWrapper icon="mdi:account-plus" class="w-4 h-4 shrink-0" />
                   <span class="hidden sm:inline">สมัครสมาชิก</span>
@@ -506,8 +503,9 @@ const handleGetDonate = async (donateId: number, idx: number) => {
               <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                 <img
                   class="h-10 w-10 sm:h-12 sm:w-12 rounded-full shrink-0 object-cover border-2 border-gray-100"
-                  :src="getAvatarUrl(recipient.avatar)"
-                  alt="recipient"
+                  :src="resolveAvatarUrl(recipient.avatar, apiBase as string)"
+                  :alt="recipient.username || 'ผู้รับทุน'"
+                  @error="handleAvatarError"
                 />
                 <div class="min-w-0">
                   <p class="text-sm font-semibold text-gray-800 truncate font-prompt">{{ recipient.username }}</p>
@@ -526,7 +524,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
       </section>
 
       <!-- ⑦ Footer -->
-      <footer class="bg-white border-t border-gray-100 py-12 sm:py-16">
+      <footer class="bg-white border-t border-gray-100 pt-12 pb-28 sm:pt-16 lg:pb-16">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col items-center gap-8 sm:gap-10">
             <!-- Brand -->
@@ -545,6 +543,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
               <img
                 :src="`${apiBase}/storage/landing/ceo.jpg`"
                 alt="CEO"
+                @error="handleAvatarError"
                 class="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full border-4 border-white shadow-xl object-cover"
               />
             </div>
