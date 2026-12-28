@@ -19,11 +19,33 @@ class AuditLogController extends Controller
         $this->auditLogService = $auditLogService;
     }
 
+    /** ?limit=-1 ทำให้ Query\Builder::limit() ทิ้ง LIMIT ทั้งหมด — ต้อง clamp เอง · ค่าที่ไม่ใช่ตัวเลข = ค่าเริ่มต้น */
+    private function clampLimit(Request $request, string $key = 'limit', int $default = 50, int $max = 100): int
+    {
+        $raw = $request->query($key);
+
+        return is_scalar($raw) && is_numeric($raw) ? max(1, min((int) $raw, $max)) : $default;
+    }
+
     /**
      * Display a listing of audit logs.
      */
     public function index(Request $request)
     {
+        $request->validate([
+            'sort_by' => ['nullable', 'string', Rule::in(['created_at', 'id', 'action', 'module', 'user_id', 'entity_type'])],
+            'sort_order' => ['nullable', 'string', Rule::in(['asc', 'desc'])],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'user_id' => ['nullable', 'integer'],
+            'action' => ['nullable', 'string', 'max:100'],
+            'module' => ['nullable', 'string', 'max:100'],
+            'entity_type' => ['nullable', 'string', 'max:100'],
+            'entity_id' => ['nullable', 'string', 'max:64'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
         $query = AuditLog::with('user:id,name,profile_photo_path');
 
         // Filter by user
@@ -75,7 +97,7 @@ class AuditLogController extends Controller
         $query->orderBy($sortBy, $sortOrder);
 
         // Pagination
-        $perPage = min($request->get('per_page', 50), 100);
+        $perPage = $request->integer('per_page', 50);
         $logs = $query->paginate($perPage);
 
         return response()->json([
@@ -143,7 +165,7 @@ class AuditLogController extends Controller
             $query->where('created_at', '<=', $request->string('to_date').' 23:59:59');
         }
 
-        $perPage = min((int) $request->get('per_page', 20), 100);
+        $perPage = $this->clampLimit($request, 'per_page', 20);
         $logs = $query->paginate($perPage);
 
         return response()->json([
@@ -201,7 +223,7 @@ class AuditLogController extends Controller
             ->where('entity_type', $modelClass)
             ->where('entity_id', $request->entity_id)
             ->orderBy('created_at', 'desc')
-            ->limit($request->get('limit', 50))
+            ->limit($this->clampLimit($request))
             ->get();
 
         return response()->json([
@@ -219,7 +241,7 @@ class AuditLogController extends Controller
      * Get audit logs for a specific entity (ฝั่งแอดมินแพลตฟอร์ม).
      *
      * SET-S9 — route ของแอดมินไม่มี {academy} ให้ผูก จึงแยกมาจาก getEntityLogs()
-     * ที่บังคับ scope ตามโรงเรียน · เส้นนี้กันด้วย middleware `admin` อยู่แล้ว
+     * ที่บังคับ scope ตามโรงเรียน · เส้นนี้กันด้วย `admin:ADMIN`
      */
     public function adminEntityLogs(Request $request)
     {
@@ -232,7 +254,7 @@ class AuditLogController extends Controller
             ->where('entity_type', 'App\\Models\\'.$request->entity_type)
             ->where('entity_id', $request->entity_id)
             ->orderBy('created_at', 'desc')
-            ->limit($request->get('limit', 50))
+            ->limit($this->clampLimit($request))
             ->get();
 
         return response()->json([
@@ -253,7 +275,7 @@ class AuditLogController extends Controller
     {
         $logs = AuditLog::where('user_id', $request->user()->id)
             ->orderBy('created_at', 'desc')
-            ->limit($request->get('limit', 50))
+            ->limit($this->clampLimit($request))
             ->get();
 
         return response()->json([
@@ -305,8 +327,13 @@ class AuditLogController extends Controller
      */
     public function summary(Request $request)
     {
-        $startDate = $request->get('start_date', now()->subDays(30)->toDateString());
-        $endDate = $request->get('end_date', now()->toDateString());
+        $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+        ]);
+
+        $startDate = $request->query('start_date', now()->subDays(30)->toDateString());
+        $endDate = $request->query('end_date', now()->toDateString());
 
         $summaryByAction = $this->auditLogService->getSummaryByAction($startDate, $endDate);
         $summaryByModule = $this->auditLogService->getSummaryByModule($startDate, $endDate);
@@ -349,6 +376,14 @@ class AuditLogController extends Controller
      */
     public function export(Request $request)
     {
+        $request->validate([
+            'user_id' => ['nullable', 'integer'],
+            'action' => ['nullable', 'string', 'max:100'],
+            'module' => ['nullable', 'string', 'max:100'],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date'],
+        ]);
+
         $query = AuditLog::with('user:id,name,profile_photo_path');
 
         // Apply same filters as index
@@ -373,7 +408,7 @@ class AuditLogController extends Controller
             ->get();
 
         // Log the export action
-        $this->auditLogService->logExport('audit_logs', $request->all());
+        $this->auditLogService->logExport('audit_logs', $request->only(['user_id', 'action', 'module', 'start_date', 'end_date']));
 
         return response()->json([
             'success' => true,

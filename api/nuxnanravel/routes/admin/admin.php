@@ -782,14 +782,19 @@ Route::middleware(['auth:api', 'admin'])->group(function () {
     // Audit Logs
     // =====================================================
     Route::prefix('audit-logs')->group(function () {
-        Route::get('/', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
-        Route::get('/actions', [AuditLogController::class, 'getActions'])->name('admin.audit-logs.actions');
-        Route::get('/modules', [AuditLogController::class, 'getModules'])->name('admin.audit-logs.modules');
-        Route::get('/summary', [AuditLogController::class, 'summary'])->name('admin.audit-logs.summary');
-        Route::get('/entity', [AuditLogController::class, 'adminEntityLogs'])->name('admin.audit-logs.entity');
+        // ทุกคนที่ผ่านประตู admin เห็นได้เฉพาะ log ของตัวเอง
         Route::get('/my-logs', [AuditLogController::class, 'myLogs'])->name('admin.audit-logs.my-logs');
-        Route::get('/export', [AuditLogController::class, 'export'])->name('admin.audit-logs.export');
-        Route::get('/{auditLog}', [AuditLogController::class, 'show'])->name('admin.audit-logs.show');
+
+        // audit_logs เก็บ PII นักเรียน/ที่อยู่/wallet ทั้งแพลตฟอร์ม — อ่านได้เฉพาะ ADMIN (SUPER_ADMIN ผ่านเองใน middleware)
+        Route::middleware('admin:ADMIN')->group(function () {
+            Route::get('/', [AuditLogController::class, 'index'])->name('admin.audit-logs.index');
+            Route::get('/actions', [AuditLogController::class, 'getActions'])->name('admin.audit-logs.actions');
+            Route::get('/modules', [AuditLogController::class, 'getModules'])->name('admin.audit-logs.modules');
+            Route::get('/summary', [AuditLogController::class, 'summary'])->name('admin.audit-logs.summary');
+            Route::get('/entity', [AuditLogController::class, 'adminEntityLogs'])->name('admin.audit-logs.entity');
+            Route::get('/export', [AuditLogController::class, 'export'])->name('admin.audit-logs.export');
+            Route::get('/{auditLog}', [AuditLogController::class, 'show'])->whereNumber('auditLog')->name('admin.audit-logs.show');
+        });
 
         // Cleanup (Super Admin only)
         Route::delete('/cleanup', [AuditLogController::class, 'cleanup'])
