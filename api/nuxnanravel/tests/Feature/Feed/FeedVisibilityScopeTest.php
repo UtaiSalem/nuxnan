@@ -339,7 +339,6 @@ class FeedVisibilityScopeTest extends TestCase
         $public = $this->fixturePost($v);
         foreach ([true, false] as $viewerIsSender) {
             $blocked = User::factory()->create();
-            $this->friendship($v, $blocked, 'accepted');
             $this->friendship($viewerIsSender ? $v : $blocked, $viewerIsSender ? $blocked : $v, 'blocked');
             $this->member($blocked, $this->course);
             $this->activity($blocked, Post::class, $this->fixturePost($blocked));
@@ -347,7 +346,7 @@ class FeedVisibilityScopeTest extends TestCase
             $this->activity($blocked, Donate::class, $this->donate($blocked));
             $this->activity($blocked, Share::class, $this->share($blocked, Post::class, $public));
             $audience = FeedAudience::for($v);
-            $this->assertContains($blocked->id, $audience->friendIds);
+            $this->assertNotContains($blocked->id, $audience->friendIds);
             $this->assertContains($blocked->id, $audience->blockedIds);
             $this->assertSame(1, Post::inNewsfeedOf($v, $audience)->where('posts.user_id', $blocked->id)->count());
         }

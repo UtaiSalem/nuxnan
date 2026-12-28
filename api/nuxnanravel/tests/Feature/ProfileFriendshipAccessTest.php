@@ -6,6 +6,7 @@ use App\Models\Activity;
 use App\Models\Post;
 use App\Models\User;
 use App\Models\UserProfile;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -249,18 +250,24 @@ class ProfileFriendshipAccessTest extends TestCase
         $this->assertArrayHasKey('visits', $own->json('data'));
     }
 
-    public function test_duplicate_accepted_rows_do_not_inflate_the_friend_count(): void
+    public function test_duplicate_accepted_row_is_rejected_and_friend_count_stays_accurate(): void
     {
-        // DB จริงมี 21 คู่ที่ถูกบันทึกว่ายอมรับซ้ำ 2 แถว (สองทิศทาง) — ต้องนับเป็นคน ไม่ใช่นับแถว
-        DB::table('friendships')->insert([
-            'sender_type' => User::class,
-            'sender_id' => $this->friend->id,
-            'recipient_type' => User::class,
-            'recipient_id' => $this->owner->id,
-            'status' => 'accepted',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // ดัชนี friendships_pair_unique กันไม่ให้คู่เดิมถูกแทรกซ้ำอีกทิศทางได้ตั้งแต่ชั้น DB
+        $rejected = false;
+        try {
+            DB::table('friendships')->insert([
+                'sender_type' => User::class,
+                'sender_id' => $this->friend->id,
+                'recipient_type' => User::class,
+                'recipient_id' => $this->owner->id,
+                'status' => 'accepted',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            $rejected = true;
+        }
+        $this->assertTrue($rejected);
 
         $res = $this->show($this->stranger);
         $res->assertStatus(200);

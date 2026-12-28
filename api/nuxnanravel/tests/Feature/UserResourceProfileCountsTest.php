@@ -15,14 +15,18 @@ class UserResourceProfileCountsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_bidirectional_duplicates_count_people_in_both_resources(): void
+    public function test_mixed_direction_friendships_count_people_in_both_resources(): void
     {
         $owner = User::factory()->create();
         $profile = UserProfile::create(['user_id' => $owner->id, 'visits' => 23]);
         $friends = User::factory()->count(3)->create();
-        foreach ($friends as $friend) {
-            $this->friendship($owner, $friend);
-            $this->friendship($friend, $owner);
+        // ผสมทั้งฝั่งส่งคำขอและฝั่งรับคำขอ (คู่ละแถวเดียวตาม unique index)
+        foreach ($friends as $index => $friend) {
+            if ($index % 2 === 0) {
+                $this->friendship($owner, $friend);
+            } else {
+                $this->friendship($friend, $owner);
+            }
         }
         $this->friendship($owner, User::factory()->create(), 'pending');
         $this->friendship($owner, User::factory()->create(), 'denied');
@@ -30,8 +34,6 @@ class UserResourceProfileCountsTest extends TestCase
         $this->friendship(User::factory()->create(), $owner, 'denied');
         $request = $this->ownerRequest($owner);
         $header = (new UserProfileResource($profile))->resolve($request);
-        // Include repeated rows in the same direction as well as the reverse pair.
-        $this->friendship($owner, $friends->first());
         $plain = (new UserResource($owner))->resolve($request);
         $preloaded = (new UserResource(User::withCardCounts()->findOrFail($owner->id)))->resolve($request);
 
@@ -47,7 +49,6 @@ class UserResourceProfileCountsTest extends TestCase
         $owner = User::factory()->create();
         $friend = User::factory()->create();
         $this->friendship($owner, $friend);
-        $this->friendship($friend, $owner);
         $this->friendship($owner, $owner);
         $this->friendship($owner, User::factory()->create(), 'pending');
         $this->friendship(User::factory()->create(), $owner, 'denied');

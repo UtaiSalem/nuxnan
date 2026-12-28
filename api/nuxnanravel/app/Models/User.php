@@ -2,9 +2,11 @@
 
 namespace App\Models;
 
+use App\Services\Social\FriendRequestService;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -773,6 +775,12 @@ class User extends Authenticatable implements JWTSubject, MustVerifyEmail
     public function donateReciever(): HasMany
     {
         return $this->hasMany(Donate::class, 'user_id');
+    }
+
+    // ทุกคำขอผ่าน FriendRequestService เพื่อป้องกันคู่เพื่อนซ้ำ
+    public function befriend(Model $recipient)
+    {
+        return app(FriendRequestService::class)->send($this, $recipient) ?? false;
     }
 
     public function isFriendWithAuth($userId): bool
