@@ -305,6 +305,7 @@ watch(
 
       <!-- Page Content -->
       <main class="px-0 py-4 lg:p-6">
+        <AdminQueueHealthBanner />
         <slot />
       </main>
     </div>
