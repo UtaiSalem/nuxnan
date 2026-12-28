@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\Admin\AdminCouponController;
 use App\Http\Controllers\Api\Admin\AdminFraudReportController;
 use App\Http\Controllers\Api\Admin\GamificationRuleLogController;
 use App\Http\Controllers\Api\Admin\PointRuleController;
+use App\Http\Controllers\Api\Admin\QueueHealthController;
 use App\Http\Controllers\Api\AdminAuthController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AdminFraudController;
@@ -70,6 +71,8 @@ Route::middleware(['auth:api', 'admin'])->group(function () {
     // =====================================================
     // Dashboard
     // =====================================================
+    Route::get('/queue-health', [QueueHealthController::class, 'show'])->name('admin.queue-health');
+
     Route::get('/stats', function () {
         $revenue = WalletTransaction::whereIn('transaction_type', ['deposit', 'purchase'])
             ->where('status', 'completed')
