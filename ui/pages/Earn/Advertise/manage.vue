@@ -305,7 +305,7 @@ onMounted(() => {
                 </td>
                 <!-- Action / Slip image link -->
                 <td class="p-4 text-center">
-                  <button v-if="c.slip" @click="viewSlip(c.id)" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-full transition-colors" title="ดูสลิปโอนเงิน">
+                  <button v-if="c.has_slip" @click="viewSlip(c.id)" class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-full transition-colors" title="ดูสลิปโอนเงิน">
                     <Icon icon="solar:document-bold" class="w-5 h-5" />
                   </button>
                   <span v-else class="text-xs text-gray-400">Wallet</span>

@@ -339,7 +339,7 @@ onMounted(() => {
                 </div>
 
                 <div class="flex gap-2">
-                  <button v-if="c.slip" @click="viewSlip(c.id)" class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
+                  <button v-if="c.has_slip" @click="viewSlip(c.id)" class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
                     <Icon icon="solar:document-bold" />
                     ดูสลิป
                   </button>
@@ -389,13 +389,13 @@ onMounted(() => {
                   </td>
                   <td class="p-4">
                     <div>{{ c.campaign_type === 'advertisement' ? 'โฆษณา' : 'สนับสนุน' }}</div>
-                    <div class="text-xs text-gray-500 font-medium">{{ c.slip ? 'สลิปธนาคาร' : 'Wallet' }}</div>
+                    <div class="text-xs text-gray-500 font-medium">{{ c.has_slip ? 'สลิปธนาคาร' : 'Wallet' }}</div>
                   </td>
                   <td class="p-4 text-right font-bold text-gray-900 dark:text-white">
                     {{ parseFloat(c.budget_amount).toLocaleString(undefined, {minimumFractionDigits: 2}) }} ฿
                   </td>
                   <td class="p-4 text-xs space-y-0.5">
-                    <div v-if="c.slip" class="text-gray-500 dark:text-gray-400">
+                    <div v-if="c.has_slip" class="text-gray-500 dark:text-gray-400">
                       <p>วันที่โอนในสลิป: {{ c.transfer_date }} ({{ c.transfer_time }})</p>
                       <button @click="viewSlip(c.id)" class="text-blue-500 hover:underline flex items-center gap-1 mt-1 font-bold">
                         <Icon icon="solar:document-bold" class="w-3.5 h-3.5" />
@@ -416,7 +416,7 @@ onMounted(() => {
                   </td>
                   <td class="p-4 text-center">
                     <button 
-                      v-if="c.slip && c.payment_status !== 'refunded'" 
+                      v-if="c.has_slip && c.payment_status !== 'refunded'" 
                       @click="markAsRefunded(c.id)"
                       class="min-h-[44px] sm:min-h-0 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-lg transition-all"
                     >
