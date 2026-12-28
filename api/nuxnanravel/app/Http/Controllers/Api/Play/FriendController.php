@@ -7,12 +7,15 @@ use App\Http\Resources\PublicUserResource;
 use App\Models\Friendship;
 use App\Models\User;
 use App\Services\Profile\ProfileAccess;
+use App\Services\Social\FriendRequestService;
 use App\Support\ProfileUserResolver;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 class FriendController extends Controller
 {
+    public function __construct(private FriendRequestService $friendRequests) {}
+
     /**
      * Get friend suggestions (people the user may know).
      * Returns users who are not already friends with the authenticated user.
@@ -115,7 +118,7 @@ class FriendController extends Controller
             ], 403);
         }
 
-        if (! $user->befriend($recipient)) {
+        if (! $this->friendRequests->send($user, $recipient)) {
             return response()->json([
                 'success' => false,
                 'code' => 'FRIEND_REQUEST_NOT_ALLOWED',
@@ -137,7 +140,13 @@ class FriendController extends Controller
     {
         $user = auth()->user();
 
-        $user->acceptFriendRequest($friend);
+        if (! $this->friendRequests->accept($user, $friend)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'FRIEND_REQUEST_NOT_FOUND',
+                'message' => 'ไม่พบคำขอเป็นเพื่อนที่รอตอบรับ',
+            ], 409);
+        }
 
         return response()->json([
             'success' => true,
@@ -151,8 +160,13 @@ class FriendController extends Controller
     public function denyFriendRequest(User $friend)
     {
 
-        // $user = auth()->user();
-        auth()->user()->denyFriendRequest($friend);
+        if (! $this->friendRequests->deny(auth()->user(), $friend)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'FRIEND_REQUEST_NOT_FOUND',
+                'message' => 'ไม่พบคำขอเป็นเพื่อนที่รอตอบรับ',
+            ], 409);
+        }
 
         return response()->json([
             'success' => true,
@@ -167,7 +181,7 @@ class FriendController extends Controller
     {
         $user = auth()->user();
 
-        $user->unfriend($friend);
+        $this->friendRequests->remove($user, $friend);
 
         return response()->json([
             'success' => true,
@@ -182,7 +196,7 @@ class FriendController extends Controller
     {
         $user = auth()->user();
 
-        $user->unfriend($friend);
+        $this->friendRequests->remove($user, $friend);
 
         return response()->json([
             'success' => true,
@@ -244,7 +258,7 @@ class FriendController extends Controller
     {
         $user = auth()->user();
 
-        $user->unfriend($friend);
+        $this->friendRequests->remove($user, $friend);
 
         return response()->json([
             'success' => true,
