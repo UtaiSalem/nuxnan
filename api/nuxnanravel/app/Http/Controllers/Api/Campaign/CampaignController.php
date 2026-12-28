@@ -181,45 +181,47 @@ class CampaignController extends Controller
     public function review(ReviewCampaignRequest $request, Advert $campaign, CampaignRefundService $refunds): JsonResponse
     {
         $action = $request->string('action')->toString();
-        $current = $campaign->review_status?->value;
+        $result = DB::transaction(function () use ($request, $campaign, $action) {
+            $locked = Advert::whereKey($campaign->id)->lockForUpdate()->firstOrFail();
+            $current = $locked->review_status?->value;
+            // Re-evaluate the state machine after acquiring the row lock.
+            $allowed = match ($action) {
+                'approve' => $current === CampaignReviewStatus::PENDING->value,
+                'reject' => $current === CampaignReviewStatus::PENDING->value && $locked->distributed_at === null,
+                'pause' => $current === CampaignReviewStatus::APPROVED->value,
+                default => false,
+            };
+            if (! $allowed) {
+                return ['current' => $current];
+            }
 
-        // Enforce a strict state machine so support funds can never be double-paid or
-        // refunded after they were already distributed to beneficiaries.
-        $allowed = match ($action) {
-            'approve' => $current === CampaignReviewStatus::PENDING->value,
-            'reject' => $current === CampaignReviewStatus::PENDING->value && $campaign->distributed_at === null,
-            'pause' => $current === CampaignReviewStatus::APPROVED->value,
-            default => false,
-        };
+            $status = $action === 'approve' ? CampaignReviewStatus::APPROVED : ($action === 'reject' ? CampaignReviewStatus::REJECTED : CampaignReviewStatus::PENDING);
+            $locked->forceFill([
+                'review_status' => $status,
+                'reviewed_by' => $request->user()->id,
+                'reviewed_at' => now(),
+                'rejection_reason' => $action === 'reject' ? $request->input('rejection_reason') : null,
+                'status' => $action === 'approve' ? 1 : ($action === 'reject' ? 2 : 0),
+            ]);
+            if ($action === 'approve' && $locked->payment_status === CampaignPaymentStatus::PENDING_SLIP) {
+                $locked->payment_status = CampaignPaymentStatus::PAID;
+            }
+            $locked->save();
 
-        if (! $allowed) {
+            return $locked;
+        });
+
+        if (! $result instanceof Advert) {
+            $current = $result['current'];
+
             return response()->json([
                 'success' => false,
                 'message' => "ไม่สามารถดำเนินการ '{$action}' กับแคมเปญสถานะ '{$current}' ได้",
             ], 422);
         }
-
-        $status = $action === 'approve' ? CampaignReviewStatus::APPROVED : ($action === 'reject' ? CampaignReviewStatus::REJECTED : CampaignReviewStatus::PENDING);
-
-        $campaign->forceFill([
-            'review_status' => $status,
-            'reviewed_by' => $request->user()->id,
-            'reviewed_at' => now(),
-            'rejection_reason' => $action === 'reject' ? $request->input('rejection_reason') : null,
-            'status' => $action === 'approve' ? 1 : ($action === 'reject' ? 2 : 0),
-        ]);
-
-        if ($action === 'approve') {
-            if ($campaign->payment_status === CampaignPaymentStatus::PENDING_SLIP) {
-                $campaign->payment_status = CampaignPaymentStatus::PAID;
-            }
-            $campaign->save();
-        } else {
-            $campaign->save();
-        }
-
+        $campaign = $result;
         if ($action === 'reject') {
-            $refunds->refundWallet($campaign);
+            $campaign = $refunds->refundWallet($campaign);
         }
 
         $this->logActivity($campaign, $action === 'reject' ? ActivityType::REJECT_ADVERTISE : ActivityType::APPROVE_ADVERTISE, $request->user()->id);

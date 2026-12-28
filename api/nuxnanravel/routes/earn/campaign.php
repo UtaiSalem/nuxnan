@@ -2,12 +2,19 @@
 
 use App\Http\Controllers\Api\Campaign\CampaignController;
 use App\Http\Controllers\Api\Campaign\GuestCampaignController;
+use App\Http\Controllers\Api\Campaign\GuestCampaignTrackController;
+use App\Http\Middleware\GuestTrackingHeaders;
 use Illuminate\Support\Facades\Route;
 
 // ผู้ลงโฆษณาที่ไม่ใช่สมาชิก (G2) — ไม่มี auth โดยตั้งใจ · เมิน JWT ที่แนบมา
 Route::post('/campaigns/guest', [GuestCampaignController::class, 'store'])
     ->middleware('throttle:guest-campaign-request')
     ->name('campaigns.guest.store');
+
+Route::get('/campaigns/track/{token}', [GuestCampaignTrackController::class, 'show'])
+    ->middleware([GuestTrackingHeaders::class, 'throttle:guest-campaign-track'])->name('campaigns.guest.track');
+Route::post('/campaigns/track/{token}/resubmit', [GuestCampaignTrackController::class, 'resubmit'])
+    ->middleware([GuestTrackingHeaders::class, 'throttle:guest-campaign-resubmit-request'])->name('campaigns.guest.resubmit');
 
 Route::get('/campaigns/widget', [CampaignController::class, 'widget'])->name('campaigns.widget');
 Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');
