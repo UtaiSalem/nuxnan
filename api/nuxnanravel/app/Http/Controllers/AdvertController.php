@@ -100,6 +100,9 @@ class AdvertController extends Controller
             ])
             ->with('advertiser:id,name,reference_code,profile_photo_path')
             ->where('status', 1)
+            ->where(function ($query) {
+                $query->whereNull('scope_type')->orWhere('scope_type', 'public');
+            })
             ->where('remaining_views', '>', 0)
             ->orderBy('remaining_views', 'DESC')
             ->latest()
@@ -295,6 +298,8 @@ class AdvertController extends Controller
 
     public function approve(Advert $advert)
     {
+        abort_if($advert->isGuest(), 422, 'โฆษณาของผู้ที่ไม่ใช่สมาชิกต้องรีวิวผ่าน PATCH /api/campaigns/{id}/review');
+
         try {
             $advert->status = 1;
             $advert->save();
@@ -313,6 +318,8 @@ class AdvertController extends Controller
 
     public function reject(Advert $advert)
     {
+        abort_if($advert->isGuest(), 422, 'โฆษณาของผู้ที่ไม่ใช่สมาชิกต้องรีวิวผ่าน PATCH /api/campaigns/{id}/review');
+
         try {
             $advert->status = 2;
             $advert->save();

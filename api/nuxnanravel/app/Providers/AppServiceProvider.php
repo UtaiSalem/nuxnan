@@ -73,6 +73,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('election-cast', static fn (Request $request) => Limit::perMinute(60)->by($routeKey($request, 'election').'|'.(string) $request->user('api')?->getAuthIdentifier()));
         RateLimiter::for('election-candidates', static fn (Request $request) => Limit::perMinute(60)->by($routeKey($request, 'election').'|'.(string) $request->user('api')?->getAuthIdentifier()));
 
+        // ผู้ลงโฆษณาที่ไม่ใช่สมาชิก: ชั้นนอกกันยิงถล่ม (นับทุกคำขอรวม 422) — ชั้นใน "สร้างสำเร็จ" อยู่ใน GuestCampaignController
+        RateLimiter::for('guest-campaign-request', static fn (Request $request) => Limit::perHour((int) config('campaign.guest.rate_limits.requests_per_hour', 20))->by('guest-campaign-request|'.$request->ip()));
+
         Schema::defaultStringLength(191);
         Gate::policy(Course::class, CoursePolicy::class);
         Gate::policy(CourseDonate::class, CourseDonatePolicy::class);

@@ -133,7 +133,7 @@ class AcademyPointAccountService
         return $this->credit($academyId, $donorId, $amount, AcademyPointTransaction::TYPE_DONATION_POINT_CREDIT, $idempotencyKey, $metadata);
     }
 
-    public function creditFromAdRevenue(int $academyId, int $sourceUserId, int $amount, ?string $idempotencyKey = null, array $metadata = []): AcademyPointTransaction
+    public function creditFromAdRevenue(int $academyId, ?int $sourceUserId, int $amount, ?string $idempotencyKey = null, array $metadata = []): AcademyPointTransaction
     {
         return $this->credit($academyId, $sourceUserId, $amount, AcademyPointTransaction::TYPE_AD_REVENUE, $idempotencyKey, $metadata);
     }

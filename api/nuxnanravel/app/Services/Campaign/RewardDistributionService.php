@@ -54,7 +54,9 @@ class RewardDistributionService
             if ($credit->status !== 'completed') {
                 abort(409, 'viewer_credit_blocked');
             }
-            $sourceUserId = (int) ($advert->advertiser_id ?? $advert->user_id);
+            // โฆษณาของผู้ที่ไม่ใช่สมาชิกไม่มีเจ้าของ — ห้าม cast null เป็น 0 (ชน FK ของ ledger แล้ว rollback ทั้งการจ่าย)
+            $sourceUserId = $advert->advertiser_id ?? $advert->user_id;
+            $sourceUserId = $sourceUserId === null ? null : (int) $sourceUserId;
             // Course-scoped ads keep the course leg. Academy-scoped ads route the academy leg
             // directly into the AcademyPointAccount. Platform share is tracked on whichever
             // account exists (course or academy) for reporting.

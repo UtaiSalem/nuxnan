@@ -34,7 +34,7 @@ class NewsfeedController extends Controller
             'peopleMayKnow' => PublicUserResource::collection($peopleMayKnow),
             'pendingFriends' => FriendshipResource::collection($pendingFriends),
             'donates' => DonateResource::collection(Donate::with('donor')->where('status', 1)->orderBy('remaining_points', 'DESC')->latest()->paginate(5)),
-            'advertises' => AdvertResource::collection(Advert::where('status', 1)->where('remaining_views', '>', 0)->orderBy('remaining_views', 'DESC')->latest()->paginate(5)),
+            'advertises' => AdvertResource::collection(Advert::where('status', 1)->where('remaining_views', '>', 0)->where(fn ($q) => $q->whereNull('scope_type')->orWhere('scope_type', 'public'))->orderBy('remaining_views', 'DESC')->latest()->paginate(5)),
         ]);
     }
 }
