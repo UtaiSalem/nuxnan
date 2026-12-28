@@ -43,6 +43,8 @@ class CampaignResource extends JsonResource
             'reviewer' => $this->whenLoaded('reviewer', fn () => $this->reviewer ? ['id' => $this->reviewer->id, 'name' => $this->reviewer->name] : null),
             'reviewed_at' => $this->reviewed_at,
             'rejection_reason' => $this->rejection_reason,
+            'is_guest' => $this->resource->isGuest(),
+            'resubmitted_at' => $this->resubmitted_at,
             'has_slip' => filled($this->resource->getRawOriginal('slip')),
             'transfer_date' => $this->transfer_date,
             'transfer_time' => $this->transfer_time,

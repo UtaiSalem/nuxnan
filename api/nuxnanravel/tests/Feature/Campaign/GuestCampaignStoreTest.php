@@ -340,7 +340,10 @@ class GuestCampaignStoreTest extends TestCase
         $this->assertSame(CampaignReviewStatus::PENDING, $campaign->fresh()->review_status);
 
         $this->authenticate($this->actor('SUPER_ADMIN'));
-        $this->patchJson('/api/campaigns/'.$campaign->id.'/review', ['action' => 'approve'])->assertOk();
+        $this->patchJson('/api/campaigns/'.$campaign->id.'/review', [
+            'action' => 'approve',
+            'seen_resubmitted_at' => $campaign->fresh()->resubmitted_at?->toJSON(),
+        ])->assertOk();
         $this->assertSame(CampaignReviewStatus::APPROVED, $campaign->fresh()->review_status);
     }
 
@@ -410,7 +413,10 @@ class GuestCampaignStoreTest extends TestCase
         $course = $this->activeCourse();
         $campaign = $this->guestCampaign($course);
         $this->authenticate($this->actor('SUPER_ADMIN'));
-        $this->patchJson('/api/campaigns/'.$campaign->id.'/review', ['action' => 'approve'])->assertOk();
+        $this->patchJson('/api/campaigns/'.$campaign->id.'/review', [
+            'action' => 'approve',
+            'seen_resubmitted_at' => $campaign->fresh()->resubmitted_at?->toJSON(),
+        ])->assertOk();
         $this->flushHeaders();
         $this->app['auth']->forgetGuards();
         $this->app['tymon.jwt']->unsetToken();

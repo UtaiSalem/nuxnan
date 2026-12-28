@@ -22,7 +22,7 @@ class Advert extends Model
 
     // ข้อมูลติดต่อของผู้ลงที่ไม่ใช่สมาชิก + token ลิงก์ติดตาม ห้ามหลุดผ่าน toArray()/toJson()
     // ที่ไหนต้องใช้ (หน้าแอดมิน) ให้หยิบเป็นฟิลด์ตรง ๆ แทน
-    protected $hidden = ['guest_email', 'guest_phone', 'guest_transfer_ref', 'tracking_token'];
+    protected $hidden = ['guest_name', 'guest_email', 'guest_phone', 'guest_transfer_ref', 'tracking_token'];
 
     protected $casts = [
         'campaign_type' => CampaignType::class,

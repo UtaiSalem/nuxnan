@@ -115,6 +115,8 @@ export interface AcademyCampaign {
   payment_status: string
   status: number
   created_at: string
+  is_guest?: boolean
+  resubmitted_at?: string | null
 }
 
 const API_BASE = '/api'
