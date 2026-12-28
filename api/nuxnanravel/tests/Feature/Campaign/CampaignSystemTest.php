@@ -482,4 +482,42 @@ class CampaignSystemTest extends TestCase
             ->assertJsonCount(1, 'courses')
             ->assertJsonPath('courses.0.id', $course->id);
     }
+
+    /** @test */
+    public function admin_campaign_list_exposes_has_slip_but_never_the_slip_filename(): void
+    {
+        $withSlip = $this->createAdvert(['slip' => 'secret-slip-abc123.png', 'payment_status' => CampaignPaymentStatus::PENDING_SLIP]);
+        $wallet = $this->createAdvert(['slip' => '']);
+
+        $response = $this->withHeaders(['Authorization' => "Bearer {$this->adminToken}"])
+            ->getJson('/api/campaigns/admin?per_page=50')
+            ->assertOk();
+
+        $rows = collect($response->json('campaigns.data') ?? $response->json('campaigns'));
+        $slipRow = $rows->firstWhere('id', $withSlip->id);
+        $walletRow = $rows->firstWhere('id', $wallet->id);
+        $this->assertNotNull($slipRow, 'slip campaign missing from admin list');
+        $this->assertNotNull($walletRow, 'wallet campaign missing from admin list');
+        $this->assertTrue($slipRow['has_slip']);
+        $this->assertFalse($walletRow['has_slip']);
+        $this->assertArrayHasKey('transfer_date', $slipRow);
+        $this->assertArrayHasKey('transfer_time', $slipRow);
+        $this->assertStringNotContainsString('secret-slip-abc123', $response->getContent());
+    }
+
+    /** @test */
+    public function own_campaign_list_exposes_has_slip_for_the_owner(): void
+    {
+        $withSlip = $this->createAdvert(['slip' => 'owner-slip-xyz789.png', 'payment_status' => CampaignPaymentStatus::PENDING_SLIP]);
+
+        $response = $this->withHeaders(['Authorization' => "Bearer {$this->userToken}"])
+            ->getJson('/api/campaigns/manage')
+            ->assertOk();
+
+        $rows = collect($response->json('campaigns.data') ?? $response->json('campaigns'));
+        $row = $rows->firstWhere('id', $withSlip->id);
+        $this->assertNotNull($row, 'owner campaign missing from manage list');
+        $this->assertTrue($row['has_slip']);
+        $this->assertStringNotContainsString('owner-slip-xyz789', $response->getContent());
+    }
 }
