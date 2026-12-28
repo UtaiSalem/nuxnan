@@ -75,6 +75,8 @@ class AppServiceProvider extends ServiceProvider
 
         // ผู้ลงโฆษณาที่ไม่ใช่สมาชิก: ชั้นนอกกันยิงถล่ม (นับทุกคำขอรวม 422) — ชั้นใน "สร้างสำเร็จ" อยู่ใน GuestCampaignController
         RateLimiter::for('guest-campaign-request', static fn (Request $request) => Limit::perHour((int) config('campaign.guest.rate_limits.requests_per_hour', 20))->by('guest-campaign-request|'.$request->ip()));
+        RateLimiter::for('guest-campaign-track', static fn (Request $request) => Limit::perMinute((int) config('campaign.guest.rate_limits.track_per_minute', 60))->by('guest-campaign-track|'.$request->ip()));
+        RateLimiter::for('guest-campaign-resubmit-request', static fn (Request $request) => Limit::perHour((int) config('campaign.guest.rate_limits.requests_per_hour', 20))->by('guest-campaign-resubmit-request|'.$request->ip()));
 
         Schema::defaultStringLength(191);
         Gate::policy(Course::class, CoursePolicy::class);

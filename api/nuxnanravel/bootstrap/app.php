@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureAdminRole;
 use App\Http\Middleware\EnsureCourseBoardAccess;
 use App\Http\Middleware\EnsurePlearndAdmin;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\GuestTrackingHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -38,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prependToPriorityList(ThrottleRequests::class, GuestTrackingHeaders::class);
         $middleware->alias([
             'super-admin' => EnsureSuperAdmin::class,
             'plearnd_admin' => EnsurePlearndAdmin::class,

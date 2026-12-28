@@ -6,6 +6,7 @@ use App\Enums\CampaignPaymentStatus;
 use App\Enums\CampaignReviewStatus;
 use App\Enums\CampaignScopeType;
 use App\Enums\CampaignType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,6 +43,14 @@ class Advert extends Model
     public function isGuest(): bool
     {
         return $this->user_id === null;
+    }
+
+    public function scopeGuestTracked(Builder $q, string $token): Builder
+    {
+        return $q->where('tracking_token', $token)
+            ->whereNull('user_id')->whereNull('advertiser_id')
+            ->where('scope_type', CampaignScopeType::COURSE)
+            ->where('campaign_type', CampaignType::ADVERTISEMENT);
     }
 
     public function user(): BelongsTo

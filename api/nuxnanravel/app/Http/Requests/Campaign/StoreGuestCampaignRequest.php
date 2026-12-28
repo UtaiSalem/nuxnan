@@ -2,9 +2,9 @@
 
 namespace App\Http\Requests\Campaign;
 
-use App\Enums\CourseLifecycleState;
 use App\Models\Course;
 use App\Services\Campaign\CampaignPricingService;
+use App\Services\Campaign\GuestCampaignEligibility;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -57,9 +57,7 @@ class StoreGuestCampaignRequest extends FormRequest
 
             if (! $v->errors()->has('course_id')) {
                 $course = Course::with('academy')->find($this->input('course_id'));
-                if ($course === null
-                    || in_array($course->lifecycleState(), [CourseLifecycleState::Draft, CourseLifecycleState::Finalized, CourseLifecycleState::Archived], true)
-                    || ($course->academy !== null && $course->academy->archived_at !== null)) {
+                if (! GuestCampaignEligibility::courseAcceptsAds($course)) {
                     $v->errors()->add('course_id', 'รายวิชานี้ไม่เปิดรับโฆษณา');
                 }
             }
