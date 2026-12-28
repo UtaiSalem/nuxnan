@@ -205,6 +205,7 @@ class CampaignController extends Controller
             'review_status' => $status,
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
+            'rejection_reason' => $action === 'reject' ? $request->input('rejection_reason') : null,
             'status' => $action === 'approve' ? 1 : ($action === 'reject' ? 2 : 0),
         ]);
 

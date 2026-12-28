@@ -42,6 +42,7 @@ class CampaignResource extends JsonResource
             'supporter' => $this->whenLoaded('advertiser', fn () => $this->advertiser?->name),
             'reviewer' => $this->whenLoaded('reviewer', fn () => $this->reviewer ? ['id' => $this->reviewer->id, 'name' => $this->reviewer->name] : null),
             'reviewed_at' => $this->reviewed_at,
+            'rejection_reason' => $this->rejection_reason,
             'reward_per_view' => ($this->campaign_type?->value ?? $this->campaign_type) === 'advertisement'
                 ? $this->rewardPerView() : null,
             'created_at' => $this->created_at,

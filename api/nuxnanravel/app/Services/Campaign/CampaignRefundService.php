@@ -19,6 +19,11 @@ class CampaignRefundService
                 return $locked;
             }
 
+            // ผู้ลงที่ไม่ใช่สมาชิกไม่มี wallet — มติ 2026-12-28: ปฏิเสธแล้วไม่คืนเงิน ให้แก้แล้วส่งใหม่
+            if ($locked->user_id === null) {
+                return $locked;
+            }
+
             $amount = (float) ($locked->budget_amount ?? $locked->amounts ?? 0);
             $owner = User::whereKey($locked->user_id)->lockForUpdate()->firstOrFail();
             $owner->increment('wallet', $amount);
