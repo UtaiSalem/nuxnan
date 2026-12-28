@@ -153,4 +153,14 @@ export default defineNuxtConfig({
   build: {
     transpile: ['lowlight', 'highlight.js', 'v3-infinite-loading', 'plyr', 'vue-plyr', 'laravel-echo', /^@tiptap\/.*/],
   },
+
+  routeRules: {
+    '/advertise/track/**': {
+      headers: {
+        'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    },
+  },
 })
