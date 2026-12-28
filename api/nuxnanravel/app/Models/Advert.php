@@ -19,6 +19,10 @@ class Advert extends Model
 
     protected $guarded = [];
 
+    // ข้อมูลติดต่อของผู้ลงที่ไม่ใช่สมาชิก + token ลิงก์ติดตาม ห้ามหลุดผ่าน toArray()/toJson()
+    // ที่ไหนต้องใช้ (หน้าแอดมิน) ให้หยิบเป็นฟิลด์ตรง ๆ แทน
+    protected $hidden = ['guest_email', 'guest_phone', 'guest_transfer_ref', 'tracking_token'];
+
     protected $casts = [
         'campaign_type' => CampaignType::class,
         'scope_type' => CampaignScopeType::class,
@@ -30,9 +34,15 @@ class Advert extends Model
         'active_from' => 'datetime',
         'active_until' => 'datetime',
         'reviewed_at' => 'datetime',
+        'resubmitted_at' => 'datetime',
         'refunded_at' => 'datetime',
         'distributed_at' => 'datetime',
     ];
+
+    public function isGuest(): bool
+    {
+        return $this->user_id === null;
+    }
 
     public function user(): BelongsTo
     {
