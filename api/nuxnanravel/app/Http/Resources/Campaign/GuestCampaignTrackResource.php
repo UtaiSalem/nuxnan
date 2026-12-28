@@ -5,6 +5,7 @@ namespace App\Http\Resources\Campaign;
 use App\Enums\CampaignPaymentStatus;
 use App\Enums\CampaignReviewStatus;
 use App\Services\Campaign\GuestCampaignEligibility;
+use App\Services\Campaign\GuestTransferAccount;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -41,6 +42,8 @@ class GuestCampaignTrackResource extends JsonResource
             'can_resubmit' => $reason === null,
             'resubmit_blocked_reason' => $reason,
             'requires_slip' => $this->payment_status === CampaignPaymentStatus::PENDING_SLIP,
+            'transfer_account' => $reason === null && $this->payment_status === CampaignPaymentStatus::PENDING_SLIP
+                ? GuestTransferAccount::get() : null,
             'created_at' => $this->created_at,
             'reviewed_at' => $this->reviewed_at,
             'resubmitted_at' => $this->resubmitted_at,

@@ -33,6 +33,7 @@ class GuestCampaignStoreTest extends TestCase
         Storage::fake('public');
         Storage::fake('local');
         config([
+            'campaign.transfer_account' => ['bank_name' => 'Test Bank', 'account_number' => 'test-account', 'account_name' => 'Test Account'],
             'campaign.ad_price_per_view_second' => 0.10,
             'campaign.guest.rate_limits.create_per_hour' => 3,
             'campaign.guest.rate_limits.requests_per_hour' => 20,
@@ -105,7 +106,7 @@ class GuestCampaignStoreTest extends TestCase
             'guest_transfer_ref' => 'transfer-123',
             'description' => 'รายละเอียดโฆษณา',
             'media_link' => 'https://example.com/shop',
-        ]))->assertCreated()->assertJsonPath('success', true);
+        ]))->assertCreated()->assertJsonPath('success', true)->assertJsonPath('replayed', false);
 
         $campaign = Advert::findOrFail($response->json('campaign.id'));
         $this->assertNull($campaign->user_id);
@@ -197,6 +198,7 @@ class GuestCampaignStoreTest extends TestCase
     public static function invalid_payloads(): array
     {
         return [
+            'invalid_submission_key' => [['submission_key' => 'not-a-uuid'], ['submission_key']],
             'missing_contact' => [['guest_email' => null, 'guest_phone' => null], ['guest_email', 'guest_phone']],
             'phone_without_digits' => [['guest_phone' => '---'], ['guest_phone']],
             'short_phone' => [['guest_phone' => '12345'], ['guest_phone']],
@@ -441,5 +443,93 @@ class GuestCampaignStoreTest extends TestCase
         $ids = array_column($response->json('advertises'), 'id');
         $this->assertNotContains($campaign->id, $ids);
         $this->assertContains($public->id, $ids);
+    }
+
+    public function test_incomplete_transfer_account_rejects_without_files_or_rows(): void
+    {
+        $course = $this->activeCourse();
+        foreach (['bank_name', 'account_number', 'account_name'] as $field) {
+            $original = config('campaign.transfer_account.'.$field);
+            foreach ([null, '   '] as $value) {
+                config(['campaign.transfer_account.'.$field => $value]);
+                $this->postJson('/api/campaigns/guest', $this->validPayload($course))
+                    ->assertUnprocessable()->assertJsonValidationErrors('transfer_account')
+                    ->assertJsonPath('errors.transfer_account.0', 'ระบบยังไม่เปิดรับโฆษณาจากบุคคลทั่วไป');
+            }
+            config(['campaign.transfer_account.'.$field => $original]);
+        }
+        $this->assertDatabaseCount('adverts', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertSame(0, RateLimiter::attempts('guest-campaign-create|127.0.0.1'));
+    }
+
+    public function test_same_submission_replays_even_at_full_creation_quota(): void
+    {
+        config(['campaign.guest.rate_limits.create_per_hour' => 1]);
+        $course = $this->activeCourse();
+        $key = 'abcdefab-1234-4234-8234-abcdefabcdef';
+        $first = $this->postJson('/api/campaigns/guest', $this->validPayload($course, ['submission_key' => $key]))
+            ->assertCreated()->assertJsonPath('replayed', false);
+        $files = [Storage::disk('public')->allFiles(), Storage::disk('local')->allFiles()];
+        $token = hash_hmac('sha256', 'guest-campaign|'.$key, (string) config('app.key'));
+        $first->assertJsonPath('tracking_token', $token);
+        $expected = $first->json();
+        $expected['replayed'] = true;
+        foreach ([$key, strtoupper($key)] as $submissionKey) {
+            $response = $this->postJson('/api/campaigns/guest', $this->validPayload($course, ['submission_key' => $submissionKey]))
+                ->assertOk()->assertExactJson($expected)->assertHeader('Referrer-Policy', 'no-referrer');
+            $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        }
+        $this->assertDatabaseCount('adverts', 1);
+        $this->assertNull(Advert::sole()->idempotency_key);
+        $this->assertSame($files, [Storage::disk('public')->allFiles(), Storage::disk('local')->allFiles()]);
+        $this->assertSame(1, RateLimiter::attempts('guest-campaign-create|127.0.0.1'));
+        $blocked = $this->postJson('/api/campaigns/guest', $this->validPayload($course))->assertStatus(429)
+            ->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertStringContainsString('no-store', $blocked->headers->get('Cache-Control'));
+    }
+
+    public function test_distinct_submission_keys_create_distinct_rows(): void
+    {
+        $course = $this->activeCourse();
+        $tokens = [];
+        foreach (['abcdefab-1234-4234-8234-abcdefabcdef', 'abcdefab-1234-4234-8234-abcdefabcdea'] as $key) {
+            $tokens[] = $this->postJson('/api/campaigns/guest', $this->validPayload($course, ['submission_key' => $key]))
+                ->assertCreated()->assertJsonPath('replayed', false)->json('tracking_token');
+        }
+        $this->assertNotSame($tokens[0], $tokens[1]);
+        $this->assertDatabaseCount('adverts', 2);
+        $this->assertSame(2, RateLimiter::attempts('guest-campaign-create|127.0.0.1'));
+    }
+
+    public function test_racing_submission_returns_winner_and_deletes_only_losing_files(): void
+    {
+        $course = $this->activeCourse();
+        $dispatcher = Advert::getEventDispatcher();
+        Advert::setEventDispatcher(clone $dispatcher);
+        $winnerId = null;
+        try {
+            Advert::creating(function (Advert $advert) use (&$winnerId) {
+                $attributes = $advert->getAttributes();
+                $attributes['media_image'] = 'winner.png';
+                $attributes['slip'] = 'winner-slip.png';
+                $winnerId = DB::table('adverts')->insertGetId($attributes);
+                Storage::disk('public')->put('images/adverts/medias/winner.png', 'winner');
+                Storage::disk('local')->put('images/adverts/slips/winner-slip.png', 'winner');
+            });
+            $response = $this->postJson('/api/campaigns/guest', $this->validPayload($course, [
+                'submission_key' => 'abcdefab-1234-4234-8234-abcdefabcdef',
+            ]))->assertOk()->assertJsonPath('replayed', true);
+        } finally {
+            Advert::setEventDispatcher($dispatcher);
+        }
+        $this->assertNotNull($winnerId);
+        $response->assertJsonPath('campaign.id', $winnerId)->assertJsonPath('tracking_token', Advert::findOrFail($winnerId)->tracking_token);
+        $this->assertDatabaseCount('adverts', 1);
+        $this->assertNull(Advert::sole()->idempotency_key);
+        $this->assertSame(['images/adverts/medias/winner.png'], Storage::disk('public')->allFiles());
+        $this->assertSame(['images/adverts/slips/winner-slip.png'], Storage::disk('local')->allFiles());
+        $this->assertSame(0, RateLimiter::attempts('guest-campaign-create|127.0.0.1'));
     }
 }

@@ -7,8 +7,12 @@ use App\Http\Middleware\GuestTrackingHeaders;
 use Illuminate\Support\Facades\Route;
 
 // ผู้ลงโฆษณาที่ไม่ใช่สมาชิก (G2) — ไม่มี auth โดยตั้งใจ · เมิน JWT ที่แนบมา
+Route::get('/campaigns/guest/options', [GuestCampaignController::class, 'options'])
+    ->middleware([GuestTrackingHeaders::class, 'throttle:guest-campaign-options'])
+    ->name('campaigns.guest.options');
+
 Route::post('/campaigns/guest', [GuestCampaignController::class, 'store'])
-    ->middleware('throttle:guest-campaign-request')
+    ->middleware([GuestTrackingHeaders::class, 'throttle:guest-campaign-request'])
     ->name('campaigns.guest.store');
 
 Route::get('/campaigns/track/{token}', [GuestCampaignTrackController::class, 'show'])

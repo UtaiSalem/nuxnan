@@ -5,12 +5,19 @@ namespace App\Http\Requests\Campaign;
 use App\Models\Course;
 use App\Services\Campaign\CampaignPricingService;
 use App\Services\Campaign\GuestCampaignEligibility;
+use App\Services\Campaign\GuestTransferAccount;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StoreGuestCampaignRequest extends FormRequest
 {
+    public const DURATIONS = [5, 10, 15, 30, 60];
+
+    public const MIN_VIEWS = 100;
+
+    public const MAX_VIEWS = 100000;
+
     public function authorize(): bool
     {
         return true;
@@ -24,8 +31,8 @@ class StoreGuestCampaignRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'media_link' => ['nullable', 'string', 'url:http,https', 'max:255'],
             'media_image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'duration' => ['required', 'integer', Rule::in([5, 10, 15, 30, 60])],
-            'total_views' => ['required', 'integer', 'min:100', 'max:100000'],
+            'duration' => ['required', 'integer', Rule::in(self::DURATIONS)],
+            'total_views' => ['required', 'integer', 'min:'.self::MIN_VIEWS, 'max:'.self::MAX_VIEWS],
             'budget_amount' => ['required', 'numeric', 'min:0.01'],
             'slip' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,gif', 'max:2048'],
             'transfer_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2020-01-01', 'before_or_equal:tomorrow'],
@@ -34,6 +41,7 @@ class StoreGuestCampaignRequest extends FormRequest
             'guest_email' => ['nullable', 'string', 'email', 'max:255', 'required_without:guest_phone'],
             'guest_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s]+$/', 'required_without:guest_email'],
             'guest_transfer_ref' => ['nullable', 'string', 'max:100'],
+            'submission_key' => ['nullable', 'uuid'],
             'hp_website' => ['prohibited'],
         ];
     }
@@ -41,6 +49,10 @@ class StoreGuestCampaignRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $v) {
+            if (GuestTransferAccount::get() === null) {
+                $v->errors()->add('transfer_account', 'ระบบยังไม่เปิดรับโฆษณาจากบุคคลทั่วไป');
+            }
+
             if ($this->filled('guest_phone') && ! $v->errors()->has('guest_phone')) {
                 $digits = preg_replace('/\D/', '', $this->input('guest_phone'));
                 if (strlen($digits) < 9 || strlen($digits) > 15) {

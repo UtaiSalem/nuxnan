@@ -479,4 +479,34 @@ class GuestCampaignTrackTest extends TestCase
         $this->travel(61)->minutes();
         $this->postJson($this->url($campaign).'/resubmit', $this->payload())->assertOk();
     }
+
+    public function test_transfer_account_is_only_exposed_when_resubmission_needs_a_slip(): void
+    {
+        $account = ['bank_name' => 'Test Bank', 'account_number' => 'test-account', 'account_name' => 'Test Account'];
+        config(['campaign.transfer_account' => $account]);
+        foreach ([
+            [[], $account],
+            [['payment_status' => 'paid'], null],
+            [['payment_status' => 'unpaid'], null],
+            [['review_status' => 'pending'], null],
+            [['review_status' => 'approved'], null],
+        ] as [$attributes, $expected]) {
+            $campaign = $this->campaign($attributes);
+            $this->getJson($this->url($campaign))->assertOk()->assertJsonPath('campaign.transfer_account', $expected);
+        }
+        $campaign = $this->campaign();
+        $campaign->course->update(['finalization_status' => 'archived']);
+        $this->getJson($this->url($campaign))->assertOk()->assertJsonPath('campaign.transfer_account', null);
+    }
+
+    public function test_resubmit_succeeds_without_configured_transfer_account(): void
+    {
+        config(['campaign.transfer_account' => ['bank_name' => null, 'account_number' => null, 'account_name' => null]]);
+        $campaign = $this->campaign();
+        $this->getJson($this->url($campaign))->assertOk()->assertJsonPath('campaign.transfer_account', null)
+            ->assertJsonPath('campaign.can_resubmit', true)->assertJsonPath('campaign.requires_slip', true);
+        $this->postJson($this->url($campaign).'/resubmit', $this->payload())->assertOk()
+            ->assertJsonPath('campaign.transfer_account', null);
+        $this->assertSame(CampaignReviewStatus::PENDING, $campaign->fresh()->review_status);
+    }
 }
