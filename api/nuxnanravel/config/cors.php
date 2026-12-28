@@ -51,7 +51,9 @@ return [
     // แล้วไฟล์ที่ดาวน์โหลดจะชื่อ "download" ไม่มีนามสกุล
     'exposed_headers' => ['Content-Disposition'],
 
-    'max_age' => 0,
+    // ให้เบราว์เซอร์จำผล preflight ไว้ 2 ชม. (เพดานของ Chrome) — ไม่งั้นทุกคำขอข้าม origin
+    // จะยิง OPTIONS ก่อนหนึ่งรอบ ทำให้คำขอเพิ่มเป็นสองเท่าบน `artisan serve` ที่ตอบทีละคำขอ
+    'max_age' => 7200,
 
     'supports_credentials' => true,
 
