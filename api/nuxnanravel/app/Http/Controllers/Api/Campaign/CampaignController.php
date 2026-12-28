@@ -10,6 +10,7 @@ use App\Http\Requests\Campaign\RecordImpressionRequest;
 use App\Http\Requests\Campaign\RecordViewRequest;
 use App\Http\Requests\Campaign\ReviewCampaignRequest;
 use App\Http\Requests\Campaign\StoreCampaignRequest;
+use App\Http\Resources\Campaign\AdminCampaignResource;
 use App\Http\Resources\Campaign\CampaignResource;
 use App\Models\Academy;
 use App\Models\Activity;
@@ -21,6 +22,7 @@ use App\Services\Campaign\CampaignViewService;
 use App\Services\Campaign\SupportPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
@@ -195,6 +197,14 @@ class CampaignController extends Controller
                 return ['current' => $current];
             }
 
+            if ($locked->isGuest() && in_array($action, ['approve', 'reject'], true)) {
+                $seen = $request->input('seen_resubmitted_at');
+                $seenTs = $seen === null ? null : Carbon::parse($seen)->getTimestamp();
+                if ($seenTs !== $locked->resubmitted_at?->getTimestamp()) {
+                    return ['changed' => true];
+                }
+            }
+
             $status = $action === 'approve' ? CampaignReviewStatus::APPROVED : ($action === 'reject' ? CampaignReviewStatus::REJECTED : CampaignReviewStatus::PENDING);
             $locked->forceFill([
                 'review_status' => $status,
@@ -210,6 +220,14 @@ class CampaignController extends Controller
 
             return $locked;
         });
+
+        if (is_array($result) && ($result['changed'] ?? false)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'campaign_changed',
+                'message' => 'ผู้ลงโฆษณาส่งข้อมูลใหม่หลังจากที่คุณเปิดหน้านี้ กรุณาโหลดรายการใหม่แล้วตรวจอีกครั้ง',
+            ], 409);
+        }
 
         if (! $result instanceof Advert) {
             $current = $result['current'];
@@ -248,11 +266,12 @@ class CampaignController extends Controller
             $query->where('scope_type', $request->input('scope_type'));
         }
 
-        $campaigns = $query->latest()->paginate($request->integer('per_page', 20));
+        $perPage = min(max($request->integer('per_page', 20), 1), 100);
+        $campaigns = $query->latest()->paginate($perPage);
 
         return response()->json([
             'success' => true,
-            'campaigns' => CampaignResource::collection($campaigns),
+            'campaigns' => AdminCampaignResource::collection($campaigns)->response()->getData(true),
         ]);
     }
 
@@ -311,16 +330,39 @@ class CampaignController extends Controller
             'payment_status' => ['required', Rule::in(array_column(CampaignPaymentStatus::cases(), 'value'))],
         ]);
 
-        if ($campaign->isGuest() && $request->input('payment_status') === CampaignPaymentStatus::REFUNDED->value) {
-            return response()->json(['success' => false, 'message' => 'โฆษณาของผู้ที่ไม่ใช่สมาชิกไม่มีการคืนเงิน (ให้แก้แล้วส่งใหม่)'], 422);
+        $target = CampaignPaymentStatus::from($request->input('payment_status'));
+
+        $result = DB::transaction(function () use ($campaign, $target) {
+            $locked = Advert::whereKey($campaign->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->isGuest()) {
+                if ($target === CampaignPaymentStatus::REFUNDED) {
+                    return 'โฆษณาของผู้ที่ไม่ใช่สมาชิกไม่มีการคืนเงิน (ให้แก้แล้วส่งใหม่)';
+                }
+                if (! in_array($target, [CampaignPaymentStatus::PENDING_SLIP, CampaignPaymentStatus::PAID], true)) {
+                    return 'โฆษณาของผู้ที่ไม่ใช่สมาชิกตั้งสถานะการชำระได้เฉพาะ "รอตรวจสลิป" หรือ "ชำระแล้ว"';
+                }
+                if ($target === CampaignPaymentStatus::PENDING_SLIP && $locked->review_status === CampaignReviewStatus::APPROVED) {
+                    return 'กรุณาหยุดหรือปฏิเสธโฆษณาก่อนเปลี่ยนกลับเป็นรอตรวจสลิป';
+                }
+                if ($target === CampaignPaymentStatus::PENDING_SLIP && (int) $locked->remaining_views <= 0) {
+                    return 'โฆษณานี้แสดงครบจำนวนแล้ว เปลี่ยนกลับเป็นรอตรวจสลิปไม่ได้';
+                }
+            }
+
+            $locked->forceFill([
+                'payment_status' => $target,
+                'refunded_at' => $target === CampaignPaymentStatus::REFUNDED ? now() : $locked->refunded_at,
+            ])->save();
+
+            return $locked;
+        });
+
+        if (is_string($result)) {
+            return response()->json(['success' => false, 'message' => $result], 422);
         }
 
-        $campaign->forceFill([
-            'payment_status' => $request->input('payment_status'),
-            'refunded_at' => $request->input('payment_status') === 'refunded' ? now() : $campaign->refunded_at,
-        ])->save();
-
-        return response()->json(['success' => true, 'campaign' => new CampaignResource($campaign->load(['advertiser', 'academy', 'course', 'reviewer']))]);
+        return response()->json(['success' => true, 'campaign' => new CampaignResource($result->load(['advertiser', 'academy', 'course', 'reviewer']))]);
     }
 
     private function storeFile(StoreCampaignRequest $request, string $key, string $directory, string $disk = 'public'): string

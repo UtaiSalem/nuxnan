@@ -50,6 +50,7 @@ const openCreate = () => {
 }
 
 const openEdit = (campaign: any) => {
+  if (campaign?.is_guest) return
   editingCampaign.value = campaign
   form.value = {
     campaign_type: campaign.campaign_type,
@@ -79,6 +80,7 @@ const submit = async () => {
 }
 
 const stopCampaign = async (campaign: any) => {
+  if (campaign?.is_guest) return
   await updateCampaign(campaign.id, { status: 2 })
 }
 
@@ -119,32 +121,42 @@ const paymentStatusClass = (status: string) => {
     </div>
 
     <div v-else class="overflow-x-auto rounded-2xl border border-gray-100 dark:border-gray-700">
-      <table class="w-full text-sm">
+      <table class="w-full min-w-[56rem] text-sm">
         <thead class="bg-gray-50 dark:bg-gray-800">
           <tr>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">ID</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">ชื่อ</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">ประเภท</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">งบประมาณ</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">คงเหลือ</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">สถานะการตรวจสอบ</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">สถานะการชำระเงิน</th>
-            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400">จัดการ</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">ID</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">ชื่อ</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">ประเภท</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">งบประมาณ</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">คงเหลือ</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">สถานะการตรวจสอบ</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">สถานะการชำระเงิน</th>
+            <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 whitespace-nowrap">จัดการ</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
           <tr v-for="campaign in campaigns" :key="campaign.id">
-            <td class="px-4 py-3 text-gray-900 dark:text-white">#{{ campaign.id }}</td>
-            <td class="px-4 py-3 text-gray-900 dark:text-white">{{ campaign.title }}</td>
-            <td class="px-4 py-3">
+            <td class="px-4 py-3 text-gray-900 dark:text-white whitespace-nowrap">#{{ campaign.id }}</td>
+            <td class="px-4 py-3 text-gray-900 dark:text-white min-w-[14rem] max-w-[20rem]">
+              <div class="min-w-0">
+                <div class="break-words">{{ campaign.title }}</div>
+                <span
+                  v-if="campaign.is_guest"
+                  class="mt-1 inline-flex items-center rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-950/40 dark:text-purple-300"
+                >
+                  ผู้ลงโฆษณาภายนอก
+                </span>
+              </div>
+            </td>
+            <td class="px-4 py-3 whitespace-nowrap">
               <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
                 :class="campaign.campaign_type === 'advertisement' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' : 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'">
                 {{ campaign.campaign_type === 'advertisement' ? 'โฆษณา' : 'สนับสนุน' }}
               </span>
             </td>
-            <td class="px-4 py-3 text-gray-900 dark:text-white">{{ campaign.budget_amount.toLocaleString() }}</td>
-            <td class="px-4 py-3 text-gray-900 dark:text-white">{{ campaign.remaining_views.toLocaleString() }}</td>
-            <td class="px-4 py-3">
+            <td class="px-4 py-3 text-gray-900 dark:text-white whitespace-nowrap">{{ campaign.budget_amount.toLocaleString() }}</td>
+            <td class="px-4 py-3 text-gray-900 dark:text-white whitespace-nowrap">{{ campaign.remaining_views.toLocaleString() }}</td>
+            <td class="px-4 py-3 whitespace-nowrap">
               <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium"
                 :class="{
                   'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200': campaign.review_status === 'pending',
@@ -154,16 +166,16 @@ const paymentStatusClass = (status: string) => {
                 {{ campaign.review_status === 'pending' ? 'รอตรวจสอบ' : campaign.review_status === 'approved' ? 'อนุมัติแล้ว' : 'ปฏิเสธ' }}
               </span>
             </td>
-            <td class="px-4 py-3">
+            <td class="px-4 py-3 whitespace-nowrap">
               <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium" :class="paymentStatusClass(campaign.payment_status)">
                 {{ paymentStatusLabel(campaign.payment_status) }}
               </span>
             </td>
-            <td class="px-4 py-3">
-              <div class="flex gap-2">
+            <td class="px-4 py-3 whitespace-nowrap">
+              <div class="flex flex-wrap gap-2">
                 <Button icon="pi pi-eye" size="small" severity="info" @click="openDetail(campaign)" />
-                <Button v-if="canManageRevenue" icon="pi pi-pencil" size="small" severity="info" @click="openEdit(campaign)" />
-                <Button v-if="canManageRevenue && campaign.status !== 2" icon="pi pi-stop" size="small" severity="warning" @click="stopCampaign(campaign)" />
+                <Button v-if="canManageRevenue && !campaign.is_guest" icon="pi pi-pencil" size="small" severity="info" @click="openEdit(campaign)" />
+                <Button v-if="canManageRevenue && !campaign.is_guest && campaign.status !== 2" icon="pi pi-stop" size="small" severity="warning" @click="stopCampaign(campaign)" />
               </div>
             </td>
           </tr>
@@ -173,14 +185,20 @@ const paymentStatusClass = (status: string) => {
 
     <Dialog v-model:visible="detailDialogVisible" header="รายละเอียดแคมเปญ" :style="{ width: '500px' }">
       <div v-if="selectedCampaign" class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <p class="text-xs text-gray-500 dark:text-gray-400">ID</p>
             <p class="text-sm font-medium text-gray-900 dark:text-white">#{{ selectedCampaign.id }}</p>
           </div>
           <div>
             <p class="text-xs text-gray-500 dark:text-gray-400">ชื่อ</p>
-            <p class="text-sm font-medium text-gray-900 dark:text-white">{{ selectedCampaign.title }}</p>
+            <p class="text-sm font-medium text-gray-900 dark:text-white break-words">{{ selectedCampaign.title }}</p>
+          </div>
+          <div>
+            <p class="text-xs text-gray-500 dark:text-gray-400">ผู้เสนอ</p>
+            <p class="text-sm font-medium text-gray-900 dark:text-white break-words">
+              {{ selectedCampaign.is_guest ? 'ผู้ลงโฆษณาภายนอก (จัดการโดยแอดมินแพลตฟอร์ม)' : (selectedCampaign.advertiser?.name || '-') }}
+            </p>
           </div>
           <div>
             <p class="text-xs text-gray-500 dark:text-gray-400">ประเภท</p>

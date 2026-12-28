@@ -201,6 +201,7 @@ class GuestAdvertSchemaTest extends TestCase
         ])->patchJson("/api/campaigns/{$guestAdvert->id}/review", [
             'action' => 'reject',
             'rejection_reason' => 'สลิปไม่ชัด',
+            'seen_resubmitted_at' => $guestAdvert->fresh()->resubmitted_at?->toJSON(),
         ]);
 
         $response->assertStatus(200);

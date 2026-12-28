@@ -222,7 +222,10 @@ class GuestCampaignTrackTest extends TestCase
         $this->assertArrayHasKey('slip', $audit->changed_fields);
         $this->assertFalse(AuditLog::forAcademy($campaign->academy_id)->whereKey($audit->id)->exists());
         $this->authenticate('SUPER_ADMIN');
-        $this->patchJson('/api/campaigns/'.$campaign->id.'/review', ['action' => 'approve'])->assertOk();
+        $this->patchJson('/api/campaigns/'.$campaign->id.'/review', [
+            'action' => 'approve',
+            'seen_resubmitted_at' => $campaign->fresh()->resubmitted_at?->toJSON(),
+        ])->assertOk();
     }
 
     public function test_content_edits_preserve_omitted_fields_and_ignore_forged_package_and_identity(): void
@@ -276,12 +279,22 @@ class GuestCampaignTrackTest extends TestCase
         $date = substr((string) $campaign->getRawOriginal('transfer_date'), 0, 10);
         $this->authenticate('SUPER_ADMIN');
         $url = '/api/campaigns/'.$campaign->id.'/review';
-        $this->patchJson($url, ['action' => 'approve'])->assertOk();
+        $this->patchJson($url, [
+            'action' => 'approve',
+            'seen_resubmitted_at' => $campaign->fresh()->resubmitted_at?->toJSON(),
+        ])->assertOk();
         $campaign->refresh()->update(['remaining_views' => 37]);
         $this->patchJson($url, ['action' => 'pause'])->assertOk();
-        $this->patchJson($url, ['action' => 'reject', 'rejection_reason' => 'แก้ข้อความ'])->assertOk();
+        $this->patchJson($url, [
+            'action' => 'reject',
+            'rejection_reason' => 'แก้ข้อความ',
+            'seen_resubmitted_at' => $campaign->fresh()->resubmitted_at?->toJSON(),
+        ])->assertOk();
         $this->postJson($this->url($campaign).'/resubmit', ['title' => 'แก้แล้ว'])->assertOk();
-        $this->patchJson($url, ['action' => 'approve'])->assertOk();
+        $this->patchJson($url, [
+            'action' => 'approve',
+            'seen_resubmitted_at' => $campaign->fresh()->resubmitted_at?->toJSON(),
+        ])->assertOk();
         $campaign->refresh();
         $this->assertSame(CampaignPaymentStatus::PAID, $campaign->payment_status);
         $this->assertSame(CampaignReviewStatus::APPROVED, $campaign->review_status);

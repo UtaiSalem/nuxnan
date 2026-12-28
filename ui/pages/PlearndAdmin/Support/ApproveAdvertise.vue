@@ -31,6 +31,7 @@ const auditLogs = ref([])
 // Pagination
 const currentPage = ref(1)
 const lastPage = ref(1)
+const pendingTotal = ref(0)
 const logPage = ref(1)
 const logLastPage = ref(1)
 
@@ -41,13 +42,21 @@ const selectedSlipUrl = ref('')
 async function loadCampaigns(page = 1) {
   try {
     isLoading.value = true
-    // Fetch all campaigns for admin listing
-    const res = await api.get(`/api/campaigns/admin?page=${page}`)
+    let url = `/api/campaigns/admin?page=${page}`
+    if (activeTab.value === 'pending') {
+      url += '&review_status=pending'
+    } else if (activeTab.value === 'refund') {
+      url += '&review_status=rejected'
+    }
+    const res = await api.get(url)
     if (res.success) {
-      campaigns.value = res.campaigns?.data || res.campaigns || []
-      const meta = res.campaigns?.meta || res.campaigns || {}
+      campaigns.value = res.campaigns?.data || []
+      const meta = res.campaigns?.meta || {}
       currentPage.value = meta.current_page || page
       lastPage.value = meta.last_page || 1
+      if (activeTab.value === 'pending') {
+        pendingTotal.value = meta.total ?? campaigns.value.length
+      }
     }
   } catch (error) {
     console.error('Failed to load campaigns', error)
@@ -79,10 +88,63 @@ const pendingCampaigns = computed(() => {
   return campaigns.value.filter(c => c.review_status === 'pending')
 })
 
-const refundCampaigns = computed(() => {
-  // List rejected campaigns that might need manual slip refund or display refunded state
-  return campaigns.value.filter(c => c.review_status === 'rejected')
+const memberRefundCampaigns = computed(() => {
+  return campaigns.value.filter(c => c.review_status === 'rejected' && !c.is_guest)
 })
+
+const guestRejectedCampaigns = computed(() => {
+  return campaigns.value.filter(c => c.review_status === 'rejected' && c.is_guest)
+})
+
+function apiErrorMessage(error) {
+  return error?.data?.message || error?.message || 'ไม่สามารถทำรายการได้'
+}
+
+function isCampaignChanged(error) {
+  return error?.status === 409 || error?.data?.code === 'campaign_changed'
+}
+
+function advertiserName(c) {
+  return c.is_guest ? (c.guest?.name || 'ผู้ลงโฆษณาภายนอก') : (c.advertiser?.name || '-')
+}
+
+function paymentBadge(c) {
+  if (c.is_guest) {
+    return c.payment_status === 'paid'
+      ? { text: 'สลิป (ชำระแล้ว)', class: 'bg-teal-100 text-teal-800 dark:bg-teal-950/40 dark:text-teal-400' }
+      : { text: 'สลิป (รอตรวจ)', class: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400' }
+  }
+  return c.payment_status === 'pending_slip'
+    ? { text: 'สลิปธนาคาร (รอตรวจสอบ)', class: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400' }
+    : { text: 'Wallet (หักเรียบร้อย)', class: 'bg-teal-100 text-teal-800 dark:bg-teal-950/40 dark:text-teal-400' }
+}
+
+function formatThaiDateTime(value) {
+  return value ? new Date(value).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : ''
+}
+
+async function copyTrackingLink(c) {
+  if (!c.guest?.tracking_path) return
+  const url = window.location.origin + c.guest.tracking_path
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = url
+      ta.setAttribute('readonly', '')
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
+    Swal.fire({ icon: 'success', title: 'คัดลอกลิงก์ติดตามแล้ว', text: 'ส่งลิงก์นี้ให้ผู้ลงโฆษณาได้เลย', timer: 1800, showConfirmButton: false })
+  } catch (e) {
+    Swal.fire('คัดลอกไม่สำเร็จ', url, 'warning')
+  }
+}
 
 async function viewSlip(advertId) {
   const { blob } = await api.getBlob(`/api/advertises/${advertId}/slip`)
@@ -90,7 +152,7 @@ async function viewSlip(advertId) {
   showSlipModal.value = true
 }
 
-async function approveCampaign(campaignId) {
+async function approveCampaign(c) {
   const result = await Swal.fire({
     title: 'อนุมัติแคมเปญ?',
     text: 'คุณแน่ใจว่าได้ตรวจสอบข้อมูลและสลิป (ถ้ามี) เรียบร้อยแล้ว?',
@@ -104,29 +166,37 @@ async function approveCampaign(campaignId) {
   if (result.isConfirmed) {
     try {
       isLoading.value = true
-      const res = await api.patch(`/api/campaigns/${campaignId}/review`, {
-        action: 'approve'
-      })
+      const body = { action: 'approve' }
+      if (c.is_guest) {
+        body.seen_resubmitted_at = c.resubmitted_at ?? null
+      }
+      const res = await api.patch(`/api/campaigns/${c.id}/review`, body)
       if (res.success) {
         Swal.fire('สำเร็จ', 'อนุมัติแคมเปญเรียบร้อยแล้ว', 'success')
         loadCampaigns(currentPage.value)
       }
     } catch (error) {
-      Swal.fire('ข้อผิดพลาด', error.message || 'ไม่สามารถทำรายการได้', 'error')
+      if (isCampaignChanged(error)) {
+        await Swal.fire('ข้อมูลเปลี่ยนแล้ว', apiErrorMessage(error), 'warning')
+        loadCampaigns(currentPage.value)
+      } else {
+        Swal.fire('ข้อผิดพลาด', apiErrorMessage(error), 'error')
+      }
     } finally {
       isLoading.value = false
     }
   }
 }
 
-async function rejectCampaign(campaignId) {
-  const { value: reason, isConfirmed } = await Swal.fire({
+async function rejectCampaign(c) {
+  const swalOptions = {
     title: 'ปฏิเสธแคมเปญ',
     input: 'textarea',
     inputLabel: 'เหตุผลในการปฏิเสธคำขอ',
     inputPlaceholder: 'ระบุเหตุผลเพื่อแจ้งเตือนให้ผู้สร้างทราบ...',
     inputAttributes: {
-      'aria-label': 'ระบุเหตุผลเพื่อแจ้งเตือนให้ผู้สร้างทราบ'
+      'aria-label': 'ระบุเหตุผลเพื่อแจ้งเตือนให้ผู้สร้างทราบ',
+      maxlength: '500'
     },
     showCancelButton: true,
     confirmButtonText: 'ยืนยันปฏิเสธ',
@@ -137,21 +207,36 @@ async function rejectCampaign(campaignId) {
         return 'กรุณาระบุเหตุผลในการปฏิเสธ!'
       }
     }
-  })
+  }
+
+  if (c.is_guest) {
+    swalOptions.html = '<div class="text-left text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3">เหตุผลนี้จะแสดงต่อผู้ลงโฆษณาบน<b>หน้าติดตามสาธารณะ</b> (ใครมีลิงก์ก็เห็น) — ห้ามใส่ข้อมูลส่วนตัว เลขบัญชี หรือข้อมูลภายใน<br>โฆษณาของผู้ที่ไม่ใช่สมาชิก<b>ไม่มีการคืนเงิน</b> ผู้ลงโฆษณาจะแก้แล้วส่งใหม่ได้</div>'
+  }
+
+  const { value: reason, isConfirmed } = await Swal.fire(swalOptions)
 
   if (isConfirmed && reason) {
     try {
       isLoading.value = true
-      const res = await api.patch(`/api/campaigns/${campaignId}/review`, {
+      const body = {
         action: 'reject',
         rejection_reason: reason
-      })
+      }
+      if (c.is_guest) {
+        body.seen_resubmitted_at = c.resubmitted_at ?? null
+      }
+      const res = await api.patch(`/api/campaigns/${c.id}/review`, body)
       if (res.success) {
         Swal.fire('ปฏิเสธเรียบร้อย', 'ยกเลิกคำขอแคมเปญและบันทึกข้อมูลแล้ว', 'success')
         loadCampaigns(currentPage.value)
       }
     } catch (error) {
-      Swal.fire('ข้อผิดพลาด', error.message || 'ไม่สามารถทำรายการได้', 'error')
+      if (isCampaignChanged(error)) {
+        await Swal.fire('ข้อมูลเปลี่ยนแล้ว', apiErrorMessage(error), 'warning')
+        loadCampaigns(currentPage.value)
+      } else {
+        Swal.fire('ข้อผิดพลาด', apiErrorMessage(error), 'error')
+      }
     } finally {
       isLoading.value = false
     }
@@ -180,7 +265,7 @@ async function markAsRefunded(campaignId) {
         loadCampaigns(currentPage.value)
       }
     } catch (error) {
-      Swal.fire('ข้อผิดพลาด', error.message || 'ไม่สามารถทำรายการได้', 'error')
+      Swal.fire('ข้อผิดพลาด', apiErrorMessage(error), 'error')
     } finally {
       isLoading.value = false
     }
@@ -192,7 +277,7 @@ function handleTabChange(tab) {
   if (tab === 'audit') {
     loadAuditLogs()
   } else {
-    loadCampaigns()
+    loadCampaigns(1)
   }
 }
 
@@ -256,8 +341,8 @@ onMounted(() => {
         >
           <Icon icon="solar:bell-bing-bold" class="w-4 h-4" />
           รอตรวจสอบ
-          <span v-if="pendingCampaigns.length > 0" class="ml-1 px-2 py-0.5 text-xs bg-amber-500 text-white rounded-full font-extrabold">
-            {{ pendingCampaigns.length }}
+          <span v-if="pendingTotal > 0" class="ml-1 px-2 py-0.5 text-xs bg-amber-500 text-white rounded-full font-extrabold">
+            {{ pendingTotal }}
           </span>
         </button>
         <button 
@@ -301,8 +386,8 @@ onMounted(() => {
             <div v-for="c in pendingCampaigns" :key="c.id" class="p-6 hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition-all flex flex-col lg:flex-row gap-6 justify-between items-start">
               
               <!-- Info details -->
-              <div class="space-y-3 flex-1">
-                <div class="flex items-center gap-3">
+              <div class="space-y-3 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                   <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold" :class="c.campaign_type === 'advertisement' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/20 dark:text-blue-400' : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/20 dark:text-indigo-400'">
                     <Icon :icon="c.campaign_type === 'advertisement' ? 'mdi:bullhorn' : 'solar:heart-bold'" />
                     {{ c.campaign_type === 'advertisement' ? 'โฆษณา' : 'สนับสนุน' }}
@@ -310,44 +395,61 @@ onMounted(() => {
                   <span class="text-xs bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400 px-2.5 py-1 rounded-full">
                     พื้นที่: {{ formatScope(c.scope_type) }}
                   </span>
-                  <span v-if="c.payment_status === 'pending_slip'" class="text-xs bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400 px-2.5 py-1 rounded-full font-bold">
-                    สลิปธนาคาร (รอตรวจสอบ)
+                  <span class="text-xs px-2.5 py-1 rounded-full font-bold" :class="paymentBadge(c).class">
+                    {{ paymentBadge(c).text }}
                   </span>
-                  <span v-else class="text-xs bg-teal-100 text-teal-800 dark:bg-teal-950/40 dark:text-teal-400 px-2.5 py-1 rounded-full font-bold">
-                    Wallet (หักเรียบร้อย)
+                  <span v-if="c.is_guest" class="text-xs px-2.5 py-1 rounded-full font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/40 dark:text-purple-300">
+                    ผู้ลงโฆษณาภายนอก
+                  </span>
+                  <span v-if="c.is_guest && c.resubmitted_at" class="text-xs px-2.5 py-1 rounded-full font-semibold bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300">
+                    ส่งใหม่ {{ formatThaiDateTime(c.resubmitted_at) }}
                   </span>
                 </div>
 
                 <div>
-                  <h4 class="text-lg font-bold text-gray-900 dark:text-white">{{ c.title }}</h4>
-                  <p class="text-sm text-gray-600 dark:text-gray-400 mt-1">{{ c.description || 'ไม่มีคำบรรยาย' }}</p>
+                  <h4 class="text-lg font-bold text-gray-900 dark:text-white break-words">{{ c.title }}</h4>
+                  <p class="text-sm text-gray-600 dark:text-gray-400 mt-1 break-words">{{ c.description || 'ไม่มีคำบรรยาย' }}</p>
                 </div>
 
                 <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-500">
-                  <p>ผู้เสนอ: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ c.advertiser?.name }}</span></p>
+                  <p>ผู้เสนอ: <span class="font-semibold text-gray-700 dark:text-gray-300 break-words">{{ advertiserName(c) }}</span></p>
+                  <p v-if="c.course?.title">คอร์ส: <span class="font-semibold text-gray-700 dark:text-gray-300 break-words">{{ c.course.title }}</span></p>
                   <p v-if="c.campaign_type === 'advertisement'">ยอดการแสดงผล: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ c.total_views }} วิว ({{ c.duration }}วิ/ครั้ง)</span></p>
                   <p v-else>ได้รับแต้มสะสม: <span class="font-bold text-teal-600">{{ (c.amounts * 1080).toLocaleString() }} PP</span></p>
                   <p>เสนอเมื่อ: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ new Date(c.created_at).toLocaleDateString('th-TH') }}</span></p>
                 </div>
+
+                <div
+                  v-if="c.is_guest && c.guest && (c.guest.email || c.guest.phone || c.guest.transfer_ref)"
+                  class="flex flex-col gap-1.5 md:grid md:grid-cols-2 md:gap-x-4 md:gap-y-1.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 p-3 text-xs text-gray-600 dark:text-gray-400"
+                >
+                  <p v-if="c.guest.email">อีเมล: <span class="font-semibold text-gray-800 dark:text-gray-200 break-all">{{ c.guest.email }}</span></p>
+                  <p v-if="c.guest.phone">เบอร์: <span class="font-semibold text-gray-800 dark:text-gray-200 break-all">{{ c.guest.phone }}</span></p>
+                  <p v-if="c.guest.transfer_ref">เลขอ้างอิงการโอน: <span class="font-semibold text-gray-800 dark:text-gray-200 break-all">{{ c.guest.transfer_ref }}</span></p>
+                </div>
               </div>
 
               <!-- Budget & Actions -->
-              <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-4 min-w-[200px]">
-                <div class="text-left lg:text-right">
+              <div class="flex w-full flex-col items-start gap-4 sm:flex-row sm:items-center lg:w-64 lg:flex-shrink-0 lg:flex-col lg:items-end">
+                <div class="flex-shrink-0 whitespace-nowrap text-left lg:text-right">
                   <span class="block text-[10px] text-gray-400 font-bold uppercase">งบสุทธิคำขอ</span>
                   <span class="text-2xl font-extrabold text-blue-600 dark:text-blue-400">{{ parseFloat(c.budget_amount).toLocaleString(undefined, {minimumFractionDigits: 2}) }} ฿</span>
                 </div>
 
-                <div class="flex gap-2">
-                  <button v-if="c.has_slip" @click="viewSlip(c.id)" class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
+                <div class="flex flex-wrap gap-2 lg:justify-end">
+                  <button v-if="c.is_guest && c.guest?.tracking_path" @click="copyTrackingLink(c)" class="min-h-[44px] sm:min-h-0 flex-shrink-0 whitespace-nowrap px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
+                    <Icon icon="solar:link-bold" />
+                    คัดลอกลิงก์ติดตาม
+                  </button>
+                  <button v-if="c.has_slip" @click="viewSlip(c.id)" class="min-h-[44px] sm:min-h-0 flex-shrink-0 whitespace-nowrap px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
                     <Icon icon="solar:document-bold" />
                     ดูสลิป
                   </button>
-                  <button @click="rejectCampaign(c.id)" class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-red-100 hover:bg-red-200 text-red-600 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
+                  <button @click="rejectCampaign(c)" class="min-h-[44px] sm:min-h-0 flex-shrink-0 whitespace-nowrap px-4 py-2 bg-red-100 hover:bg-red-200 text-red-600 text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
                     <Icon icon="solar:close-circle-bold" />
                     ปฏิเสธ
                   </button>
-                  <button @click="approveCampaign(c.id)" class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
+                  <button @click="approveCampaign(c)" class="min-h-[44px] sm:min-h-0 flex-shrink-0 whitespace-nowrap px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5">
                     <Icon icon="solar:check-circle-bold" />
                     อนุมัติ
                   </button>
@@ -364,7 +466,7 @@ onMounted(() => {
             <h3 class="font-bold text-gray-900 dark:text-white text-lg">รายการคืนเงินสำหรับแคมเปญที่ถูกปฏิเสธ</h3>
           </div>
 
-          <div v-if="refundCampaigns.length === 0" class="text-center py-20 text-gray-400">
+          <div v-if="memberRefundCampaigns.length === 0" class="text-center py-20 text-gray-400">
             <Icon icon="solar:card-recive-linear" class="w-16 h-16 mx-auto mb-4 text-gray-300" />
             <p class="text-lg font-semibold">ไม่มีรายการคืนเงินในประวัติ</p>
           </div>
@@ -382,7 +484,7 @@ onMounted(() => {
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100 dark:divide-gray-700 text-sm text-gray-700 dark:text-gray-300">
-                <tr v-for="c in refundCampaigns" :key="c.id" class="hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition-colors">
+                <tr v-for="c in memberRefundCampaigns" :key="c.id" class="hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition-colors">
                   <td class="p-4 pl-6">
                     <div class="font-bold text-gray-900 dark:text-white">{{ c.advertiser?.name }}</div>
                     <div class="text-xs text-gray-400">แคมเปญ: {{ c.title }}</div>
@@ -427,6 +529,69 @@ onMounted(() => {
                 </tr>
               </tbody>
             </table>
+          </div>
+
+          <div v-if="guestRejectedCampaigns.length > 0" class="border-t border-gray-100 dark:border-gray-700">
+            <div class="p-6 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30">
+              <h4 class="font-bold text-gray-900 dark:text-white text-base">ผู้ลงโฆษณาภายนอกที่ถูกปฏิเสธ</h4>
+              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                ไม่คืนเงิน — รอผู้ลงโฆษณาแก้แล้วส่งใหม่ผ่านลิงก์ติดตาม · คัดลอกลิงก์ส่งให้ผู้ลงโฆษณาได้
+              </p>
+            </div>
+            <div class="divide-y divide-gray-100 dark:divide-gray-700">
+              <div
+                v-for="c in guestRejectedCampaigns"
+                :key="c.id"
+                class="p-6 hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition-all flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div class="min-w-0 flex-1 space-y-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-bold text-gray-900 dark:text-white break-words">{{ advertiserName(c) }}</span>
+                    <span class="text-xs px-2.5 py-1 rounded-full font-bold" :class="paymentBadge(c).class">
+                      {{ paymentBadge(c).text }}
+                    </span>
+                  </div>
+
+                  <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+                    <p class="break-words">แคมเปญ: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ c.title }}</span></p>
+                    <p v-if="c.course?.title" class="break-words">คอร์ส: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ c.course.title }}</span></p>
+                    <p>งบประมาณ: <span class="font-bold text-gray-900 dark:text-white">{{ parseFloat(c.budget_amount).toLocaleString(undefined, {minimumFractionDigits: 2}) }} ฿</span></p>
+                  </div>
+
+                  <p class="text-sm text-red-600 dark:text-red-400 break-words">
+                    เหตุผล: {{ c.rejection_reason || '-' }}
+                  </p>
+
+                  <div
+                    v-if="c.guest && (c.guest.email || c.guest.phone || c.guest.transfer_ref)"
+                    class="flex flex-col gap-1.5 md:grid md:grid-cols-2 md:gap-x-4 md:gap-y-1.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-100 dark:border-gray-700 p-3 text-xs text-gray-600 dark:text-gray-400"
+                  >
+                    <p v-if="c.guest.email">อีเมล: <span class="font-semibold text-gray-800 dark:text-gray-200 break-all">{{ c.guest.email }}</span></p>
+                    <p v-if="c.guest.phone">เบอร์: <span class="font-semibold text-gray-800 dark:text-gray-200 break-all">{{ c.guest.phone }}</span></p>
+                    <p v-if="c.guest.transfer_ref">เลขอ้างอิงการโอน: <span class="font-semibold text-gray-800 dark:text-gray-200 break-all">{{ c.guest.transfer_ref }}</span></p>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2 flex-shrink-0">
+                  <button
+                    v-if="c.guest?.tracking_path"
+                    @click="copyTrackingLink(c)"
+                    class="min-h-[44px] sm:min-h-0 flex-shrink-0 whitespace-nowrap px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5"
+                  >
+                    <Icon icon="solar:link-bold" />
+                    คัดลอกลิงก์ติดตาม
+                  </button>
+                  <button
+                    v-if="c.has_slip"
+                    @click="viewSlip(c.id)"
+                    class="min-h-[44px] sm:min-h-0 flex-shrink-0 whitespace-nowrap px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-white text-xs font-bold rounded-xl transition-all flex items-center gap-1.5"
+                  >
+                    <Icon icon="solar:document-bold" />
+                    ดูสลิป
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 

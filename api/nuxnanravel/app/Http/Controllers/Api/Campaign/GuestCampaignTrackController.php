@@ -150,6 +150,14 @@ final class GuestCampaignTrackController extends Controller
                     $oldValues[$field] = $before[$field] ?? null;
                     $newValues[$field] = $locked->getRawOriginal($field);
                 }
+                foreach (['guest_transfer_ref'] as $private) {
+                    if (array_key_exists($private, $oldValues)) {
+                        $oldValues[$private] = filled($oldValues[$private]) ? '[redacted]' : null;
+                    }
+                    if (array_key_exists($private, $newValues)) {
+                        $newValues[$private] = filled($newValues[$private]) ? '[redacted]' : null;
+                    }
+                }
                 AuditLog::create([
                     'user_id' => null, 'academy_id' => null,
                     'action' => 'advert.guest_resubmitted', 'entity_type' => Advert::class, 'entity_id' => $locked->id,

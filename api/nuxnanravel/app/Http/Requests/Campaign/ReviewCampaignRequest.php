@@ -9,12 +9,19 @@ use Illuminate\Validation\Rule;
 
 class ReviewCampaignRequest extends FormRequest
 {
-    public function authorize(): bool
+    private function campaign(): ?Advert
     {
         $campaign = $this->route('campaign');
         if (is_numeric($campaign) || is_string($campaign)) {
             $campaign = Advert::find($campaign);
         }
+
+        return $campaign instanceof Advert ? $campaign : null;
+    }
+
+    public function authorize(): bool
+    {
+        $campaign = $this->campaign();
 
         return auth()->check() && $campaign instanceof Advert
             && app(CampaignAuthorizationService::class)->canReview(auth()->user(), $campaign);
@@ -25,6 +32,9 @@ class ReviewCampaignRequest extends FormRequest
         return [
             'action' => ['required', Rule::in(['approve', 'reject', 'pause'])],
             'rejection_reason' => ['required_if:action,reject', 'nullable', 'string', 'max:500'],
+            'seen_resubmitted_at' => $this->campaign()?->isGuest() && in_array($this->input('action'), ['approve', 'reject'], true)
+                ? ['present', 'nullable', 'date']
+                : ['nullable', 'date'],
         ];
     }
 }
