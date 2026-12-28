@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\UserProfile;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -238,7 +239,7 @@ class FriendListPrivacyTest extends TestCase
             ->assertStatus(200);
     }
 
-    public function test_duplicate_accepted_rows_do_not_double_count_mutual_friends(): void
+    public function test_duplicate_accepted_row_is_rejected_and_mutual_friends_count_stays_accurate(): void
     {
         $t = $this->makeUser([], ['privacy_settings' => 'public']);
         $a = $this->makeUser();
@@ -249,16 +250,22 @@ class FriendListPrivacyTest extends TestCase
         $this->befriend($v, $b);
         $this->befriend($a, $b);
 
-        // a–b ถูกบันทึกว่ายอมรับซ้ำอีกแถว (อีกทิศทาง) แบบที่พบใน DB จริง
-        DB::table('friendships')->insert([
-            'sender_type' => User::class,
-            'sender_id' => $b->id,
-            'recipient_type' => User::class,
-            'recipient_id' => $a->id,
-            'status' => 'accepted',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // ดัชนี friendships_pair_unique กันไม่ให้คู่ a–b ถูกแทรกซ้ำอีกทิศทางได้ตั้งแต่ชั้น DB
+        $rejected = false;
+        try {
+            DB::table('friendships')->insert([
+                'sender_type' => User::class,
+                'sender_id' => $b->id,
+                'recipient_type' => User::class,
+                'recipient_id' => $a->id,
+                'status' => 'accepted',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            $rejected = true;
+        }
+        $this->assertTrue($rejected);
 
         $res = $this->actingAs($v, 'api')->getJson("/api/users/{$t->reference_code}/friends");
         $res->assertStatus(200);
