@@ -157,7 +157,7 @@ const openDetail = (donation: any) => {
       </table>
     </div>
 
-    <Dialog v-model:visible="rejectDialogVisible" header="ปฏิเสธการบริจาค" :style="{ width: '400px' }">
+    <Dialog v-model:visible="rejectDialogVisible" modal header="ปฏิเสธการบริจาค" :style="{ width: '400px' }" :breakpoints="{ '575px': '92vw' }">
       <div class="space-y-4">
         <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">เหตุผล</label>
         <Textarea v-model="rejectReason" rows="3" autoResize class="w-full" />
@@ -168,7 +168,7 @@ const openDetail = (donation: any) => {
       </template>
     </Dialog>
 
-    <Dialog v-model:visible="detailDialogVisible" header="รายละเอียดการบริจาค" :style="{ width: '500px' }">
+    <Dialog v-model:visible="detailDialogVisible" modal header="รายละเอียดการบริจาค" :style="{ width: '500px' }" :breakpoints="{ '575px': '92vw' }">
       <div v-if="selectedDonation" class="space-y-4">
         <div class="grid grid-cols-2 gap-4">
           <div>

@@ -183,7 +183,7 @@ const paymentStatusClass = (status: string) => {
       </table>
     </div>
 
-    <Dialog v-model:visible="detailDialogVisible" header="รายละเอียดแคมเปญ" :style="{ width: '500px' }">
+    <Dialog v-model:visible="detailDialogVisible" modal header="รายละเอียดแคมเปญ" :style="{ width: '500px' }" :breakpoints="{ '575px': '92vw' }">
       <div v-if="selectedCampaign" class="space-y-4">
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -232,7 +232,7 @@ const paymentStatusClass = (status: string) => {
       </div>
     </Dialog>
 
-    <Dialog v-model:visible="campaignDialogVisible" :header="editingCampaign ? 'แก้ไขแคมเปญ' : 'สร้างแคมเปญ'" :style="{ width: '500px' }">
+    <Dialog v-model:visible="campaignDialogVisible" modal :header="editingCampaign ? 'แก้ไขแคมเปญ' : 'สร้างแคมเปญ'" :style="{ width: '500px' }" :breakpoints="{ '575px': '92vw' }">
       <div class="space-y-4">
         <div>
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">ชื่อแคมเปญ</label>
@@ -245,11 +245,11 @@ const paymentStatusClass = (status: string) => {
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">งบประมาณ</label>
-            <InputNumber v-model="form.budget_amount" class="mt-1 w-full" />
+            <InputNumber v-model="form.budget_amount" fluid class="mt-1" />
           </div>
           <div>
             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">จำนวน Views</label>
-            <InputNumber v-model="form.total_views" class="mt-1 w-full" />
+            <InputNumber v-model="form.total_views" fluid class="mt-1" />
           </div>
         </div>
         <div>

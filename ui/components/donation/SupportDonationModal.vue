@@ -812,6 +812,14 @@ async function submit() {
   -webkit-backdrop-filter: blur(12px) saturate(130%);
 }
 
+/* The card paints its own dark surface — drop the theme's dialog panel
+   (white bg, 1px border, 12px radius) so no white corners show around it. */
+.support-donation-dialog.p-dialog {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 1.5rem !important;
+}
+
 .support-donation-dialog .p-dialog-content {
   padding: 0 !important;
   background: transparent !important;
