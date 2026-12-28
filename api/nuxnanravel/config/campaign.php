@@ -18,8 +18,14 @@ return [
     ],
     'platform_account_code' => (int) env('CAMPAIGN_PLATFORM_ACCOUNT_CODE', 99999999),
     'daily_views_per_user' => 5,
+    'transfer_account' => [
+        'bank_name' => env('CAMPAIGN_TRANSFER_BANK_NAME'),
+        'account_number' => env('CAMPAIGN_TRANSFER_ACCOUNT_NUMBER'),
+        'account_name' => env('CAMPAIGN_TRANSFER_ACCOUNT_NAME'),
+    ],
     'guest' => [
         'rate_limits' => [
+            'options_per_minute' => max(1, (int) env('CAMPAIGN_GUEST_OPTIONS_PER_MINUTE', 60)),
             'create_per_hour' => max(1, (int) env('CAMPAIGN_GUEST_CREATE_PER_HOUR', 3)),
             'requests_per_hour' => max(1, (int) env('CAMPAIGN_GUEST_REQUESTS_PER_HOUR', 20)),
             'track_per_minute' => max(1, (int) env('CAMPAIGN_GUEST_TRACK_PER_MINUTE', 60)),
