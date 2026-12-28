@@ -76,6 +76,76 @@ class RewardDistributionTest extends TestCase
         $this->assertSame(1, CoursePointTransaction::where('type', 'ad_revenue')->count());
     }
 
+    private function completeGuestDelivery(Advert $advert): array
+    {
+        $this->assertNull($advert->user_id);
+        $this->assertNull($advert->advertiser_id);
+        $viewer = User::factory()->create(['pp' => 1000]);
+        $service = app(AdDeliveryService::class);
+        $session = $service->startSession($advert, $viewer, (string) Str::uuid(), null, null, null);
+        $delivery = CampaignDeliveryEvent::findOrFail($session['deliveryId']);
+        $delivery->update([
+            'started_at' => now()->subSeconds($advert->duration + 1),
+            'last_heartbeat_at' => now(),
+            'page_visibility_ratio' => 1.0,
+        ]);
+        $result = $service->complete($delivery->fresh(), $session['token']);
+
+        return ['viewer' => $viewer, 'delivery' => $delivery->fresh(), 'result' => $result];
+    }
+
+    public function test_guest_course_ad_credits_viewer_and_both_ledgers_with_null_source(): void
+    {
+        $academy = Academy::factory()->create();
+        $course = Course::factory()->create(['academy_id' => $academy->id]);
+        $advert = Advert::factory()->create([
+            'user_id' => null, 'advertiser_id' => null, 'beneficiary_id' => null,
+            'guest_name' => 'Guest advertiser', 'scope_type' => 'course',
+            'course_id' => $course->id, 'academy_id' => $academy->id,
+            'payment_status' => 'paid', 'budget_amount' => 1000, 'duration' => 10,
+        ]);
+        $data = $this->completeGuestDelivery($advert);
+
+        $this->assertTrue($data['result']['valid']);
+        $this->assertSame(6, (int) $data['viewer']->fresh()->pp - 1000);
+        $courseLedger = CoursePointTransaction::where('idempotency_key', 'ad-'.$data['delivery']->id)->sole();
+        $academyLedger = AcademyPointTransaction::where('idempotency_key', 'ad-'.$data['delivery']->id.'-academy')->sole();
+        $this->assertEquals($course->id, $courseLedger->course_id);
+        $this->assertEquals($academy->id, $academyLedger->academy_id);
+        $this->assertSame(2, (int) $courseLedger->amount);
+        $this->assertSame(1, (int) $academyLedger->amount);
+        foreach ([$courseLedger, $academyLedger] as $ledger) {
+            $this->assertSame('ad_revenue', $ledger->type);
+            $this->assertNull($ledger->user_id);
+            $this->assertNull($ledger->created_by);
+            $this->assertEquals($data['delivery']->id, $ledger->metadata['delivery_id']);
+        }
+    }
+
+    public function test_guest_academy_ad_credits_academy_ledger_with_null_source(): void
+    {
+        $academy = Academy::factory()->create();
+        // Service fixture only: the public guest endpoint accepts course scope exclusively.
+        $advert = Advert::factory()->create([
+            'user_id' => null, 'advertiser_id' => null, 'beneficiary_id' => null,
+            'guest_name' => 'Guest advertiser', 'scope_type' => 'academy',
+            'course_id' => null, 'academy_id' => $academy->id,
+            'payment_status' => 'paid', 'budget_amount' => 1000, 'duration' => 10,
+        ]);
+        $data = $this->completeGuestDelivery($advert);
+
+        $this->assertTrue($data['result']['valid']);
+        $this->assertSame(6, (int) $data['viewer']->fresh()->pp - 1000);
+        $ledger = AcademyPointTransaction::where('idempotency_key', 'ad-'.$data['delivery']->id.'-academy')->sole();
+        $this->assertSame('ad_revenue', $ledger->type);
+        $this->assertEquals($academy->id, $ledger->academy_id);
+        $this->assertEquals($data['delivery']->id, $ledger->metadata['delivery_id']);
+        $this->assertSame(1, (int) $ledger->amount);
+        $this->assertNull($ledger->user_id);
+        $this->assertNull($ledger->created_by);
+        $this->assertSame(0, CoursePointTransaction::where('idempotency_key', 'ad-'.$data['delivery']->id)->count());
+    }
+
     public function test_distribute_credits_all_four_legs_and_conserves_value_for_course_ad_with_academy(): void
     {
         // Production course-scoped ads inherit their course's academy_id, so all four

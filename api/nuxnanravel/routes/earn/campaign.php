@@ -1,7 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\Campaign\CampaignController;
+use App\Http\Controllers\Api\Campaign\GuestCampaignController;
 use Illuminate\Support\Facades\Route;
+
+// ผู้ลงโฆษณาที่ไม่ใช่สมาชิก (G2) — ไม่มี auth โดยตั้งใจ · เมิน JWT ที่แนบมา
+Route::post('/campaigns/guest', [GuestCampaignController::class, 'store'])
+    ->middleware('throttle:guest-campaign-request')
+    ->name('campaigns.guest.store');
 
 Route::get('/campaigns/widget', [CampaignController::class, 'widget'])->name('campaigns.widget');
 Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.index');

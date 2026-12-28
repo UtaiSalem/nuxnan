@@ -215,7 +215,7 @@ class CoursePointAccountService
         ]);
     }
 
-    public function creditFromAdRevenue(int $courseId, int $sourceUserId, int $amount, ?string $idempotencyKey = null, array $metadata = []): CoursePointTransaction
+    public function creditFromAdRevenue(int $courseId, ?int $sourceUserId, int $amount, ?string $idempotencyKey = null, array $metadata = []): CoursePointTransaction
     {
         if ($idempotencyKey && ($existing = CoursePointTransaction::where('idempotency_key', $idempotencyKey)->first())) {
             return $existing;

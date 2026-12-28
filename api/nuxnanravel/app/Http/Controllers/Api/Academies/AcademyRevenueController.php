@@ -370,6 +370,7 @@ class AcademyRevenueController extends Controller
     public function campaignsUpdate(Academy $academy, Advert $campaign, Request $request): JsonResponse
     {
         abort_if($campaign->academy_id !== $academy->id, 403);
+        abort_if($campaign->isGuest(), 403, 'โฆษณาของผู้ที่ไม่ใช่สมาชิกจัดการได้เฉพาะแอดมินแพลตฟอร์ม');
         abort_if(! $academy->isAdmin($request->user()) && ! $academy->userCan($request->user(), 'finance.manage'), 403);
 
         $request->validate([

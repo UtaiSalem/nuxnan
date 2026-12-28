@@ -309,6 +309,10 @@ class CampaignController extends Controller
             'payment_status' => ['required', Rule::in(array_column(CampaignPaymentStatus::cases(), 'value'))],
         ]);
 
+        if ($campaign->isGuest() && $request->input('payment_status') === CampaignPaymentStatus::REFUNDED->value) {
+            return response()->json(['success' => false, 'message' => 'โฆษณาของผู้ที่ไม่ใช่สมาชิกไม่มีการคืนเงิน (ให้แก้แล้วส่งใหม่)'], 422);
+        }
+
         $campaign->forceFill([
             'payment_status' => $request->input('payment_status'),
             'refunded_at' => $request->input('payment_status') === 'refunded' ? now() : $campaign->refunded_at,

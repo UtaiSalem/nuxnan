@@ -39,6 +39,11 @@ class CampaignAuthorizationService
             return true;
         }
 
+        // โฆษณาของผู้ที่ไม่ใช่สมาชิก: เงินเข้าบัญชีแพลตฟอร์มและมีแต่แอดมินแพลตฟอร์มที่เปิดสลิปได้
+        if ($campaign->isGuest()) {
+            return false;
+        }
+
         if ($campaign->scope_type?->value === 'academy') {
             return $campaign->academy?->isAdmin($user) ?? false;
         }
