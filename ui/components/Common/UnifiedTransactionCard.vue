@@ -83,6 +83,7 @@ const getActionLabel = computed(() => {
     'deposit': 'เติมเงิน',
     'withdraw': 'ถอนเงิน',
     'purchase': 'ซื้อ',
+    'donation': 'บริจาค',
     'refund': 'คืนเงิน',
     'reward': 'รางวัล'
   }
@@ -169,6 +170,12 @@ const getColors = computed(() => {
 })
 
 const currentColors = computed(() => isPositive.value ? getColors.value.positive : getColors.value.negative)
+
+const showDescription = computed(() =>
+  props.transactionType === 'wallet'
+  && (props.actionType === 'purchase' || props.actionType === 'donation')
+  && Boolean(props.description?.trim())
+)
 </script>
 
 <template>
@@ -292,6 +299,13 @@ const currentColors = computed(() => isPositive.value ? getColors.value.positive
           <p class="text-[8px] sm:text-[10px] text-gray-500 mt-0.5">{{ formatDate(createdAt) }}</p>
         </div>
       </div>
+
+      <p
+        v-if="showDescription"
+        class="mt-2.5 border-t border-gray-700/50 pt-2 text-[11px] sm:text-xs text-gray-400 break-words leading-relaxed"
+      >
+        {{ description }}
+      </p>
     </div>
   </div>
 </template>

@@ -9,6 +9,7 @@ useHead({ title: 'รายได้ - Nuxnan' })
 
 const course = inject<any>('course', ref(null))
 const isCourseAdmin = inject<any>('isCourseAdmin', ref(false))
+const fundKey = ref(0)
 
 // เงินเข้าก่อน → พักในกองทุน → นักเรียนถึงกดรับได้ ลำดับของหน้าเดินตามลำดับนี้
 const flowSteps = [
@@ -63,6 +64,7 @@ const flowSteps = [
           :target-id="course.id"
           :target-name="course.name"
           :academy-id="course.academy_id"
+          @donated="fundKey++"
         />
       </div>
     </section>
@@ -77,7 +79,7 @@ const flowSteps = [
         </div>
       </div>
       <div class="mt-3">
-        <CourseSupportPanel v-if="course" :course="course" :is-course-admin="isCourseAdmin" />
+        <CourseSupportPanel v-if="course" :key="fundKey" :course="course" :is-course-admin="isCourseAdmin" />
       </div>
     </section>
 

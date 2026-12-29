@@ -3,16 +3,14 @@ import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
 import { useAuthStore } from '~/stores/auth'
 
-const props = withDefaults(defineProps<{
+const props = defineProps<{
   visible: boolean
   scopeType: 'academy' | 'course'
   targetId: number | string
   targetName?: string
   // For a course that belongs to an academy, pass it so the campaign is linked.
   academyId?: number | string | null
-  // Which tab the modal opens on, so a "สนับสนุน" CTA does not land on the ad form.
-  defaultType?: 'advertisement' | 'support'
-}>(), { defaultType: 'advertisement' })
+}>()
 
 const emit = defineEmits<{
   'update:visible': [boolean]
@@ -25,7 +23,6 @@ const authStore = useAuthStore()
 // and the central create page, otherwise the backend rejects a mismatched budget.
 const AD_PRICE_PER_VIEW_SECOND = 0.10
 
-const campaignType = ref<'advertisement' | 'support'>(props.defaultType)
 const title = ref('')
 const description = ref('')
 const mediaLink = ref('')
@@ -33,7 +30,6 @@ const mediaImage = ref<{ file: File; url: string } | null>(null)
 const inputMediaImage = ref<HTMLInputElement | null>(null)
 const duration = ref(5)
 const totalViews = ref(1000)
-const customBudget = ref(100)
 
 const isLoading = ref(false)
 const error = ref('')
@@ -42,22 +38,16 @@ const fieldErrors = ref<Record<string, string[]>>({})
 const durationOptions = [5, 10, 15, 30, 60]
 const viewsOptions = [100, 500, 1000, 2000, 5000, 10000]
 
-const budgetAmount = computed(() =>
-  campaignType.value === 'advertisement'
-    ? totalViews.value * duration.value * AD_PRICE_PER_VIEW_SECOND
-    : (parseFloat(String(customBudget.value)) || 0)
-)
+const budgetAmount = computed(() => totalViews.value * duration.value * AD_PRICE_PER_VIEW_SECOND)
 const walletBalance = computed(() => parseFloat(authStore.user?.wallet) || 0)
 
 function reset() {
-  campaignType.value = props.defaultType
   title.value = ''
   description.value = ''
   mediaLink.value = ''
   clearMedia()
   duration.value = 5
   totalViews.value = 1000
-  customBudget.value = 100
   isLoading.value = false
   error.value = ''
   fieldErrors.value = {}
@@ -90,21 +80,16 @@ onUnmounted(() => {
 
 function validate(): boolean {
   error.value = ''
-  if (campaignType.value === 'advertisement') {
-    if (!title.value.trim()) {
-      error.value = 'กรุณาระบุชื่อแคมเปญ'
-      return false
-    }
-    if (!mediaImage.value) {
-      error.value = 'กรุณาอัปโหลดสื่อโฆษณา (รูปภาพหรือวิดีโอ)'
-      return false
-    }
-    if (totalViews.value < 100) {
-      error.value = 'จำนวนแสดงผลขั้นต่ำ 100 วิว'
-      return false
-    }
-  } else if (budgetAmount.value < 1) {
-    error.value = 'งบสนับสนุนขั้นต่ำ 1 บาท'
+  if (!title.value.trim()) {
+    error.value = 'กรุณาระบุชื่อแคมเปญ'
+    return false
+  }
+  if (!mediaImage.value) {
+    error.value = 'กรุณาอัปโหลดสื่อโฆษณา (รูปภาพหรือวิดีโอ)'
+    return false
+  }
+  if (totalViews.value < 100) {
+    error.value = 'จำนวนแสดงผลขั้นต่ำ 100 วิว'
     return false
   }
   if (walletBalance.value < budgetAmount.value) {
@@ -121,7 +106,7 @@ async function submit() {
   fieldErrors.value = {}
 
   const formData = new FormData()
-  formData.append('campaign_type', campaignType.value)
+  formData.append('campaign_type', 'advertisement')
   formData.append('scope_type', props.scopeType)
   formData.append('budget_amount', budgetAmount.value.toFixed(2))
   formData.append('payment_method', 'wallet')
@@ -135,12 +120,10 @@ async function submit() {
     if (props.academyId) formData.append('academy_id', String(props.academyId))
   }
 
-  if (campaignType.value === 'advertisement') {
-    formData.append('title', title.value)
-    formData.append('duration', String(duration.value))
-    formData.append('total_views', String(totalViews.value))
-    if (mediaImage.value) formData.append('media_image', mediaImage.value.file)
-  }
+  formData.append('title', title.value)
+  formData.append('duration', String(duration.value))
+  formData.append('total_views', String(totalViews.value))
+  if (mediaImage.value) formData.append('media_image', mediaImage.value.file)
 
   try {
     const res: any = await useApi().post('/api/campaigns', formData)
@@ -192,80 +175,46 @@ const scopeLabel = computed(() => (props.scopeType === 'academy' ? 'โรงเ
 
         <!-- Body -->
         <div class="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          <!-- Campaign type -->
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              class="rounded-xl border p-3 text-left transition"
-              :class="campaignType === 'advertisement' ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40' : 'border-gray-200 dark:border-gray-700'"
-              @click="campaignType = 'advertisement'"
-            >
-              <Icon icon="solar:videocamera-record-bold-duotone" class="h-5 w-5 text-indigo-500" />
-              <p class="mt-1 text-sm font-bold text-gray-900 dark:text-white">โฆษณา</p>
-              <p class="text-[11px] text-gray-500">แสดงสื่อให้ผู้เรียนเห็น</p>
-            </button>
-            <button
-              type="button"
-              class="rounded-xl border p-3 text-left transition"
-              :class="campaignType === 'support' ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40' : 'border-gray-200 dark:border-gray-700'"
-              @click="campaignType = 'support'"
-            >
-              <Icon icon="solar:hand-heart-bold-duotone" class="h-5 w-5 text-emerald-500" />
-              <p class="mt-1 text-sm font-bold text-gray-900 dark:text-white">สนับสนุน</p>
-              <p class="text-[11px] text-gray-500">สนับสนุนการเรียนรู้</p>
-            </button>
+          <!-- Advertisement fields -->
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">ชื่อแคมเปญ <span class="text-rose-500">*</span></label>
+            <input v-model="title" type="text" maxlength="255" placeholder="เช่น โปรโมชันคอร์สใหม่" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
           </div>
 
-          <!-- Advertisement fields -->
-          <template v-if="campaignType === 'advertisement'">
-            <div>
-              <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">ชื่อแคมเปญ <span class="text-rose-500">*</span></label>
-              <input v-model="title" type="text" maxlength="255" placeholder="เช่น โปรโมชันคอร์สใหม่" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
-            </div>
-
-            <div>
-              <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">สื่อโฆษณา (รูปหรือวิดีโอ) <span class="text-rose-500">*</span></label>
-              <div v-if="mediaImage" class="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
-                <img :src="mediaImage.url" alt="preview" class="max-h-40 w-full object-cover" />
-                <button type="button" class="absolute right-2 top-2 rounded-lg bg-black/60 p-1 text-white" @click="clearMedia">
-                  <Icon icon="heroicons:x-mark" class="h-4 w-4" />
-                </button>
-              </div>
-              <button v-else type="button" class="flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-gray-300 py-6 text-gray-500 hover:border-indigo-400 dark:border-gray-600" @click="inputMediaImage?.click()">
-                <Icon icon="heroicons:cloud-arrow-up" class="h-6 w-6" />
-                <span class="text-xs font-semibold">คลิกเพื่อเลือกไฟล์ (ไม่เกิน 20MB)</span>
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">สื่อโฆษณา (รูปหรือวิดีโอ) <span class="text-rose-500">*</span></label>
+            <div v-if="mediaImage" class="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+              <img :src="mediaImage.url" alt="preview" class="max-h-40 w-full object-cover" />
+              <button type="button" class="absolute right-2 top-2 rounded-lg bg-black/60 p-1 text-white" @click="clearMedia">
+                <Icon icon="heroicons:x-mark" class="h-4 w-4" />
               </button>
-              <input ref="inputMediaImage" type="file" accept="image/*,video/mp4,video/webm,video/ogg" class="hidden" @change="onMediaChange" />
             </div>
+            <button v-else type="button" class="flex w-full flex-col items-center gap-1 rounded-xl border-2 border-dashed border-gray-300 py-6 text-gray-500 hover:border-indigo-400 dark:border-gray-600" @click="inputMediaImage?.click()">
+              <Icon icon="heroicons:cloud-arrow-up" class="h-6 w-6" />
+              <span class="text-xs font-semibold">คลิกเพื่อเลือกไฟล์ (ไม่เกิน 20MB)</span>
+            </button>
+            <input ref="inputMediaImage" type="file" accept="image/*,video/mp4,video/webm,video/ogg" class="hidden" @change="onMediaChange" />
+          </div>
 
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">ลิงก์ปลายทาง (ถ้ามี)</label>
+            <input v-model="mediaLink" type="url" placeholder="https://..." class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">ลิงก์ปลายทาง (ถ้ามี)</label>
-              <input v-model="mediaLink" type="url" placeholder="https://..." class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
+              <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">ระยะเวลา/วิว (วินาที)</label>
+              <select v-model.number="duration" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                <option v-for="d in durationOptions" :key="d" :value="d">{{ d }} วินาที</option>
+              </select>
             </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">ระยะเวลา/วิว (วินาที)</label>
-                <select v-model.number="duration" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                  <option v-for="d in durationOptions" :key="d" :value="d">{{ d }} วินาที</option>
-                </select>
-              </div>
-              <div>
-                <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">จำนวนแสดงผล (วิว)</label>
-                <select v-model.number="totalViews" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
-                  <option v-for="v in viewsOptions" :key="v" :value="v">{{ v.toLocaleString() }} วิว</option>
-                </select>
-              </div>
-            </div>
-          </template>
-
-          <!-- Support fields -->
-          <template v-else>
             <div>
-              <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">จำนวนเงินสนับสนุน (บาท)</label>
-              <input v-model.number="customBudget" type="number" min="1" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white" />
+              <label class="mb-1 block text-xs font-semibold text-gray-600 dark:text-gray-300">จำนวนแสดงผล (วิว)</label>
+              <select v-model.number="totalViews" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm dark:border-gray-700 dark:bg-gray-800 dark:text-white">
+                <option v-for="v in viewsOptions" :key="v" :value="v">{{ v.toLocaleString() }} วิว</option>
+              </select>
             </div>
-          </template>
+          </div>
 
           <!-- Description -->
           <div>
@@ -296,18 +245,18 @@ const scopeLabel = computed(() => (props.scopeType === 'academy' ? 'โรงเ
         <div class="flex items-center gap-2 border-t border-gray-100 px-5 py-4 dark:border-gray-800">
           <NuxtLink
             :to="{ path: '/earn/advertise/create', query: { scope: scopeType, [`${scopeType}_id`]: targetId } }"
-            class="text-xs font-semibold text-gray-500 hover:text-indigo-600"
+            class="min-w-0 text-xs font-semibold text-gray-500 hover:text-indigo-600"
           >
             ตัวเลือกเพิ่มเติม / ชำระด้วยสลิป
           </NuxtLink>
           <div class="flex-1" />
-          <button type="button" class="min-h-[44px] sm:min-h-0 rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 dark:border-gray-700 dark:text-gray-300" @click="emit('update:visible', false)">
+          <button type="button" class="flex-shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 rounded-xl border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 dark:border-gray-700 dark:text-gray-300" @click="emit('update:visible', false)">
             ยกเลิก
           </button>
           <button
             type="button"
             :disabled="isLoading"
-            class="min-h-[44px] sm:min-h-0 flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
+            class="flex-shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
             @click="submit"
           >
             <CommonLoadingRing v-if="isLoading" tone="current" class="h-4 w-4" />

@@ -595,7 +595,7 @@ const getTransactionIcon = (type: string) => {
 const isPositiveTransaction = (tx: any) => {
   const type = tx.transaction_type || tx.type
   if (['deposit', 'transfer_in'].includes(type)) return true
-  if (['withdraw', 'transfer_out'].includes(type)) return false
+  if (['withdraw', 'transfer_out', 'purchase'].includes(type)) return false
   
   if (type === 'conversion') {
     // Money enters wallet when points are converted to money
@@ -676,12 +676,16 @@ const transformTransaction = (tx: any) => {
   const owner = getOwnerInfo()
   const partner = getPartnerInfo(tx)
   
+  const isCourseDonation = type === 'purchase' && tx.metadata?.reason === 'course_donation'
+
   // Determine action type for the card
   let actionType = type
   if (type === 'conversion') {
     actionType = tx.metadata?.conversion_type === 'points_to_money' ? 'convert_to_wallet' : 'convert_to_points'
   } else if (type === 'transfer_in' || type === 'transfer_out') {
     actionType = 'transfer'
+  } else if (isCourseDonation) {
+    actionType = 'donation'
   }
   
   // Build source and destination
@@ -711,7 +715,11 @@ const transformTransaction = (tx: any) => {
       name: owner.name?.split(' ')[0] || 'ฉัน',
       isSystem: false
     }
-    destination = partner ? {
+    destination = isCourseDonation ? {
+      name: 'รายวิชา',
+      isSystem: true,
+      systemIcon: 'mdi:hand-heart'
+    } : partner ? {
       avatar: partner.avatar || undefined,
       name: partner.name?.split(' ')[0] || 'ปลายทาง',
       isSystem: partner.isSystem || false,
