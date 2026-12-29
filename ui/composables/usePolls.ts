@@ -6,6 +6,7 @@ interface ApiResponse<T = any> {
   data?: T
   message?: string
   poll?: T
+  user_pp?: number
   comment?: T
   activity?: T
 }
@@ -38,6 +39,7 @@ export interface Poll {
   question: string
   options: PollOption[]
   total_votes: number
+  max_votes?: number
   is_multiple: boolean
   is_ended: boolean
   ends_at: string
@@ -271,7 +273,7 @@ export const usePolls = () => {
   // Like a poll
   const likePoll = async (pollId: number) => {
     try {
-      const response = await api.post(`/api/polls/${pollId}/like`, {}) as ApiResponse
+      const response = await api.post(`/api/polls/${pollId}/like`, {}) as ApiResponse<Poll>
       return response
     } catch (error) {
       console.error('Error liking poll:', error)
@@ -282,7 +284,7 @@ export const usePolls = () => {
   // Dislike a poll
   const dislikePoll = async (pollId: number) => {
     try {
-      const response = await api.post(`/api/polls/${pollId}/dislike`, {}) as ApiResponse
+      const response = await api.post(`/api/polls/${pollId}/dislike`, {}) as ApiResponse<Poll>
       return response
     } catch (error) {
       console.error('Error disliking poll:', error)

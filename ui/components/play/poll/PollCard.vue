@@ -63,8 +63,12 @@ const hasVoted = computed(() => {
 
 const currentUserAvatar = computed(() => getAvatarUrl(authStore.user))
 
+const isFull = computed(() => {
+  return !!localPoll.value.max_votes && localPoll.value.total_votes >= localPoll.value.max_votes
+})
+
 const canVote = computed(() => {
-  return !isEnded.value && !hasVoted.value
+  return !isEnded.value && !hasVoted.value && !isFull.value
 })
 
 const timeRemaining = computed(() => {
@@ -100,6 +104,13 @@ watch(() => props.poll, (newPoll) => {
     showResults.value = true
   }
 }, { deep: true })
+
+// ตัวเลขที่แสดงใช้ค่าที่เซิร์ฟเวอร์นับมาเสมอ
+// ต้องเขียนกลับไปที่ props.poll ด้วย เพราะ watch ด้านบนคัดลอกจากที่นั่น ไม่งั้นค่าเก่าจะทับผลโหวตที่เพิ่งส่ง
+const applyServerPoll = (poll?: Poll) => {
+  Object.assign(props.poll, poll)
+  localPoll.value = { ...localPoll.value, ...poll }
+}
 
 // Update time remaining
 onMounted(() => {
@@ -140,26 +151,8 @@ const submitVote = async () => {
     const response = await votePoll(localPoll.value.id, optionId) as any
     
     if (response.success) {
-      // Update local state
-      localPoll.value.user_voted = true
-      localPoll.value.user_votes = [optionId]
-      
-      // Update option votes
-      localPoll.value.options = localPoll.value.options.map(option => ({
-        ...option,
-        votes: option.id === optionId ? option.votes + 1 : option.votes,
-        is_user_vote: option.id === optionId,
-      }))
-      
-      // Recalculate percentages
-      const totalVotes = localPoll.value.options.reduce((sum, opt) => sum + opt.votes, 0)
-      localPoll.value.total_votes = totalVotes
-      
-      localPoll.value.options = localPoll.value.options.map(option => ({
-        ...option,
-        percentage: totalVotes > 0 ? Math.round((option.votes / totalVotes) * 100) : 0,
-      }))
-      
+      applyServerPoll(response.poll)
+
       // If points were earned, update auth store
       if (response.points_earned && response.points_earned > 0) {
         authStore.addPoints(response.points_earned)
@@ -247,16 +240,8 @@ const toggleLike = async () => {
   try {
     const response = await likePoll(localPoll.value.id)
     if (response.success) {
-      localPoll.value.user_reactions.is_liked = !localPoll.value.user_reactions.is_liked
-      if (localPoll.value.user_reactions.is_liked) {
-          localPoll.value.reaction_counts.likes++
-          if (localPoll.value.user_reactions.is_disliked) {
-              localPoll.value.user_reactions.is_disliked = false
-              localPoll.value.reaction_counts.dislikes--
-          }
-      } else {
-          localPoll.value.reaction_counts.likes--
-      }
+      applyServerPoll(response.poll)
+      if (typeof response.user_pp === 'number') authStore.setPoints(response.user_pp)
     } else {
       swal.error(response.message || 'ไม่สามารถถูกใจได้')
     }
@@ -273,16 +258,8 @@ const toggleDislike = async () => {
   try {
     const response = await dislikePoll(localPoll.value.id)
     if (response.success) {
-      localPoll.value.user_reactions.is_disliked = !localPoll.value.user_reactions.is_disliked
-      if (localPoll.value.user_reactions.is_disliked) {
-          localPoll.value.reaction_counts.dislikes++
-          if (localPoll.value.user_reactions.is_liked) {
-              localPoll.value.user_reactions.is_liked = false
-              localPoll.value.reaction_counts.likes--
-          }
-      } else {
-          localPoll.value.reaction_counts.dislikes--
-      }
+      applyServerPoll(response.poll)
+      if (typeof response.user_pp === 'number') authStore.setPoints(response.user_pp)
     } else {
       swal.error(response.message || 'ไม่สามารถไม่ถูกใจได้')
     }
@@ -487,6 +464,10 @@ const handleDeleteComment = async (commentId: number) => {
         />
       </div>
       
+      <p v-if="isFull && !hasVoted && !isEnded" class="text-sm text-center text-gray-500 dark:text-gray-400">
+        มีผู้โหวตครบจำนวนแล้ว
+      </p>
+
       <!-- Change Vote Button (if user voted) -->
       <button
         v-if="hasVoted && !isEnded"
