@@ -9,7 +9,7 @@
       <div class="flex-1 min-w-[200px]">
         <InputText v-model="filters.q" :placeholder="$t('discoverySchools.search_placeholder')" class="w-full" @input="onSearchDebounced" />
       </div>
-      <Dropdown v-model="filters.sort" :options="sortOptions" option-label="label" option-value="value" @change="reload" class="w-52" />
+      <Select v-model="filters.sort" :options="sortOptions" option-label="label" option-value="value" :aria-label="$t('discoverySchools.sort.label')" class="w-full min-h-[44px] items-center sm:min-h-0 sm:w-52" />
     </div>
 
     <div v-if="autoRetryPending || (pending && !error && !schools.length)" class="text-center py-16 text-gray-400">
@@ -47,23 +47,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import { usePublicSchools, type PublicSchoolListParams } from '~/composables/usePublicSchools'
 import { usePublicLoadRecovery } from '~/composables/usePublicLoadRecovery'
 import SchoolSupportCard from '~/components/discovery/SchoolSupportCard.vue'
 import PublicLoadError from '~/components/discovery/PublicLoadError.vue'
 import InputText from 'primevue/inputtext'
 import Paginator from 'primevue/paginator'
+import Select from 'primevue/select'
 
 const { t } = useI18n()
 useHead({ title: () => t('discoverySchools.title') })
 
 const filters = reactive<{ q: string; sort: NonNullable<PublicSchoolListParams['sort']>; page: number }>({ q: '', sort: 'recent', page: 1 })
-const sortOptions = [
+const sortOptions = computed(() => [
   { label: t('discoverySchools.sort.recent'), value: 'recent' },
   { label: t('discoverySchools.sort.most_supported'), value: 'most_supported' },
   { label: t('discoverySchools.sort.most_courses'), value: 'most_courses' },
-]
+])
 
 const { list } = usePublicSchools()
 const { data, pending, error, refresh } = await useAsyncData(
@@ -83,6 +84,8 @@ function onSearchDebounced () {
   clearTimeout(searchTimer)
   searchTimer = setTimeout(() => { filters.page = 1; reload() }, 300)
 }
+
+watch(() => filters.sort, () => { filters.page = 1; reload() })
 
 function onPage (e: any) { filters.page = (e.page || 0) + 1; reload() }
 </script>
