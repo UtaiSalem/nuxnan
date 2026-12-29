@@ -173,12 +173,16 @@ class ProfileAccess
      *
      * โพสต์ทั่วไปดูตาม postPrivacyLevels() · โพสต์ในกระดานวิชาใช้กติกาเดียวกับฟีดและกระดานวิชา
      * ห้ามใช้ privacy_settings ตัดสินโพสต์วิชา เพราะกระดานวิชาบันทึกเป็น 3 ทุกโพสต์
+     *
+     * โพสต์ของ "คนอื่น" ต้องเผยแพร่แล้วเท่านั้น (Post::scopePublished) ไม่งั้นฉบับร่าง
+     * กับโพสต์ตั้งเวลาที่ยังไม่ถึงกำหนดจะโผล่ให้คนอื่นเห็น ส่วนเจ้าของเห็นของตัวเองทุกสถานะ
      */
     public function visiblePosts(): HasMany
     {
         return $this->target->activities()->where(function ($query) {
             $query->whereHasMorph('activityable', [Post::class],
-                fn ($posts) => $posts->whereIn('posts.privacy_settings', $this->postPrivacyLevels()));
+                fn ($posts) => $posts->whereIn('posts.privacy_settings', $this->postPrivacyLevels())
+                    ->unless($this->isOwner(), fn ($released) => $released->published()));
 
             if ($this->viewer !== null) {
                 $query->orWhereHasMorph('activityable', [CoursePost::class], fn ($posts) => $posts->visibleTo($this->viewer));

@@ -238,14 +238,18 @@ class Post extends Model
     }
 
     /**
-     * Scope for published posts.
+     * โพสต์ที่เผยแพร่แล้วจริง ณ เวลานี้ — นิยามเดียวที่ทุกที่ต้องใช้ร่วมกัน (คู่กับ isPublishedNow())
+     *
+     * ตั้งเวลาไว้แล้วยังไม่ถึงกำหนด = ยังไม่เผยแพร่ แม้ is_published จะเป็นจริงก็ตาม
+     * is_scheduled ว่าง (NULL) นับเป็น "ไม่ได้ตั้งเวลา" — MySQL เป็น NOT NULL แต่แถวที่ insert ตรงอาจว่างได้
      */
     public function scopePublished($query)
     {
-        return $query->where('is_published', true)
+        return $query->where('posts.is_published', true)
             ->where(function ($q) {
-                $q->where('is_scheduled', false)
-                    ->orWhere('scheduled_at', '<=', now());
+                $q->where('posts.is_scheduled', false)
+                    ->orWhereNull('posts.is_scheduled')
+                    ->orWhere('posts.scheduled_at', '<=', now());
             });
     }
 
@@ -291,10 +295,7 @@ class Post extends Model
                 $others->where(function ($reach) use ($friendIds) {
                     $reach->where('posts.privacy_settings', '3')
                         ->orWhere(fn ($friends) => $friends->where('posts.privacy_settings', '2')->whereIn('posts.user_id', $friendIds));
-                })->where('posts.is_published', 1)
-                    ->where(fn ($schedule) => $schedule->where('posts.is_scheduled', false)
-                        ->orWhereNull('posts.is_scheduled')
-                        ->orWhere('posts.scheduled_at', '<=', now()));
+                })->published();
             });
 
             if ($viewer !== null) {
