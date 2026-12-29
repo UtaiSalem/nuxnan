@@ -11,11 +11,15 @@ use App\Models\Activity;
 use App\Models\CoursePost;
 use App\Models\Poll;
 use App\Models\Post;
+use App\Models\User;
+use App\Services\PointsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PollController extends Controller
 {
+    public function __construct(private PointsService $points) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -53,15 +57,23 @@ class PollController extends Controller
         $pollPointsPool = (int) $request->input('points_pool', 0);
         $totalPointsNeeded = 180 + $pollPointsPool;
 
+        $insufficient = fn () => response()->json([
+            'success' => false,
+            'message' => "คุณมีแต้มสะสมไม่พอ (ต้องการ {$totalPointsNeeded} แต้ม)",
+        ], 403);
         if ($user->pp < $totalPointsNeeded) {
-            return response()->json([
-                'success' => false,
-                'message' => "คุณมีแต้มสะสมไม่พอ (ต้องการ {$totalPointsNeeded} แต้ม)",
-            ], 403);
+            return $insufficient();
         }
 
         try {
             DB::beginTransaction();
+
+            // ล็อกบัญชีแล้วเช็กยอดล่าสุดอีกครั้ง แต้มจึงพอหักแน่นอนตอนท้าย
+            if (User::whereKey($user->id)->lockForUpdate()->firstOrFail()->pp < $totalPointsNeeded) {
+                DB::rollBack();
+
+                return $insufficient();
+            }
 
             $maxVotes = (int) $request->input('max_votes', 100);
             $pointsPerVote = $pollPointsPool > 0 ? floor($pollPointsPool / $maxVotes) : 0;
@@ -98,7 +110,10 @@ class PollController extends Controller
             $activity->activityable()->associate($poll);
             $activity->save();
 
-            $user->decrement('pp', $totalPointsNeeded);
+            $this->points->spend($user, 180, 'poll_create', $poll->id, 'สร้างโพล', allowSuspended: true);
+            if ($pollPointsPool > 0) {
+                $this->points->spend($user, $pollPointsPool, 'poll_points_pool', $poll->id, 'แต้มรางวัลสำหรับผู้โหวตโพล', allowSuspended: true);
+            }
 
             DB::commit();
 

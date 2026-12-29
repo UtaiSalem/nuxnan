@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Poll;
 use App\Models\PollVote;
 use App\Models\QuestionOption;
+use App\Services\PointsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PollVoteController extends Controller
 {
+    public function __construct(private PointsService $points) {}
+
     public function store(Request $request)
     {
         $request->validate([
@@ -55,7 +59,7 @@ class PollVoteController extends Controller
                     }
 
                     if ($pointsEarned > 0) {
-                        $user->increment('pp', $pointsEarned);
+                        $this->points->earn($user, $pointsEarned, 'poll_vote_reward', $poll->id, 'แต้มรางวัลจากการโหวตโพล: '.Str::limit((string) $poll->title, 80), allowSuspended: true);
                         $poll->increment('points_distributed', $pointsEarned);
                     }
                 }

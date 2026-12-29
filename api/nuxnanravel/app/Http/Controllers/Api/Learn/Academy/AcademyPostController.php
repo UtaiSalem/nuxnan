@@ -13,13 +13,18 @@ use App\Models\AcademyGroupPermission;
 use App\Models\AcademyPost;
 use App\Models\Activity;
 use App\Models\Notification;
+use App\Models\User;
 use App\Services\AcademyScopeAccessService;
 use App\Services\NotificationService;
+use App\Services\PointsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class AcademyPostController extends Controller
 {
+    public function __construct(private PointsService $points) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -46,11 +51,12 @@ class AcademyPostController extends Controller
     {
         // Check points - require 180 PP to create academy post
         $pointsRequired = 180;
+        $insufficient = fn () => response()->json([
+            'success' => false,
+            'message' => "คุณมีแต้มสะสมไม่พอสำหรับการสร้างโพสต์ (ต้องการ {$pointsRequired} แต้ม)",
+        ], 403);
         if (auth()->user()->pp < $pointsRequired) {
-            return response()->json([
-                'success' => false,
-                'message' => "คุณมีแต้มสะสมไม่พอสำหรับการสร้างโพสต์ (ต้องการ {$pointsRequired} แต้ม)",
-            ], 403);
+            return $insufficient();
         }
 
         $validatedData = $request->validate([
@@ -132,42 +138,58 @@ class AcademyPostController extends Controller
             $isPinned = false;
         }
 
-        $post = new AcademyPost;
-        $post->user_id = auth()->user()->id;
-        $post->academy_id = $academy->id;
-        $post->scope_type = $scope['scope_type'];
-        $post->scope_id = $scope['scope_id'];
-        $post->content = $content;
-        $post->hashtags = json_encode($hashtags);
-        if ($request->filled('posted_as_group_id')) {
-            $post->posted_as_group_id = $validatedData['posted_as_group_id'];
-        }
-        $post->post_type = $postType;
-        $post->target_audience = $targetAudience;
-        $post->reward_points = $rewardPoints;
-        $post->embed_data = $embedData;
-        $post->is_pinned = $isPinned;
-        $post->save();
-
-        if ($request->hasFile('images')) {
-            $images = $request->file('images');
-            foreach ($images as $image) {
-                $fileName = uniqid().'.'.$image->getClientOriginalExtension();
-                $path = $image->storeAs('images/academies/posts', $fileName, 'public');
-
-                $post->images()->create([
-                    'filename' => $fileName,
-                    'path' => $path,
-                    'url' => Storage::url($path),
-                ]);
+        $created = DB::transaction(function () use ($request, $academy, $validatedData, $scope, $content, $hashtags, $postType, $targetAudience, $rewardPoints, $embedData, $isPinned, $pointsRequired) {
+            // ล็อกบัญชีแล้วเช็กยอดล่าสุดอีกครั้ง แต้มจึงพอหักแน่นอนตอนท้าย
+            $payer = User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
+            if ($payer->pp < $pointsRequired) {
+                return null;
             }
-        }
 
-        $activity = new Activity;
-        $activity->user_id = $post->user_id;
-        $activity->activity_type = ActivityType::CREATE_POST->value;
-        $activity->activityable()->associate($post);
-        $activity->save();
+            $post = new AcademyPost;
+            $post->user_id = auth()->user()->id;
+            $post->academy_id = $academy->id;
+            $post->scope_type = $scope['scope_type'];
+            $post->scope_id = $scope['scope_id'];
+            $post->content = $content;
+            $post->hashtags = json_encode($hashtags);
+            if ($request->filled('posted_as_group_id')) {
+                $post->posted_as_group_id = $validatedData['posted_as_group_id'];
+            }
+            $post->post_type = $postType;
+            $post->target_audience = $targetAudience;
+            $post->reward_points = $rewardPoints;
+            $post->embed_data = $embedData;
+            $post->is_pinned = $isPinned;
+            $post->save();
+
+            if ($request->hasFile('images')) {
+                $images = $request->file('images');
+                foreach ($images as $image) {
+                    $fileName = uniqid().'.'.$image->getClientOriginalExtension();
+                    $path = $image->storeAs('images/academies/posts', $fileName, 'public');
+
+                    $post->images()->create([
+                        'filename' => $fileName,
+                        'path' => $path,
+                        'url' => Storage::url($path),
+                    ]);
+                }
+            }
+
+            $activity = new Activity;
+            $activity->user_id = $post->user_id;
+            $activity->activity_type = ActivityType::CREATE_POST->value;
+            $activity->activityable()->associate($post);
+            $activity->save();
+
+            $this->points->spend($payer, $pointsRequired, 'academy_post_create', $post->id, 'สร้างโพสต์ในโรงเรียน', allowSuspended: true);
+
+            return [$post, $activity];
+        });
+        if (! $created) {
+            return $insufficient();
+        }
+        [$post, $activity] = $created;
 
         // Dispatch notifications for group post to all group members/admins
         if ($post->posted_as_group_id) {
@@ -197,9 +219,6 @@ class AcademyPostController extends Controller
                 app(NotificationService::class)->sendBulk($notifications);
             }
         }
-
-        // Deduct points after successful save
-        auth()->user()->decrement('pp', $pointsRequired);
 
         // Load the activity with all necessary relationships for FeedPost component
         $activity->load(['user', 'activityable.user', 'activityable.academy', 'activityable.images']);

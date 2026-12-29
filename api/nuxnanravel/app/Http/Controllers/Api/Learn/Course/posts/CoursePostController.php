@@ -11,14 +11,19 @@ use App\Models\Course;
 use App\Models\CoursePost;
 use App\Models\CoursePostImage;
 use App\Models\Poll;
+use App\Models\User;
 use App\Services\Feed\CourseBoardAccess;
+use App\Services\PointsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class CoursePostController extends Controller
 {
+    public function __construct(private PointsService $points) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -111,87 +116,104 @@ class CoursePostController extends Controller
             $totalPointsNeeded = 180 + $pollPointsPool;
 
             // Check if user has enough points (applies to ALL course posts)
+            $insufficient = fn () => response()->json([
+                'success' => false,
+                'message' => "คุณมีแต้มสะสมไม่พอสำหรับการสร้างโพสต์ (ต้องการ {$totalPointsNeeded} แต้ม)",
+            ], 403);
             if (auth()->user()->pp < $totalPointsNeeded) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "คุณมีแต้มสะสมไม่พอสำหรับการสร้างโพสต์ (ต้องการ {$totalPointsNeeded} แต้ม)",
-                ], 403);
+                return $insufficient();
             }
 
             $content = $validatedData['content'] ?? '';
             $hashtags = $this->extractHashtags($content);
 
-            $post = new CoursePost;
-            $post->user_id = auth()->user()->id;
-            $post->course_id = $course->id;
-            $post->group_id = $validatedData['group_id'] ?? null;
-            $post->academy_id = $course->academy_id ?? null;
-            $post->content = $validatedData['content'] ?? '';
-            $post->privacy_settings = 3;
-            $post->status = 0;
-            $post->hashtags = $hashtags;
-            $post->post_type = $validatedData['post_type'] ?? null;
+            $created = DB::transaction(function () use ($request, $course, $validatedData, $hashtags, $pollPointsPool, $totalPointsNeeded) {
+                // ล็อกบัญชีแล้วเช็กยอดล่าสุดอีกครั้ง แต้มจึงพอหักแน่นอนตอนท้าย
+                $payer = User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
+                if ($payer->pp < $totalPointsNeeded) {
+                    return null;
+                }
 
-            // Handle Poll Creation
-            if ($request->has('poll_question') && $request->has('poll_options')) {
-                $pollTitle = $request->poll_question;
-                $pollOptions = $request->poll_options;
-                $pollDuration = $request->poll_duration ?? 24; // Hours
+                $post = new CoursePost;
+                $post->user_id = auth()->user()->id;
+                $post->course_id = $course->id;
+                $post->group_id = $validatedData['group_id'] ?? null;
+                $post->academy_id = $course->academy_id ?? null;
+                $post->content = $validatedData['content'] ?? '';
+                $post->privacy_settings = 3;
+                $post->status = 0;
+                $post->hashtags = $hashtags;
+                $post->post_type = $validatedData['post_type'] ?? null;
 
-                if (! empty($pollTitle) && is_array($pollOptions) && count($pollOptions) >= 2) {
-                    // Calculate points per vote
-                    $maxVotes = (int) $request->input('poll_max_votes', 100);
-                    $pointsPerVote = $pollPointsPool > 0 ? floor($pollPointsPool / $maxVotes) : 0;
+                // Handle Poll Creation
+                if ($request->has('poll_question') && $request->has('poll_options')) {
+                    $pollTitle = $request->poll_question;
+                    $pollOptions = $request->poll_options;
+                    $pollDuration = $request->poll_duration ?? 24; // Hours
 
-                    $poll = Poll::create([
-                        'user_id' => auth()->id(),
-                        'title' => $pollTitle,
-                        'start_date' => now(),
-                        'end_date' => now()->addHours((int) $pollDuration),
-                        'is_active' => true,
-                        'is_public' => true,
-                        'points_pool' => $pollPointsPool,
-                        'points_per_vote' => $pointsPerVote,
-                        'points_distributed' => 0,
-                        'max_votes' => $maxVotes,
-                    ]);
+                    if (! empty($pollTitle) && is_array($pollOptions) && count($pollOptions) >= 2) {
+                        // Calculate points per vote
+                        $maxVotes = (int) $request->input('poll_max_votes', 100);
+                        $pointsPerVote = $pollPointsPool > 0 ? floor($pollPointsPool / $maxVotes) : 0;
 
-                    foreach ($pollOptions as $index => $optionText) {
-                        if (trim($optionText)) {
-                            $poll->options()->create([
-                                'text' => trim($optionText),
-                                'position' => $index,
-                            ]);
+                        $poll = Poll::create([
+                            'user_id' => auth()->id(),
+                            'title' => $pollTitle,
+                            'start_date' => now(),
+                            'end_date' => now()->addHours((int) $pollDuration),
+                            'is_active' => true,
+                            'is_public' => true,
+                            'points_pool' => $pollPointsPool,
+                            'points_per_vote' => $pointsPerVote,
+                            'points_distributed' => 0,
+                            'max_votes' => $maxVotes,
+                        ]);
+
+                        foreach ($pollOptions as $index => $optionText) {
+                            if (trim($optionText)) {
+                                $poll->options()->create([
+                                    'text' => trim($optionText),
+                                    'position' => $index,
+                                ]);
+                            }
                         }
+
+                        $post->poll_id = $poll->id;
+                        $post->post_type = 'poll';
                     }
-
-                    $post->poll_id = $poll->id;
-                    $post->post_type = 'poll';
                 }
-            }
 
-            $post->save();
+                $post->save();
 
-            if ($request->hasFile('images')) {
-                $images = $request->file('images');
-                foreach ($images as $image) {
-                    $fileName = uniqid().'.'.$image->getClientOriginalExtension();
-                    Storage::disk('public')->putFileAs('images/courses/posts', $image, $fileName);
+                if ($request->hasFile('images')) {
+                    $images = $request->file('images');
+                    foreach ($images as $image) {
+                        $fileName = uniqid().'.'.$image->getClientOriginalExtension();
+                        Storage::disk('public')->putFileAs('images/courses/posts', $image, $fileName);
 
-                    $post->post_images()->create([
-                        'filename' => $fileName,
-                    ]);
+                        $post->post_images()->create([
+                            'filename' => $fileName,
+                        ]);
+                    }
                 }
+
+                $activity = new Activity;
+                $activity->user_id = $post->user_id;
+                $activity->activity_type = ActivityType::CREATE_POST->value;
+                $activity->activityable()->associate($post);
+                $activity->save();
+
+                $this->points->spend($payer, 180, 'course_post_create', $post->id, 'สร้างโพสต์ในรายวิชา', allowSuspended: true);
+                if ($pollPointsPool > 0) {
+                    $this->points->spend($payer, $pollPointsPool, 'poll_points_pool', $post->poll_id, 'แต้มรางวัลสำหรับผู้โหวตโพล', allowSuspended: true);
+                }
+
+                return [$post, $activity];
+            });
+            if (! $created) {
+                return $insufficient();
             }
-
-            $activity = new Activity;
-            $activity->user_id = $post->user_id;
-            $activity->activity_type = ActivityType::CREATE_POST->value;
-            $activity->activityable()->associate($post);
-            $activity->save();
-
-            // Deduct total points (base 180 + poll pool) in one operation
-            auth()->user()->decrement('pp', $totalPointsNeeded);
+            [$post, $activity] = $created;
 
             // Reload the post with all necessary relationships including poll
             $post = $post->fresh(['user', 'post_images', 'post_comments.user', 'course', 'academy', 'poll.options', 'poll.user', 'poll.comments.user']);

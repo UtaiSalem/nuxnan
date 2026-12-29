@@ -77,7 +77,7 @@ class ForgotPasswordController extends Controller
      * - อัตราแลกเปลี่ยน: 1 บาท = 1080 แต้ม
      * - Admin กำหนดรหัสผ่านเองได้ (default: 00000000)
      */
-    public function resetPassword(User $user, Request $request)
+    public function resetPassword(User $user, Request $request, PointsService $pointsService)
     {
         $admin = auth()->user();
 
@@ -132,19 +132,12 @@ class ForgotPasswordController extends Controller
         try {
             DB::beginTransaction();
 
-            $pointsDeducted = 0;
+            // ใช้แต้มที่มีให้หมดก่อน ส่วนที่ขาดค่อยใช้เงินใน Wallet
+            $pointsDeducted = min($userPoints, $requiredPoints);
             $moneyDeducted = 0;
-            $remainingToDeduct = $requiredPoints;
+            $remainingToDeduct = $requiredPoints - $pointsDeducted;
 
-            // 1. หักจากแต้มก่อน (ใช้แต้มให้หมดก่อน)
-            if ($userPoints > 0) {
-                $pointsToUse = min($userPoints, $remainingToDeduct);
-                $user->decrement('pp', $pointsToUse);
-                $pointsDeducted = $pointsToUse;
-                $remainingToDeduct -= $pointsToUse;
-            }
-
-            // 2. ถ้ายังไม่พอ หักจาก Wallet
+            // 1. ถ้าแต้มไม่พอ แปลงเงินใน Wallet มาเติมแต้มส่วนที่ขาด
             if ($remainingToDeduct > 0) {
                 // คำนวณเงินที่ต้องหัก (ปัดขึ้นเป็นบาท แต่ไม่เกินยอดที่มี)
                 $moneyNeeded = min(ceil($remainingToDeduct / $pointsPerBaht), (float) $userWallet);
@@ -161,10 +154,34 @@ class ForgotPasswordController extends Controller
                 }
                 $moneyDeducted = $moneyNeeded;
 
-                // เพิ่มแต้มจากเงิน แล้วหักแต้มที่เหลือ
-                $pointsFromMoney = $moneyNeeded * $pointsPerBaht;
-                $user->increment('pp', $pointsFromMoney);
-                $user->decrement('pp', $remainingToDeduct);
+                // ลงเป็น admin_adjust แบบเดียวกับ exchangeMoney() ไม่ใช้ชนิด conversion
+                // เพราะแอดมินจะกดย้อนรายการแล้วได้เงินคืนทั้งที่ค่าบริการถูกใช้ไปแล้ว
+                $pointsService->adminAdjust(
+                    $user,
+                    round($moneyNeeded * $pointsPerBaht), // pp เป็นจำนวนเต็ม
+                    'add',
+                    'แลกเงินใน Wallet '.number_format($moneyNeeded, 2).' บาทเป็นแต้ม เพื่อจ่ายค่ารีเซ็ตรหัสผ่าน',
+                    [
+                        'source' => 'password_reset',
+                        'admin_id' => $admin->id,
+                        'money' => $moneyNeeded,
+                        'rate' => $pointsPerBaht,
+                        'wallet_transaction_id' => $payment->id,
+                    ]
+                );
+            }
+
+            // 2. หักค่าบริการเต็มจำนวนเป็นรายการเดียว
+            $charge = $pointsService->spend(
+                $user,
+                $requiredPoints,
+                'password_reset',
+                description: 'ค่าบริการรีเซ็ตรหัสผ่านโดยผู้ดูแลระบบ',
+                metadata: ['admin_id' => $admin->id],
+                allowSuspended: true,
+            );
+            if ($charge === null) {
+                throw new \RuntimeException('แต้มไม่เพียงพอ');
             }
 
             // อัพเดทรหัสผ่าน
