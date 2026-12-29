@@ -48,7 +48,7 @@ class PostService
             // Handle Poll Creation
             if (! empty($data['is_poll']) && ! empty($data['poll_title'])) {
                 $pointsPool = (int) ($data['poll_points_pool'] ?? 0);
-                $maxVotes = (int) ($data['poll_max_votes'] ?? 100);
+                $maxVotes = (int) ($data['poll_max_votes'] ?? Poll::DEFAULT_MAX_VOTES);
 
                 $poll = Poll::create([
                     'user_id' => $userId,

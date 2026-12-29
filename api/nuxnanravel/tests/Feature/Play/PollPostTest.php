@@ -14,6 +14,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -162,6 +163,69 @@ class PollPostTest extends TestCase
         // เว้นว่างไว้ = ค่าตั้งต้นที่แสดงในช่อง
         $this->as($this->owner)->postJson('/api/posts', $body + ['poll_max_votes' => ''])->assertCreated();
         $this->assertSame(100, (int) Poll::sole()->max_votes);
+    }
+
+    // ---- แต้มรางวัลต้องพอแจกทุกคน ----
+
+    /** ทุกทางที่สร้างโพลได้ */
+    public static function pollForms(): array
+    {
+        return self::kinds() + ['poll on its own' => ['poll']];
+    }
+
+    private function createPoll(string $form, int $prize, ?int $voters): TestResponse
+    {
+        [$url, $prefix, $body] = match ($form) {
+            'feed' => ['/api/posts', 'poll_', ['is_poll' => true, 'privacy_settings' => 3, 'poll_title' => 'เลือกอะไรดี', 'poll_options' => ['ก', 'ข']]],
+            'course' => ["/api/courses/{$this->course->id}/posts", 'poll_', ['poll_question' => 'เลือกอะไรดี', 'poll_options' => ['ก', 'ข']]],
+            'poll' => ['/api/polls', '', ['question' => 'เลือกอะไรดี', 'options' => ['ก', 'ข'], 'duration' => 24]],
+        };
+
+        return $this->as($this->owner)->postJson($url, $body + [$prefix.'points_pool' => $prize] + ($voters === null ? [] : [$prefix.'max_votes' => $voters]));
+    }
+
+    #[DataProvider('pollForms')]
+    public function test_a_prize_that_leaves_voters_with_nothing_is_refused(string $form): void
+    {
+        $field = $form === 'poll' ? 'points_pool' : 'poll_points_pool';
+
+        // ไม่ได้ส่งจำนวนคนโหวต = 100 คน
+        foreach ([[19, 20], [99, null]] as [$prize, $voters]) {
+            $message = $this->createPoll($form, $prize, $voters)->assertUnprocessable()->json("errors.{$field}.0");
+            $this->assertStringStartsWith("แต้มรางวัล {$prize} แต้มไม่พอแจกคนโหวต ".($voters ?? 100).' คน', $message);
+        }
+        $this->assertDatabaseCount('polls', 0);
+        $this->assertSame(5000, (int) $this->owner->fresh()->pp);
+    }
+
+    public static function fairPrizes(): array
+    {
+        $cases = [];
+        foreach (self::pollForms() as $name => [$form]) {
+            $cases["{$name}, one point each"] = [$form, 20, 1];
+            $cases["{$name}, no prize"] = [$form, 0, 0];
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('fairPrizes')]
+    public function test_a_prize_for_every_voter_or_no_prize_is_accepted(string $form, int $prize, int $each): void
+    {
+        $this->createPoll($form, $prize, 20)->assertCreated();
+
+        $this->assertSame([$prize, $each], [(int) Poll::sole()->points_pool, (int) Poll::sole()->points_per_vote]);
+    }
+
+    /** แต้มรางวัลที่ส่งมาโดยไม่ได้สร้างโพลถูกละไว้เหมือนเดิม โพสต์ต้องไม่ถูกปฏิเสธ */
+    #[DataProvider('kinds')]
+    public function test_a_small_prize_without_a_poll_does_not_block_the_post(string $kind): void
+    {
+        $body = ['content' => 'โพสต์ธรรมดา', 'privacy_settings' => 3, 'is_poll' => false, 'poll_points_pool' => 5];
+
+        $this->as($this->owner)->postJson($kind === 'feed' ? '/api/posts' : "/api/courses/{$this->course->id}/posts", $body)->assertCreated();
+
+        $this->assertDatabaseCount('polls', 0);
     }
 
     // ---- ลบโพล ----

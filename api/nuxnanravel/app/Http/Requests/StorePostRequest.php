@@ -2,9 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\PollPrizeCoversVoters;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 class StorePostRequest extends FormRequest
 {
@@ -83,7 +85,7 @@ class StorePostRequest extends FormRequest
             'poll_options' => 'required_if:is_poll,true|nullable|array|min:2|max:10',
             'poll_options.*' => 'required_if:is_poll,true|string|max:255',
             'poll_duration' => 'nullable|integer|in:1,6,12,24,72,168',
-            'poll_points_pool' => 'nullable|integer|min:0',
+            'poll_points_pool' => ['nullable', 'integer', 'min:0', Rule::when($this->boolean('is_poll'), [new PollPrizeCoversVoters('poll_max_votes')])],
             'poll_max_votes' => 'nullable|integer|min:1',
 
             // Points (for sponsored posts)

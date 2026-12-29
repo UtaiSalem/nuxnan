@@ -13,6 +13,9 @@ class Poll extends Model
     use HasFactory;
     // use HasUlids;
 
+    /** จำนวนคนโหวตสูงสุดเมื่อผู้สร้างไม่ได้ระบุ */
+    public const DEFAULT_MAX_VOTES = 100;
+
     protected $fillable = [
         'title',
         'description',
