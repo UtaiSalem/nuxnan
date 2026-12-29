@@ -73,7 +73,6 @@ export interface CreatePollOptions {
   question: string
   options: string[]
   duration: number // hours
-  is_multiple: boolean
   points_pool?: number
   max_votes?: number
   privacy_settings?: number
@@ -98,7 +97,6 @@ export const usePolls = () => {
       const formData = new FormData()
       formData.append('question', options.question)
       formData.append('duration', String(options.duration))
-      formData.append('is_multiple', options.is_multiple ? '1' : '0')
       formData.append('privacy_settings', String(options.privacy_settings ?? 3))
       
       if (options.points_pool !== undefined) {

@@ -7,7 +7,7 @@ import { usePolls } from '~/composables/usePolls'
 import { useSweetAlert } from '~/composables/useSweetAlert'
 import { useAvatar } from '~/composables/useAvatar'
 import { useToast } from '~/composables/useToast'
-import type { Poll } from '~/composables/usePolls'
+import type { Poll, PollComment } from '~/composables/usePolls'
 import PollOption from './PollOption.vue'
 import PollMenu from './PollMenu.vue'
 
@@ -24,7 +24,6 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<{
   delete: []
-  update: []
 }>()
 
 const authStore = useAuthStore()
@@ -107,9 +106,15 @@ watch(() => props.poll, (newPoll) => {
 
 // ตัวเลขที่แสดงใช้ค่าที่เซิร์ฟเวอร์นับมาเสมอ
 // ต้องเขียนกลับไปที่ props.poll ด้วย เพราะ watch ด้านบนคัดลอกจากที่นั่น ไม่งั้นค่าเก่าจะทับผลโหวตที่เพิ่งส่ง
-const applyServerPoll = (poll?: Poll) => {
+const applyServerPoll = (poll?: Partial<Poll>) => {
   Object.assign(props.poll, poll)
   localPoll.value = { ...localPoll.value, ...poll }
+}
+
+// ใช้ applyServerPoll ด้วยเหตุผลเดียวกัน ไม่งั้นความเห็นที่เพิ่งส่งหายไป หรือความเห็นที่ลบแล้วกลับมา
+const setComments = (comments: PollComment[], countChange: number) => {
+  const counts = localPoll.value.reaction_counts
+  applyServerPoll({ comments, reaction_counts: { ...counts, comments: counts.comments + countChange } })
 }
 
 // Update time remaining
@@ -122,19 +127,9 @@ onMounted(() => {
 // Select option
 const selectOption = (optionId: number) => {
   if (!canVote.value) return
-  
-  if (localPoll.value.is_multiple) {
-    // Multiple choice: toggle selection
-    const index = selectedOptions.value.indexOf(optionId)
-    if (index === -1) {
-      selectedOptions.value.push(optionId)
-    } else {
-      selectedOptions.value.splice(index, 1)
-    }
-  } else {
-    // Single choice: replace selection
-    selectedOptions.value = [optionId]
-  }
+
+  // หนึ่งคนโหวตได้ข้อเดียว
+  selectedOptions.value = [optionId]
 }
 
 // Submit vote
@@ -181,24 +176,19 @@ const viewResults = () => {
   showResults.value = true
 }
 
-// Change vote
-const changeVote = () => {
+// Back to voting
+const backToVoting = () => {
   showResults.value = false
-  selectedOptions.value = []
 }
 
 // Handle menu actions
-const handleEdit = () => {
-  emit('update')
-}
-
 const handleClosePoll = async () => {
   try {
     const { closePoll } = usePolls()
     const response = await closePoll(localPoll.value.id)
     
     if (response.success) {
-      localPoll.value.is_ended = true
+      applyServerPoll(response.poll)
       showResults.value = true
       pollStore.closePollState(localPoll.value.id)
       toast.success('ปิดโหวตสำเร็จ!')
@@ -207,7 +197,7 @@ const handleClosePoll = async () => {
     }
   } catch (error) {
     console.error('Error closing poll:', error)
-    swal.error('เกิดข้อผิดพลาด กรุณาลองใหม่')
+    swal.error(error?.data?.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่')
   }
 }
 
@@ -227,11 +217,6 @@ const handleDelete = async () => {
     console.error('Error deleting poll:', error)
     swal.error('เกิดข้อผิดพลาด กรุณาลองใหม่')
   }
-}
-
-const handleShare = () => {
-  // Implement share functionality
-  toast.info('ฟีเจอร์แชร์จะเข้ามาเร็วๆ นี้!')
 }
 
 const toggleLike = async () => {
@@ -276,9 +261,7 @@ const submitComment = async () => {
   try {
     const response = await commentOnPoll(localPoll.value.id, newComment.value)
     if (response.success && response.comment) {
-      if (!localPoll.value.comments) localPoll.value.comments = []
-      localPoll.value.comments.unshift(response.comment)
-      localPoll.value.reaction_counts.comments++
+      setComments([response.comment, ...(localPoll.value.comments || [])], 1)
       newComment.value = ''
       toast.success('แสดงความคิดเห็นสำเร็จ!')
     } else {
@@ -298,8 +281,7 @@ const handleDeleteComment = async (commentId: number) => {
   try {
     const response = await deletePollComment(commentId)
     if (response.success) {
-      localPoll.value.comments = localPoll.value.comments?.filter(c => c.id !== commentId)
-      localPoll.value.reaction_counts.comments--
+      setComments((localPoll.value.comments || []).filter(c => c.id !== commentId), -1)
       toast.success('ลบความคิดเห็นสำเร็จ!')
     } else {
       swal.error(response.message || 'ไม่สามารถลบความคิดเห็นได้')
@@ -318,7 +300,7 @@ const handleDeleteComment = async (commentId: number) => {
     ]"
   >
     <!-- Header -->
-    <div v-if="!isNested || localPoll.points_pool > 0 || !isEnded" class="poll-header">
+    <div class="poll-header">
       <div v-if="!isNested" class="flex items-center gap-3">
         <!-- Author Avatar -->
         <img 
@@ -387,11 +369,12 @@ const handleDeleteComment = async (commentId: number) => {
           :poll-id="localPoll.id"
           :is-owner="isOwner"
           :is-ended="isEnded"
+          :can-view-results="showVotingMode"
+          :points-left="(localPoll.points_pool || 0) - (localPoll.points_distributed || 0)"
           @close="showMenu = false"
-          @edit="handleEdit"
+          @view-results="viewResults"
           @close-poll="handleClosePoll"
           @delete="handleDelete"
-          @share="handleShare"
         />
       </div>
     </div>
@@ -411,7 +394,6 @@ const handleDeleteComment = async (commentId: number) => {
           :option="option"
           :is-voting-mode="true"
           :is-selected="selectedOptions.includes(option.id)"
-          :is-multiple="!!localPoll.is_multiple"
           :max-percentage="maxPercentage"
           :index="index"
           @click="selectOption(option.id)"
@@ -457,10 +439,8 @@ const handleDeleteComment = async (commentId: number) => {
           :option="option"
           :is-voting-mode="false"
           :is-selected="false"
-          :is-multiple="false"
           :max-percentage="maxPercentage"
           :index="index"
-          @click="viewResults"
         />
       </div>
       
@@ -468,14 +448,14 @@ const handleDeleteComment = async (commentId: number) => {
         มีผู้โหวตครบจำนวนแล้ว
       </p>
 
-      <!-- Change Vote Button (if user voted) -->
+      <!-- Back to Voting Button (opened the results before voting) -->
       <button
-        v-if="hasVoted && !isEnded"
-        @click="changeVote"
-        class="poll-change-vote-btn"
+        v-if="canVote"
+        @click="backToVoting"
+        class="poll-back-to-voting-btn"
       >
-        <Icon icon="fluent:arrow-clockwise-24-regular" class="w-5 h-5" />
-        <span>เปลี่ยนโหวต</span>
+        <Icon icon="fluent:arrow-left-24-regular" class="w-5 h-5" />
+        <span>กลับไปโหวต</span>
       </button>
     </div>
     
@@ -763,8 +743,8 @@ const handleDeleteComment = async (commentId: number) => {
   background: rgba(35, 210, 226, 0.15);
 }
 
-/* Change Vote Button */
-.poll-change-vote-btn {
+/* Back to Voting Button */
+.poll-back-to-voting-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -781,7 +761,7 @@ const handleDeleteComment = async (commentId: number) => {
   margin-top: 8px;
 }
 
-.poll-change-vote-btn:hover {
+.poll-back-to-voting-btn:hover {
   background: rgba(97, 93, 250, 0.15);
 }
 
@@ -863,7 +843,7 @@ const handleDeleteComment = async (commentId: number) => {
 @media (prefers-reduced-motion: reduce) {
   .poll-submit-btn:hover:not(:disabled),
   .poll-view-results-btn:hover,
-  .poll-change-vote-btn:hover {
+  .poll-back-to-voting-btn:hover {
     transform: none;
   }
 }

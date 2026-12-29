@@ -8,16 +8,17 @@ interface Props {
   pollId: number
   isOwner: boolean
   isEnded: boolean
+  canViewResults: boolean
+  pointsLeft: number
 }
 
 const props = defineProps<Props>()
 
 const emit = defineEmits<{
   close: []
-  edit: []
+  viewResults: []
   closePoll: []
   delete: []
-  share: []
 }>()
 
 const swal = useSweetAlert()
@@ -59,9 +60,9 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside)
 })
 
-const handleEdit = () => {
+const handleViewResults = () => {
   emit('close')
-  emit('edit')
+  emit('viewResults')
 }
 
 const handleClosePoll = () => {
@@ -107,11 +108,6 @@ const confirmDelete = async () => {
     isDeleting.value = false
   }
 }
-
-const handleShare = () => {
-  emit('close')
-  emit('share')
-}
 </script>
 
 <template>
@@ -122,16 +118,6 @@ const handleShare = () => {
       ref="menuRef"
       class="poll-menu"
     >
-      <!-- Edit Poll (only for owner) -->
-      <button
-        v-if="isOwner"
-        @click="handleEdit"
-        class="poll-menu-item"
-      >
-        <Icon icon="fluent:edit-24-regular" class="w-5 h-5 text-vikinger-purple" />
-        <span>แก้ไขโพล</span>
-      </button>
-      
       <!-- Close Poll (only for owner and not ended) -->
       <button
         v-if="isOwner && !isEnded"
@@ -144,25 +130,16 @@ const handleShare = () => {
       
       <!-- View Results -->
       <button
-        v-if="!isEnded"
-        @click="emit('close')"
+        v-if="canViewResults"
+        @click="handleViewResults"
         class="poll-menu-item"
       >
         <Icon icon="fluent:chart-multiple-24-regular" class="w-5 h-5 text-vikinger-cyan" />
         <span>ดูผลลัพธ์</span>
       </button>
       
-      <!-- Share Poll -->
-      <button
-        @click="handleShare"
-        class="poll-menu-item"
-      >
-        <Icon icon="fluent:share-24-regular" class="w-5 h-5 text-vikinger-green" />
-        <span>แชร์โพล</span>
-      </button>
-      
       <!-- Divider -->
-      <div v-if="isOwner" class="poll-menu-divider"></div>
+      <div v-if="isOwner && !isEnded" class="poll-menu-divider"></div>
       
       <!-- Delete Poll (only for owner) -->
       <button
@@ -215,6 +192,10 @@ const handleShare = () => {
               <li class="flex items-start gap-2">
                 <Icon icon="fluent:checkmark-24-regular" class="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span>ไม่สามารถเปิดโหวตใหม่ได้</span>
+              </li>
+              <li v-if="pointsLeft > 0" class="flex items-start gap-2">
+                <Icon icon="fluent:checkmark-24-regular" class="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span>แต้มรางวัลที่เหลือ {{ pointsLeft }} แต้มจะไม่คืนให้คุณ</span>
               </li>
             </ul>
           </div>

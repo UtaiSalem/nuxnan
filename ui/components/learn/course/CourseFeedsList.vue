@@ -419,7 +419,6 @@ onUnmounted(() => {
           :is-course-admin="canModerate"
           @edit="openEditModal"
           @delete="handlePostDeleted"
-          @post-updated="handlePostUpdated"
         />
       </TransitionGroup>
       
