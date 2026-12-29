@@ -244,6 +244,7 @@
     "loading": "Loading...",
     "empty": "No schools found. Try different filters.",
     "sort": {
+      "label": "Sort by",
       "recent": "Recently added",
       "most_supported": "Most supported",
       "most_courses": "Most courses"
