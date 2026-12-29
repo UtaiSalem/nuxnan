@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\DailyClaimCounter;
 use App\Services\PointsService;
+use App\Services\WalletService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -195,8 +196,19 @@ class DonateController extends Controller
                             'wallet_balance' => $user->wallet,
                         ], 402);
                     }
-                    $user->decrement('wallet', $validated['amounts']);
                     $donate->status = 1; // Approved
+                    $donate->save(); // ต้องมี id ก่อน แถวประวัติ Wallet จึงอ้างถึงรายการบริจาคได้
+                    $payment = app(WalletService::class)->deductForPurchase(
+                        $user,
+                        number_format((float) $validated['amounts'], 2, '.', ''),
+                        'donation',
+                        'บริจาคสนับสนุน #'.$donate->id,
+                        ['donate_id' => $donate->id],
+                        allowSuspended: true,
+                    );
+                    if ($payment === null) {
+                        throw new \RuntimeException('ยอดเงินในกระเป๋าไม่เพียงพอ');
+                    }
                     break;
 
                 case 'points':

@@ -9,10 +9,12 @@ use App\Models\Activity;
 use App\Models\Advert;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\WalletService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AdvertController extends Controller
 {
@@ -181,14 +183,18 @@ class AdvertController extends Controller
             }
 
             DB::transaction(function () use ($newAdvert, $validated) {
-                if ($newAdvert->status === 1) {
-                    $user = User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
-                    if ((float) $user->wallet < (float) $validated['amounts']) {
-                        abort(402, 'ยอดเงินในกระเป๋าไม่เพียงพอ');
-                    }
-                    $user->decrement('wallet', $validated['amounts']);
-                }
                 $newAdvert->save();
+                if ($newAdvert->status === 1) {
+                    $payment = app(WalletService::class)->deductForPurchase(
+                        auth()->user(),
+                        number_format((float) $validated['amounts'], 2, '.', ''),
+                        'campaign_payment',
+                        'ค่าโฆษณา: '.Str::limit($newAdvert->title, 200),
+                        ['campaign_id' => $newAdvert->id],
+                        allowSuspended: true,
+                    );
+                    abort_if($payment === null, 402, 'ยอดเงินในกระเป๋าไม่เพียงพอ');
+                }
             });
 
             $activity = new Activity;
@@ -264,13 +270,17 @@ class AdvertController extends Controller
                 $pointsReward = $pointsRequired / 1200;
                 $totalReward = $baseReward + $pointsReward;
 
-                $authUser->increment('wallet', $totalReward);
+                $wallet = app(WalletService::class);
+                $title = Str::limit((string) $advert->title, 200);
+                if ($totalReward > 0) {
+                    $wallet->creditReward($authUser, number_format($totalReward, 2, '.', ''), 'campaign_view_reward', 'รางวัลดูโฆษณา: '.$title, ['campaign_id' => $advert->id]);
+                }
 
                 // Reward Referrer (0.02 THB/sec)
                 $suggesterCode = $authUser->suggester_code ?? 99999999;
                 $suggester = User::where('personal_code', $suggesterCode)->first() ?? User::where('personal_code', 99999999)->first();
-                if ($suggester) {
-                    $suggester->increment('wallet', $advert->duration * 0.02);
+                if ($suggester && $advert->duration > 0) {
+                    $wallet->creditReward($suggester, number_format($advert->duration * 0.02, 2, '.', ''), 'campaign_referral_reward', 'รางวัลผู้แนะนำจากการดูโฆษณา: '.$title, ['campaign_id' => $advert->id]);
                 }
 
                 // Log Activity
