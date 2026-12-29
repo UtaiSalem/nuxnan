@@ -8,6 +8,7 @@ use App\Models\Activity;
 use App\Models\CoursePost;
 use App\Models\Share;
 use App\Models\User;
+use App\Services\FeedPointsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -15,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 class CoursePostShareController extends Controller
 {
+    public function __construct(private FeedPointsService $feedPoints) {}
+
     /**
      * Share a course post
      */
@@ -59,11 +62,12 @@ class CoursePostShareController extends Controller
             // Check user has enough points
             $pointsRequired = 36;
             $userPoints = $user->pp ?? 0;
+            $insufficient = fn (int $userPoints) => response()->json([
+                'success' => false,
+                'message' => "แต้มของคุณไม่เพียงพอ\n\nต้องการ: {$pointsRequired} แต้ม\nมีอยู่: {$userPoints} แต้ม\nขาดอีก: ".($pointsRequired - $userPoints).' แต้ม',
+            ], 400);
             if ($userPoints < $pointsRequired) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "แต้มของคุณไม่เพียงพอ\n\nต้องการ: {$pointsRequired} แต้ม\nมีอยู่: {$userPoints} แต้ม\nขาดอีก: ".($pointsRequired - $userPoints).' แต้ม',
-                ], 400);
+                return $insufficient((int) $userPoints);
             }
 
             // Validate request
@@ -74,25 +78,27 @@ class CoursePostShareController extends Controller
                 'location' => 'nullable|string|max:255',
             ]);
 
+            // อ่านก่อนเปิด transaction เพื่อให้การล็อกบัญชีเป็นคำสั่งแรกข้างใน
+            $postAuthor = $post->user;
+            $superAdmin = User::find(1);
+
             DB::beginTransaction();
 
             try {
-                // Deduct points from user
-                $user->pp -= $pointsRequired;
-                $user->save();
+                // ผู้แชร์เสีย 36 · เจ้าของโพสต์ได้ 18 · ระบบได้ 18
+                $charge = $this->feedPoints->charge(
+                    $user, $pointsRequired, 'course_post_share', $post->id, 'แชร์โพสต์ในรายวิชา',
+                    [
+                        ['user' => $postAuthor, 'amount' => 18, 'sourceType' => 'course_post_share_reward', 'description' => 'มีผู้แชร์โพสต์ในรายวิชาของคุณ'],
+                        ['user' => $superAdmin, 'amount' => 18, 'sourceType' => 'feed_platform_fee', 'description' => 'ส่วนแบ่งระบบจากการแชร์โพสต์ในรายวิชา'],
+                    ],
+                    fn () => [],
+                    allowSuspended: true,
+                );
+                if (! $charge['ok']) {
+                    DB::rollBack();
 
-                // Add points to post author (18 points)
-                $postAuthor = User::find($post->user_id);
-                if ($postAuthor) {
-                    $postAuthor->pp += 18;
-                    $postAuthor->save();
-                }
-
-                // Add points to system (Super Admin - User ID 1)
-                $superAdmin = User::find(1);
-                if ($superAdmin) {
-                    $superAdmin->pp += 18;
-                    $superAdmin->save();
+                    return $insufficient($charge['current_pp']);
                 }
 
                 // Increment post shares and views
@@ -147,7 +153,7 @@ class CoursePostShareController extends Controller
                     'message' => 'แชร์โพสต์สำเร็จ',
                     'activity' => new ActivityResource($activity),
                     'shares' => $post->shares,
-                    'user_points' => $user->pp,
+                    'user_points' => $charge['user_pp'],
                 ]);
 
             } catch (\Exception $e) {

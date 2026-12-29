@@ -8,18 +8,15 @@ use App\Enums\CampaignScopeType;
 use App\Enums\CampaignType;
 use App\Models\Advert;
 use App\Models\PlearndAdmin;
-use App\Models\PointsTransaction;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\PointsService;
-use App\Services\UserStatsRecalculationService;
-use App\Services\WalletService;
 use App\Support\TransactionReversal;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\AssertsPointsLedger;
 use Tests\TestCase;
 
 /**
@@ -27,69 +24,8 @@ use Tests\TestCase;
  */
 class PointsLedgerCoverageTest extends TestCase
 {
+    use AssertsPointsLedger;
     use RefreshDatabase;
-
-    /** สมาชิกที่ยอดตั้งต้นมีแถวประวัติรองรับทั้งแต้มและเงิน */
-    private function member(int $points, float $wallet = 0, array $attributes = []): User
-    {
-        $user = User::factory()->create(array_merge([
-            'pp' => 0, 'wallet' => 0, 'email_verified_at' => now(), 'suggester_code' => '99999999',
-        ], $attributes));
-        if ($points > 0) {
-            app(PointsService::class)->adminAdjust($user, $points, 'add', 'ยอดตั้งต้น', ['seed' => true]);
-        }
-        if ($wallet > 0) {
-            app(WalletService::class)->deposit($user, $wallet, 'test');
-        }
-
-        return $user->refresh();
-    }
-
-    /** @return Collection<int, PointsTransaction> */
-    private function ledger(User $user): Collection
-    {
-        return PointsTransaction::where('user_id', $user->id)->orderBy('id')->get()
-            ->reject(fn (PointsTransaction $row) => isset($row->metadata['seed']))->values();
-    }
-
-    private function assertRow(PointsTransaction $row, string $type, int $amount, int $before, int $after, string $source): void
-    {
-        $this->assertSame(
-            [$type, (float) $amount, (float) $before, (float) $after, 'completed', $source],
-            [$row->transaction_type, (float) $row->amount, (float) $row->balance_before, (float) $row->balance_after, $row->status, $row->source_type],
-        );
-        $this->assertNotEmpty($row->description);
-    }
-
-    /** ยอดคงเหลือและตัวนับสะสมต้องคำนวณกลับจากแถวประวัติได้เท่ากันพอดี */
-    private function assertPoints(User $user, int $expected): void
-    {
-        $user = $user->fresh();
-        $ledger = app(UserStatsRecalculationService::class)->calculateExpectedPoints($user);
-
-        $this->assertSame($expected, (int) $user->pp);
-        $this->assertSame(
-            ['pp' => (float) $expected, 'earned' => (float) $user->total_points_earned, 'spent' => (float) $user->total_points_spent, 'unmapped_conversions' => 0],
-            $ledger,
-        );
-    }
-
-    private function failPointsRow(string $type): void
-    {
-        PointsTransaction::creating(function (PointsTransaction $row) use ($type) {
-            if ($row->transaction_type === $type) {
-                throw new \RuntimeException('points ledger write failed');
-            }
-        });
-    }
-
-    public static function restrictedPoints(): array
-    {
-        return [
-            'suspended' => [['points_suspended' => true]],
-            'fraud frozen' => [['points_frozen_at' => '2026-12-01 00:00:00']],
-        ];
-    }
 
     // ---- ดูโฆษณา (duration 10 วินาที = 200 แต้ม) ----
 
@@ -363,34 +299,8 @@ class PointsLedgerCoverageTest extends TestCase
 
     // ---- กันจุดใหม่ ----
 
-    /**
-     * ไฟล์ที่ยังเปลี่ยน pp ตรง ๆ อยู่ (AdminPointsService เขียนแถวประวัติเองคู่กัน ที่เหลือยังไม่มีแถว)
-     * แก้ไฟล์ไหนให้ผ่าน PointsService แล้วลบออกจากรายการนี้ · ห้ามเพิ่ม
-     */
-    private const DIRECT_POINTS_CHANGES = [
-        'Http/Controllers/Api/Learn/Academy/AcademyController.php',
-        'Http/Controllers/Api/Learn/Academy/AcademyPostController.php',
-        'Http/Controllers/Api/Learn/Academy/AcademyPostReactionController.php',
-        'Http/Controllers/Api/Learn/Course/lessons/CourseLessonReactionController.php',
-        'Http/Controllers/Api/Learn/Course/lessons/comments/LessonCommentReactionController.php',
-        'Http/Controllers/Api/Learn/Course/posts/CoursePostCommentReactionController.php',
-        'Http/Controllers/Api/Learn/Course/posts/CoursePostController.php',
-        'Http/Controllers/Api/Learn/Course/posts/CoursePostImageCommentReactionController.php',
-        'Http/Controllers/Api/Learn/Course/posts/CoursePostImageController.php',
-        'Http/Controllers/Api/Learn/Course/posts/CoursePostReactionController.php',
-        'Http/Controllers/Api/Play/PollController.php',
-        'Http/Controllers/Api/Play/PollReactionController.php',
-        'Http/Controllers/Api/Play/PollVoteController.php',
-        'Http/Controllers/Api/Play/PostCommentReactionController.php',
-        'Http/Controllers/Api/Play/PostImageCommentReactionController.php',
-        'Http/Controllers/CoursePostShareController.php',
-        'Http/Controllers/PostShareController.php',
-        'Http/Controllers/ShareCommentController.php',
-        'Http/Controllers/ShareController.php',
-        'Http/Controllers/ShareReactionController.php',
-        'Services/AdminPointsService.php',
-        'Services/PostService.php',
-    ];
+    /** AdminPointsService เขียนแถวประวัติเองคู่กับยอด · ห้ามเพิ่มไฟล์อื่น ให้เรียก PointsService แทน */
+    private const DIRECT_POINTS_CHANGES = ['Services/AdminPointsService.php'];
 
     public function test_no_new_file_changes_points_without_points_service(): void
     {
@@ -398,7 +308,6 @@ class PointsLedgerCoverageTest extends TestCase
             ->filter(fn ($file) => preg_match('/(increment|decrement)\(\s*[\'"]pp[\'"]|->pp\s*[+-]?=(?![=>])/', $file->getContents()))
             ->map(fn ($file) => str_replace('\\', '/', $file->getRelativePathname()));
 
-        $this->assertNotEmpty($found);
-        $this->assertSame([], $found->diff(self::DIRECT_POINTS_CHANGES)->values()->all());
+        $this->assertSame(self::DIRECT_POINTS_CHANGES, $found->values()->all());
     }
 }

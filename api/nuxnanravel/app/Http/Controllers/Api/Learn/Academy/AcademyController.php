@@ -8,7 +8,9 @@ use App\Models\Academy;
 use App\Models\AcademyMember;
 use App\Models\User;
 use App\Services\AcademySettingsAuditLogger;
+use App\Services\PointsService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -35,14 +37,15 @@ class AcademyController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(Request $request, PointsService $points)
     {
 
+        $insufficient = fn () => response()->json([
+            'success' => false,
+            'message' => 'แต้มสะสมไม่เพียงพอ, กรุณาเพิ่มแต้มสะสม',
+        ], 200);
         if (auth()->user()->pp < 1000000) {
-            return response()->json([
-                'success' => false,
-                'message' => 'แต้มสะสมไม่เพียงพอ, กรุณาเพิ่มแต้มสะสม',
-            ], 200);
+            return $insufficient();
         }
 
         $validated = $request->validate([
@@ -59,7 +62,8 @@ class AcademyController extends Controller
         // return $validated['autoAcceptMember'] === true ? true: false;
 
         try {
-            $authUser = auth()->user();
+            $logo_name = null;
+            $cover_name = null;
 
             if ($request->hasFile('logo')) {
                 // $logo = $request->file('logo');
@@ -81,23 +85,36 @@ class AcademyController extends Controller
                 $cover_url = Storage::disk('public')->putFileAs('images/academies/covers', $cover, $cover_name);
             }
 
-            $academy = new Academy;
-            $academy->user_id = auth()->id();
-            $academy->name = $validated['name'];
-            $academy->slogan = $validated['slogan'];
-            $academy->address = $validated['address'];
-            $academy->membership_fees_points = $validated['membershipFees'];
-            $academy->director = auth()->id();
-            $academy->logo = $logo_name ?? null;
-            $academy->cover = $cover_name ?? null;
+            $academy = DB::transaction(function () use ($points, $validated, $logo_name, $cover_name) {
+                // ล็อกบัญชีแล้วเช็กยอดล่าสุดอีกครั้ง แต้มจึงพอหักแน่นอนตอนท้าย
+                $payer = User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
+                if ($payer->pp < 1000000) {
+                    return null;
+                }
 
-            $academy->save();
+                $academy = new Academy;
+                $academy->user_id = auth()->id();
+                $academy->name = $validated['name'];
+                $academy->slogan = $validated['slogan'];
+                $academy->address = $validated['address'];
+                $academy->membership_fees_points = $validated['membershipFees'];
+                $academy->director = auth()->id();
+                $academy->logo = $logo_name;
+                $academy->cover = $cover_name;
 
-            $academy->academySetting()->create([
-                'join_mode' => $validated['autoAcceptMember'] === 'true' ? 'open' : 'approval',
-            ]);
+                $academy->save();
 
-            auth()->user()->decrement('pp', 860000);
+                $academy->academySetting()->create([
+                    'join_mode' => $validated['autoAcceptMember'] === 'true' ? 'open' : 'approval',
+                ]);
+
+                $points->spend($payer, 860000, 'academy_create', $academy->id, "สร้างโรงเรียน: {$academy->name}", allowSuspended: true);
+
+                return $academy;
+            });
+            if (! $academy) {
+                return $insufficient();
+            }
 
             return response()->json([
                 'success' => true,

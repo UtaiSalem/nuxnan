@@ -21,18 +21,22 @@ class PostService
 
     protected PostMediaService $mediaService;
 
+    protected PointsService $pointsService;
+
     public function __construct(
         MentionService $mentionService,
         LinkPreviewService $linkPreviewService,
         LocationService $locationService,
         TaggingService $taggingService,
-        PostMediaService $mediaService
+        PostMediaService $mediaService,
+        PointsService $pointsService
     ) {
         $this->mentionService = $mentionService;
         $this->linkPreviewService = $linkPreviewService;
         $this->locationService = $locationService;
         $this->taggingService = $taggingService;
         $this->mediaService = $mediaService;
+        $this->pointsService = $pointsService;
     }
 
     /**
@@ -61,9 +65,7 @@ class PostService
                 // Deduct points from creator if they provided a pool
                 if ($pointsPool > 0) {
                     $creator = User::find($userId);
-                    if ($creator && $creator->pp >= $pointsPool) {
-                        $creator->decrement('pp', $pointsPool);
-                    } else {
+                    if (! $creator || ! $this->pointsService->spend($creator, $pointsPool, 'poll_points_pool', $poll->id, 'แต้มรางวัลสำหรับผู้โหวตโพล')) {
                         throw new \Exception('คุณมีแต้มไม่เพียงพอสำหรับการสร้างโพลรางวัล');
                     }
                 }
