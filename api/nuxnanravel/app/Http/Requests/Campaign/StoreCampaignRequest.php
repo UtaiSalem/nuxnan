@@ -8,6 +8,7 @@ use App\Models\Academy;
 use App\Models\Course;
 use App\Services\Campaign\CampaignAuthorizationService;
 use App\Services\Campaign\CampaignPricingService;
+use App\Services\Campaign\GuestTransferAccount;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -51,6 +52,10 @@ class StoreCampaignRequest extends FormRequest
     public function withValidator($validator): void
     {
         $validator->after(function ($validator) {
+            if ($this->input('payment_method') === 'slip' && GuestTransferAccount::get() === null) {
+                $validator->errors()->add('payment_method', 'ขณะนี้ยังไม่เปิดรับชำระด้วยการโอนเงินธนาคาร กรุณาชำระผ่าน Wallet');
+            }
+
             $scope = $this->input('scope_type');
             $type = $this->input('campaign_type');
             $academyId = $this->input('academy_id');
