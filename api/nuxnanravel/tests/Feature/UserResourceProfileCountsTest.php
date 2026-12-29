@@ -168,11 +168,13 @@ class UserResourceProfileCountsTest extends TestCase
     public function test_posts_count_shows_only_public_posts_to_other_people(): void
     {
         $owner = User::factory()->create();
-        $this->activityFor($owner, 'course_posts', 'App\\Models\\CoursePost', 3);
-        $this->activityFor($owner, 'course_posts', 'App\\Models\\CoursePost', 3);
-        $this->activityFor($owner, 'course_posts', 'App\\Models\\CoursePost', 2);
+        $this->activityFor($owner, 'posts', 'App\\Models\\Post', 3);
+        $this->activityFor($owner, 'posts', 'App\\Models\\Post', 3);
+        $this->activityFor($owner, 'posts', 'App\\Models\\Post', 2);
         // โพสต์ส่วนตัวในตาราง posts: นิยามเดิมนับให้ 1 ทั้งที่คนนอกไม่ควรเห็น
         $this->activityFor($owner, 'posts', 'App\\Models\\Post', 1);
+        // โพสต์ในกระดานวิชาบันทึกเป็น 3 เสมอ แต่คนนอกวิชาเปิดอ่านไม่ได้ จึงต้องไม่ถูกนับ (ดู ProfileCoursePostsTest)
+        $this->activityFor($owner, 'course_posts', 'App\\Models\\CoursePost', 3);
 
         $stranger = User::factory()->create();
         $this->actingAs($stranger);
@@ -184,6 +186,17 @@ class UserResourceProfileCountsTest extends TestCase
         fwrite(STDOUT, "\nPost counts (stranger): fallback={$plain['posts_count']}, preload={$preloaded['posts_count']}, expected=2\n");
         $this->assertSame(2, $plain['posts_count']);
         $this->assertSame(2, $preloaded['posts_count']);
+    }
+
+    /** ล็อกอินเป็นเส้นทางสาธารณะ เจ้าของบัญชีต้องไม่ถูกนับแบบคนนอก เพราะแถบข้างอ่านเลขนี้ทันทีหลังล็อกอิน */
+    public function test_the_login_response_counts_every_post_of_the_account_owner(): void
+    {
+        $owner = User::factory()->create();
+        $this->activityFor($owner, 'course_posts', 'App\\Models\\CoursePost', 3);
+        $this->activityFor($owner, 'posts', 'App\\Models\\Post', 1);
+
+        $this->postJson('/api/login', ['login' => $owner->email, 'password' => 'password'])->assertOk()
+            ->assertJsonPath('user.posts_count', 2);
     }
 
     private function activityFor(User $user, string $table, string $morphType, int $privacy): void
