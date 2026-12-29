@@ -73,8 +73,10 @@ trait AssertsPointsLedger
     /**
      * MySQL ตรึงภาพข้อมูลไว้ที่การอ่านครั้งแรกใน transaction ถ้าอ่านอย่างอื่นก่อนล็อกบัญชี
      * การกดซ้ำพร้อมกันจะเห็นสถานะเก่าแล้วตัวนับเพี้ยน
+     *
+     * @return list<string> คำสั่งอ่านทั้งหมดใน transaction ตามลำดับ
      */
-    private function assertAccountsLockedBeforeAnyOtherRead(callable $request): void
+    private function assertAccountsLockedBeforeAnyOtherRead(callable $request): array
     {
         $inside = false;
         $reads = [];
@@ -93,6 +95,8 @@ trait AssertsPointsLedger
         if (DB::getDriverName() === 'mysql') {
             $this->assertStringEndsWith('for update', $reads[0]);
         }
+
+        return $reads;
     }
 
     public static function restrictedPoints(): array

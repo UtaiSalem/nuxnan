@@ -184,6 +184,9 @@ class PollController extends Controller
         try {
             DB::beginTransaction();
 
+            // ล็อกโพลก่อนลบแถวลูก ลำดับเดียวกับการโหวต ไม่งั้นลบพร้อมกับคนโหวตแล้ว deadlock
+            Poll::whereKey($poll->id)->lockForUpdate()->first();
+
             // Delete poll votes
             $poll->votes()->delete();
 

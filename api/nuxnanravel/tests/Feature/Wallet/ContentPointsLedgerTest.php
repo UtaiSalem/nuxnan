@@ -9,11 +9,16 @@ use App\Models\CourseMember;
 use App\Models\CoursePost;
 use App\Models\PointsTransaction;
 use App\Models\Poll;
+use App\Models\PollVote;
 use App\Models\Post;
+use App\Models\Question;
 use App\Models\QuestionOption;
 use App\Models\User;
 use App\Services\PointsService;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\AssertsPointsLedger;
@@ -270,6 +275,40 @@ class ContentPointsLedgerTest extends TestCase
         $this->assertPoints($this->payer, 820);
     }
 
+    public static function prizesWithoutAPoll(): array
+    {
+        return [
+            'no question' => [[]],
+            'blank question' => [['poll_question' => ' ', 'poll_options' => ['ก', 'ข']]],
+            'one option' => [['poll_question' => 'เลือกอะไรดี', 'poll_options' => ['ก']]],
+        ];
+    }
+
+    #[DataProvider('prizesWithoutAPoll')]
+    public function test_a_prize_without_a_poll_is_not_charged(array $poll): void
+    {
+        // มีพอค่าโพสต์พอดี: แต้มรางวัลต้องไม่ถูกหัก และไม่ถูกนับว่าต้องมี
+        $this->giveAwayAllBut($this->payer, 180);
+
+        $this->as($this->payer)->postJson("/api/courses/{$this->course->id}/posts", ['content' => 'โพสต์ใหม่', 'poll_points_pool' => 500] + $poll)->assertCreated();
+
+        $this->assertRow($this->ledger($this->payer)->sole(), 'spend', 180, 180, 0, 'course_post_create');
+        $this->assertDatabaseCount('polls', 0);
+        $this->assertPoints($this->payer, 0);
+    }
+
+    public function test_a_course_poll_needs_room_for_at_least_one_voter(): void
+    {
+        $body = ['content' => 'โพสต์ใหม่', 'poll_question' => 'เลือกอะไรดี', 'poll_options' => ['ก', 'ข'], 'poll_points_pool' => 500];
+
+        $this->as($this->payer)->postJson("/api/courses/{$this->course->id}/posts", $body + ['poll_max_votes' => 0])->assertJsonValidationErrors('poll_max_votes');
+        $this->assertPoints($this->payer, 1000);
+
+        // ช่องว่างใช้ค่าเริ่มต้น 100 คน
+        $this->as($this->payer)->postJson("/api/courses/{$this->course->id}/posts", $body + ['poll_max_votes' => ''])->assertCreated();
+        $this->assertSame([100, 5], [Poll::sole()->max_votes, Poll::sole()->points_per_vote]);
+    }
+
     public function test_a_newsfeed_poll_prize_gets_its_own_row(): void
     {
         $body = ['content' => 'โพลในฟีด', 'privacy_settings' => 3, 'is_poll' => true, 'poll_title' => 'เลือกอะไรดี', 'poll_options' => ['ก', 'ข'], 'poll_points_pool' => 100];
@@ -290,24 +329,123 @@ class ContentPointsLedgerTest extends TestCase
 
     // ---- โหวตโพล ----
 
-    private function vote(Poll $poll, User $user): TestResponse
+    private function vote(Poll $poll, User $user, int $option = 0): TestResponse
     {
-        // ตาราง question_options ไม่มีคอลัมน์ votes การโหวตจึงตอบ 500 ตอนเพิ่มตัวนับ (เป็นมาก่อนแล้ว)
-        // ข้ามการเขียนตัวนับ เพื่อให้ตรวจส่วนแต้มได้ · แก้การโหวตแล้วลบบรรทัดนี้
-        QuestionOption::updating(fn () => false);
-
-        return $this->as($user)->postJson('/api/polls/vote', ['poll_id' => $poll->id, 'option_id' => $poll->options()->first()->id]);
+        return $this->as($user)->postJson('/api/polls/vote', ['poll_id' => $poll->id, 'option_id' => $poll->options()->where('position', $option)->sole()->id]);
     }
 
-    private function poll(int $pool, int $perVote): Poll
+    private function poll(int $pool, int $perVote, array $attributes = []): Poll
     {
-        $poll = Poll::create([
+        $poll = Poll::create($attributes + [
             'user_id' => $this->owner->id, 'title' => 'โพลชิงแต้ม', 'start_date' => now(), 'end_date' => now()->addDay(),
             'points_pool' => $pool, 'points_per_vote' => $perVote, 'max_votes' => 10,
         ]);
-        $poll->options()->create(['text' => 'ก', 'position' => 0]);
+        $poll->options()->createMany([['text' => 'ก', 'position' => 0], ['text' => 'ข', 'position' => 1]]);
 
         return $poll->fresh();
+    }
+
+    /** ตัวเลขที่ API ส่งต้องตรงกับแถวจริงใน poll_votes */
+    private function assertVotes(Poll $poll, TestResponse $response, array $votes, array $percentages): void
+    {
+        $rows = $poll->options()->orderBy('position')->get()->map(fn ($option) => PollVote::where('poll_option_id', $option->id)->count())->all();
+        $this->assertSame($votes, $rows);
+        $response->assertOk()
+            ->assertJsonPath('poll.options.*.votes', $votes)
+            ->assertJsonPath('poll.options.*.percentage', $percentages)
+            ->assertJsonPath('poll.total_votes', array_sum($votes));
+        $this->assertSame(array_sum($votes), (int) $poll->fresh()->total_votes);
+        $this->assertSame((int) PollVote::where('poll_id', $poll->id)->sum('points_earned'), $poll->fresh()->points_distributed);
+    }
+
+    /** จำลองโหวตของคนอื่นที่บันทึกเสร็จระหว่างที่คำขอนี้เพิ่งเปิด transaction และกำลังรอล็อก */
+    private function voteLandsWhileWaiting(Poll $poll, User $user, int $earned): void
+    {
+        $done = false;
+        Event::listen(TransactionBeginning::class, function () use (&$done, $poll, $user, $earned) {
+            if ($done) {
+                return;
+            }
+            $done = true;
+            PollVote::create(['poll_id' => $poll->id, 'poll_option_id' => $poll->options()->first()->id, 'user_id' => $user->id, 'points_earned' => $earned]);
+            Poll::whereKey($poll->id)->update(['points_distributed' => $earned, 'total_votes' => 1]);
+        });
+    }
+
+    public function test_voting_returns_the_numbers_to_show(): void
+    {
+        $poll = $this->poll(100, 10);
+
+        $this->assertVotes($poll, $this->vote($poll, $this->payer, 1), [0, 1], [0, 100]);
+        $this->assertVotes($poll, $this->vote($poll, $this->owner), [1, 1], [50, 50]);
+        $last = $this->vote($poll, $this->platform);
+        $this->assertVotes($poll, $last, [2, 1], [67, 33]);
+
+        $last->assertJsonPath('poll.user_voted', true)
+            ->assertJsonPath('poll.options.*.is_user_vote', [true, false])
+            ->assertJsonPath('poll.points_distributed', 30);
+    }
+
+    public function test_voting_stops_at_the_voter_limit(): void
+    {
+        $poll = $this->poll(100, 50, ['max_votes' => 2]);
+        $this->vote($poll, $this->payer)->assertOk();
+        $this->vote($poll, $this->owner)->assertOk();
+
+        $this->vote($poll, $this->platform)->assertStatus(422)->assertJsonPath('message', 'โพลนี้มีผู้โหวตครบจำนวนแล้ว');
+
+        $this->assertDatabaseCount('poll_votes', 2);
+        $this->assertPoints($this->platform, 1000);
+    }
+
+    public function test_a_vote_that_lands_first_uses_up_the_pool(): void
+    {
+        $poll = $this->poll(70, 50);
+        $this->voteLandsWhileWaiting($poll, $this->owner, 50);
+
+        $response = $this->vote($poll, $this->payer, 1)->assertOk()->assertJsonPath('points_earned', 20);
+
+        $this->assertVotes($poll, $response, [1, 1], [50, 50]);
+        $this->assertSame(70, $poll->fresh()->points_distributed);
+        $this->assertPoints($this->payer, 1020);
+    }
+
+    public function test_a_vote_that_lands_first_takes_the_last_place(): void
+    {
+        $poll = $this->poll(70, 50, ['max_votes' => 1]);
+        $this->voteLandsWhileWaiting($poll, $this->owner, 50);
+
+        $this->vote($poll, $this->payer)->assertStatus(422);
+
+        $this->assertDatabaseCount('poll_votes', 1);
+        $this->assertSame(50, $poll->fresh()->points_distributed);
+        $this->assertPoints($this->payer, 1000);
+    }
+
+    public function test_voting_locks_the_account_then_the_poll(): void
+    {
+        $poll = $this->poll(70, 50);
+
+        $reads = $this->assertAccountsLockedBeforeAnyOtherRead(fn () => $this->vote($poll, $this->payer)->assertOk());
+
+        $this->assertStringStartsWith('select * from "polls" where "polls"."id" = ?', $reads[1]);
+        if (DB::getDriverName() === 'mysql') {
+            $this->assertStringEndsWith('for update', $reads[1]);
+        }
+    }
+
+    public function test_an_ended_poll_or_an_option_from_elsewhere_is_rejected(): void
+    {
+        $ended = $this->poll(70, 50, ['end_date' => now()->subMinute()]);
+        $this->vote($ended, $this->payer)->assertStatus(422)->assertJsonPath('message', 'โพลนี้สิ้นสุดแล้ว');
+
+        $examOption = QuestionOption::create(['optionable_type' => Question::class, 'optionable_id' => 1, 'text' => 'ตัวเลือกข้อสอบ']);
+        foreach ([$examOption->id, $ended->options()->first()->id] as $option) {
+            $this->as($this->payer)->postJson('/api/polls/vote', ['poll_id' => $this->poll(70, 50)->id, 'option_id' => $option])->assertStatus(422);
+        }
+
+        $this->assertDatabaseCount('poll_votes', 0);
+        $this->assertPoints($this->payer, 1000);
     }
 
     public function test_voting_credits_the_prize_until_the_pool_runs_out(): void
