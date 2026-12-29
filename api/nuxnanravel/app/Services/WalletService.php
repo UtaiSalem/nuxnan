@@ -63,10 +63,13 @@ class WalletService
      * exam fees, ...). Unlike withdraw(), this settles immediately: no fee,
      * no locked_balance hold, no admin approval, and it does NOT count
      * against the user's pending-withdrawal quota or withdraw limits.
+     *
+     * $allowSuspended keeps the few callers that have always accepted a
+     * suspended wallet working; new callers should leave it off.
      */
-    public function deductForPurchase(User $user, string $amount, string $reason, ?string $description = null, array $metadata = []): ?WalletTransaction
+    public function deductForPurchase(User $user, string $amount, string $reason, ?string $description = null, array $metadata = [], bool $allowSuspended = false): ?WalletTransaction
     {
-        if ($user->walletFrozen()) {
+        if (! $allowSuspended && $user->walletFrozen()) {
             throw AccountEconomyRestrictedException::wallet();
         }
 
@@ -93,6 +96,34 @@ class WalletService
             return WalletTransaction::create([
                 'user_id' => $user->id,
                 'transaction_type' => 'purchase',
+                'amount' => $amount,
+                'balance_before' => $balanceBefore,
+                'balance_after' => $balanceAfter,
+                'currency' => 'THB',
+                'description' => $description ?? $reason,
+                'metadata' => array_merge($metadata, ['reason' => $reason]),
+                'status' => 'completed',
+            ]);
+        });
+    }
+
+    /**
+     * Give back money taken by deductForPurchase(). A suspended wallet still
+     * receives it: the money already belongs to the user.
+     */
+    public function refundPurchase(User $user, string $amount, string $reason, ?string $description = null, array $metadata = []): WalletTransaction
+    {
+        return DB::transaction(function () use ($user, $amount, $reason, $description, $metadata) {
+            $user = $this->lockUser($user->id);
+            $amount = bcround($amount, 2);
+            $balanceBefore = (string) $user->wallet;
+            $balanceAfter = bcadd($balanceBefore, $amount, 2);
+
+            $user->update(['wallet' => $balanceAfter]);
+
+            return WalletTransaction::create([
+                'user_id' => $user->id,
+                'transaction_type' => 'refund',
                 'amount' => $amount,
                 'balance_before' => $balanceBefore,
                 'balance_after' => $balanceAfter,
