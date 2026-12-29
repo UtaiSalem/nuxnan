@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { authLink, takeOAuthReturn } from '~/utils/authReturn'
+
 definePageMeta({
   layout: false,
   middleware: []
@@ -12,6 +14,7 @@ const loading = ref(true)
 const error = ref<string | null>(null)
 
 onMounted(async () => {
+  const returnTo = takeOAuthReturn()
   try {
     // Get parameters from URL
     const token = route.query.token as string
@@ -37,7 +40,7 @@ onMounted(async () => {
       
       // Redirect to auth page after 3 seconds
       setTimeout(() => {
-        router.push('/auth?tab=login')
+        router.push(authLink(returnTo, 'login'))
       }, 3000)
       return
     }
@@ -48,7 +51,7 @@ onMounted(async () => {
       loading.value = false
       
       setTimeout(() => {
-        router.push('/auth?tab=login')
+        router.push(authLink(returnTo, 'login'))
       }, 3000)
       return
     }
@@ -68,8 +71,8 @@ onMounted(async () => {
     // Small delay to ensure state is fully updated
     await new Promise(resolve => setTimeout(resolve, 100))
     
-    // Redirect to newsfeed
-    await router.push('/play/newsfeed')
+    // Redirect to return target or newsfeed
+    await router.push(returnTo || '/play/newsfeed')
     
   } catch (err: any) {
     console.error('OAuth callback error:', err)
@@ -77,7 +80,7 @@ onMounted(async () => {
     loading.value = false
     
     setTimeout(() => {
-      router.push('/auth?tab=login')
+      router.push(authLink(returnTo, 'login'))
     }, 3000)
   }
 })

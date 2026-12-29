@@ -155,7 +155,7 @@
         <p class="text-sm font-medium text-green-700 break-words sm:text-base">{{ success }}</p>
         <NuxtLink
           v-if="registered"
-          to="/auth?tab=login"
+          :to="authLink(route.query.return, 'login')"
           class="mt-2 inline-flex min-h-[44px] items-center justify-center px-3 text-sm font-semibold text-green-800 underline sm:mt-3"
         >
           ไปหน้าเข้าสู่ระบบ
@@ -196,11 +196,13 @@
 import InputText from '../atoms/InputText.vue'
 import AppButton from '../atoms/Button.vue'
 import Checkbox from '../atoms/Checkbox.vue'
+import { authLink, saveOAuthReturn } from '~/utils/authReturn'
 
 const props = defineProps<{
   initialCode?: string
 }>()
 
+const route = useRoute()
 const authStore = useAuthStore()
 const config = useRuntimeConfig()
 
@@ -418,6 +420,7 @@ const handleSubmit = async () => {
 
 // Handle Google registration
 const handleGoogleRegister = () => {
+  saveOAuthReturn(route.query.return)
   // Pass referral code to OAuth flow
   window.location.href = `${config.public.apiBase}/auth/google/redirect?reference_code=${referralCode.value}`
 }
