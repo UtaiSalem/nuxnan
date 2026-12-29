@@ -34,6 +34,9 @@ Schedule::command('wallet:reconcile')
         Log::critical('[wallet:reconcile] ledger integrity check FAILED — investigate before processing payouts.');
     });
 
+// โพสต์ตั้งเวลา: ไม่มีอย่างอื่นเผยแพร่ให้เลย ถ้าคิวนี้ไม่รัน โพสต์จะค้างไม่ขึ้นฟีดตลอดไป
+Schedule::command('posts:publish-scheduled')->everyMinute()->withoutOverlapping(5);
+
 Schedule::command('course-points:cleanup-reservations')->everyFiveMinutes();
 Schedule::command('elections:expire-stale-receipts')->everyFiveMinutes();
 Schedule::command('queue:health-check')->everyFiveMinutes()->withoutOverlapping(10);

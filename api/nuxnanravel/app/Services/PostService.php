@@ -338,14 +338,22 @@ class PostService
     }
 
     /**
-     * Publish a scheduled post.
+     * เผยแพร่โพสต์ที่ตั้งเวลาไว้ — เรียกจากคำสั่ง posts:publish-scheduled เมื่อถึงกำหนด
+     *
+     * ขยับเวลาของกิจกรรมมาเป็นตอนที่เผยแพร่จริงด้วย เพราะฟีดและไทม์ไลน์เรียงตาม activities.created_at
+     * ถ้าไม่ขยับ โพสต์ที่ตั้งไว้ล่วงหน้าหลายวันจะไปโผล่ใต้โพสต์เก่า ๆ จนไม่มีใครเห็น
      */
     public function publishScheduledPost(Post $post): Post
     {
-        $post->update([
-            'is_scheduled' => false,
-            'is_published' => true,
-        ]);
+        DB::transaction(function () use ($post) {
+            $post->update([
+                'is_scheduled' => false,
+                'is_published' => true,
+            ]);
+
+            // ผ่าน relation ไม่ใช่ $post->activity->update() เพราะ created_at ไม่อยู่ใน fillable ของ Activity
+            $post->activity()->update(['created_at' => now()]);
+        });
 
         return $post;
     }

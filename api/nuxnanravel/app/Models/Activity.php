@@ -39,17 +39,15 @@ class Activity extends Model
      * โพสต์ที่นับเป็น posts_count บนการ์ดผู้ใช้ — User::scopeWithCardCounts() และ UserResource ใช้ร่วมกัน
      *
      * โพสต์ในกระดานวิชานับเฉพาะที่ผู้ชมเปิดอ่านได้ เหมือนรายการในหน้าโปรไฟล์ (ProfileAccess::visiblePosts)
-     * โพสต์ทั่วไป: เจ้าตัวนับครบ [1,2,3] คนอื่นนับเฉพาะสาธารณะ [3]
+     * โพสต์ทั่วไป: เจ้าตัวนับครบทุกสถานะ คนอื่นนับเฉพาะสาธารณะ [3] ที่เผยแพร่แล้ว
      * ไม่นับระดับเพื่อน [2] เพราะต้องเช็กความเป็นเพื่อนรายแถว = N+1 (ดู UserResourceQueryCountTest)
      */
     public function scopeCountedOnCards($query, ?int $viewerId)
     {
         return $query->where(function ($q) use ($viewerId) {
             $q->whereHasMorph('activityable', [Post::class], fn ($posts) => $posts->where(fn ($privacy) => $privacy
-                ->where('posts.privacy_settings', 3)
-                ->when($viewerId !== null, fn ($privacy) => $privacy->orWhere(fn ($own) => $own
-                    ->where('activities.user_id', $viewerId)
-                    ->whereIn('posts.privacy_settings', [1, 2])))));
+                ->where(fn ($others) => $others->where('posts.privacy_settings', 3)->published())
+                ->when($viewerId !== null, fn ($privacy) => $privacy->orWhere('activities.user_id', $viewerId))));
 
             if ($viewerId !== null) {
                 $q->orWhereHasMorph('activityable', [CoursePost::class], fn ($posts) => $posts->countableBy($viewerId));
