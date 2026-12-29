@@ -54,8 +54,10 @@
 import { reactive, ref } from 'vue'
 import InputText from '../atoms/InputText.vue'
 import AppButton from '../atoms/Button.vue'
+import { safeReturnPath, saveOAuthReturn } from '~/utils/authReturn'
 
 const { t } = useI18n()
+const route = useRoute()
 const authStore = useAuthStore()
 
 const form = reactive({
@@ -88,9 +90,17 @@ const handleSubmit = async () => {
       password: form.password,
     })
 
+    const returnTo = safeReturnPath(route.query.return)
+
     // Enable app-level transition overlay
     authStore.isLoginTransitioning = true
-    await navigateTo('/play/newsfeed')
+    try {
+      await navigateTo(returnTo || '/play/newsfeed')
+    } finally {
+      if (returnTo) {
+        authStore.isLoginTransitioning = false
+      }
+    }
   } catch (e: any) {
     console.error('Login failed', e)
     error.value = e.message || t('validation.invalidCredentials')
@@ -100,6 +110,7 @@ const handleSubmit = async () => {
 }
 
 const handleGoogleLogin = () => {
+  saveOAuthReturn(route.query.return)
   const config = useRuntimeConfig()
   window.location.href = `${config.public.apiBase}/auth/google/redirect`
 }

@@ -1,3 +1,5 @@
+import { authLink } from '~/utils/authReturn'
+
 export default defineNuxtRouteMiddleware(async (to, from) => {
   const authStore = useAuthStore()
 
@@ -10,7 +12,7 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
   // Check if user is authenticated (has token)
   if (!authStore.isAuthenticated) {
     // Redirect to login page
-    return navigateTo('/auth')
+    return navigateTo(authLink(to.fullPath))
   }
 
   // If we have a token but no user data yet, fetch it

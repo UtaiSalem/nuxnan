@@ -52,12 +52,14 @@
 </template>
 
 <script setup lang="ts">
+import { authLink } from '~/utils/authReturn'
 import { ref } from 'vue'
 import { usePublicSchools } from '~/composables/usePublicSchools'
 import AcademyDonationModal from '~/components/donation/AcademyDonationModal.vue'
 import Button from 'primevue/button'
 
 const route = useRoute()
+const auth = useAuthStore()
 const { t } = useI18n()
 const { detail } = usePublicSchools()
 
@@ -77,9 +79,8 @@ async function load () {
 }
 
 function onSupport () {
-  const authCookie = useCookie('auth_token')
-  if (!authCookie.value) {
-    return navigateTo(`/login?return=${encodeURIComponent(route.fullPath)}`)
+  if (!auth.isAuthenticated) {
+    return navigateTo(authLink(route.fullPath))
   }
   donationVisible.value = true
 }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { authLink } from '~/utils/authReturn'
 import { Icon } from '@iconify/vue'
 import Swal from 'sweetalert2'
 
@@ -207,7 +208,7 @@ provide('isEnrolling', isEnrolling)
 const authStore = useAuthStore()
 
 const openDonation = () => {
-  if (!authStore.user) return navigateTo(`/login?return=${encodeURIComponent(route.fullPath)}`)
+  if (!authStore.user) return navigateTo(authLink(route.fullPath))
   if (Number(authStore.user.id) === Number(course.value?.user_id)) {
     return navigateTo(`/Learn/Courses/${courseId.value}/support`)
   }
