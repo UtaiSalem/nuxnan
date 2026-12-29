@@ -48,6 +48,7 @@ class UserResource extends JsonResource
         $avatarUrl = $this->profile_photo_url;
 
         $visitsCount = $this->visitsCount();
+        $postsCount = $this->postsCount($viewer?->id ?? Auth::id());
 
         return [
             'id' => $this->id,
@@ -75,12 +76,12 @@ class UserResource extends JsonResource
             'current_xp' => (int) ($this->current_xp ?? 0),
             'xp_for_next_level' => (int) ($this->xp_for_next_level ?? 0),
             'level_progress' => $this->levelProgress(),
-            'posts_count' => $this->postsCount($request),
+            'posts_count' => $postsCount,
             'friends_count' => $this->friendsCount(),
             'followers_count' => $this->countValue('followers'),
             'following_count' => $this->countValue('following'),
             'visits_count' => $visitsCount,
-            'posts' => $this->postsCount($request),
+            'posts' => $postsCount,
             'friends' => $this->friendsCount(),
             'visits' => $visitsCount,
             'personal_code' => $this->when($canSeeContactDetails, fn () => $this->personal_code),
@@ -163,9 +164,9 @@ class UserResource extends JsonResource
     /**
      * โพสต์ = กิจกรรมที่ activityable เป็น Post หรือ CoursePost ตามนิยามเดียวกับ UserProfileResource
      * ไม่ใช่แถวในตาราง posts อย่างเดียว (คนที่โพสต์เฉพาะในคอร์สจะได้ 0 ทั้งที่โปรไฟล์โชว์เลขจริง)
-     * เจ้าตัวเห็นครบ [1,2,3] คนอื่นเห็นเฉพาะสาธารณะ [3] — เหตุผลเรื่อง N+1 อยู่ใน User::scopeWithCardCounts()
+     * นับด้วย Activity::scopeCountedOnCards() ตัวเดียวกับ User::scopeWithCardCounts()
      */
-    private function postsCount(?Request $request = null): int
+    private function postsCount(?int $viewerId): int
     {
         if (isset($this->posts_count)) {
             return (int) $this->posts_count;
@@ -176,15 +177,9 @@ class UserResource extends JsonResource
         }
 
         try {
-            $viewerId = $request?->user()?->id ?? Auth::id();
-            $levels = ($viewerId !== null && (int) $viewerId === (int) $this->resource->id) ? [1, 2, 3] : [3];
-
-            return $this->postsCountMemo = (int) $this->resource->activities()
-                ->whereHasMorph('activityable', ['App\Models\Post', 'App\Models\CoursePost'],
-                    function ($q) use ($levels) {
-                        $q->whereIn('privacy_settings', $levels);
-                    }
-                )->count();
+            return $this->postsCountMemo = $this->resource->activities()
+                ->countedOnCards($viewerId)
+                ->count();
         } catch (\Throwable) {
             return $this->postsCountMemo = 0;
         }

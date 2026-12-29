@@ -55,12 +55,7 @@ class UserProfileResource extends JsonResource
         // นับเป็นจำนวนคน ไม่ใช่จำนวนแถว — ตาราง friendships มีคู่ที่ยอมรับซ้ำ 2 แถวอยู่ (getFriendsCount() นับเกิน)
         $friendsCount = $user->getFriendsQueryBuilder()->count();
         // นับครั้งเดียวแล้วใช้ซ้ำทั้งใน posts_count และ counts.posts
-        $postsCount = $user->activities()
-            ->whereHasMorph('activityable', ['App\Models\Post', 'App\Models\CoursePost'],
-                function ($q) use ($access) {
-                    $q->whereIn('privacy_settings', $access->postPrivacyLevels());
-                }
-            )->count();
+        $postsCount = $access->visiblePosts()->count();
 
         return [
             'id' => $this->id,

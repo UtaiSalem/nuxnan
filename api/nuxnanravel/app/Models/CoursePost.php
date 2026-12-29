@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
+use Illuminate\Support\Facades\DB;
 
 class CoursePost extends Model
 {
@@ -25,6 +26,30 @@ class CoursePost extends Model
                             ->orWhereIn('course_posts.group_id', $audience->groupIds)
                             ->orWhereIn('course_posts.course_id', $audience->adminCourseIds));
                 });
+        });
+    }
+
+    /**
+     * กติกาเดียวกับ scopeVisibleTo() แต่หาวิชาและกลุ่มของผู้ชมด้วย subquery จึงไม่ต้องยิงคิวรีเพิ่ม
+     * ใช้นับโพสต์ในลิสต์ผู้ใช้ (Activity::scopeCountedOnCards) เท่านั้น
+     * แก้กติกาที่ใดต้องแก้อีกที่ให้ตรงกัน — ProfileCoursePostsTest เทียบผลของทั้งสองให้
+     */
+    public function scopeCountableBy($query, int $viewerId)
+    {
+        $memberships = fn (string $column) => DB::table('course_members')->select($column)->where('user_id', $viewerId);
+
+        return $query->where(function ($q) use ($viewerId, $memberships) {
+            $q->where('course_posts.user_id', $viewerId)
+                // ผู้ดูแลวิชาเห็นทุกกลุ่ม: เจ้าของ ผู้สอน และผู้ดูแลร่วม
+                ->orWhereIn('course_posts.course_id', DB::table('courses')->select('id')
+                    ->where(fn ($courses) => $courses->where('user_id', $viewerId)->orWhere('instructor_id', $viewerId)))
+                ->orWhereIn('course_posts.course_id', $memberships('course_id')->where('role', 4)->where('status', 1))
+                ->orWhere(fn ($member) => $member
+                    ->whereIn('course_posts.course_id', $memberships('course_id')->where('course_member_status', 1))
+                    ->where(fn ($groups) => $groups->whereNull('course_posts.group_id')
+                        ->orWhereIn('course_posts.group_id', $memberships('group_id')->whereNotNull('group_id'))
+                        ->orWhereIn('course_posts.group_id', DB::table('course_group_members')->select('group_id')
+                            ->where('user_id', $viewerId)->where('request_status', 'approved'))));
         });
     }
 

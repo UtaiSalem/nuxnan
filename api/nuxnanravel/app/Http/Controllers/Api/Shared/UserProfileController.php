@@ -12,7 +12,6 @@ use App\Models\Activity;
 use App\Models\Course;
 use App\Models\CourseCertificate;
 use App\Models\CourseMember;
-use App\Models\CoursePost;
 use App\Models\LevelDefinition;
 use App\Models\Post;
 use App\Models\PostImage;
@@ -470,38 +469,18 @@ class UserProfileController extends Controller
             ], 404);
         }
 
-        // privacy ของโพสต์ที่ผู้ชมเห็นได้: เจ้าของ [1,2,3] · เพื่อน [2,3] · คนอื่น/guest [3] (ตาราง friendships)
-        $privacySettings = ProfileAccess::for($authUser, $user)->postPrivacyLevels();
-
-        // ใช้ Eloquent ORM เพื่อดึงกิจกรรมจากตาราง activities
-        // ตรวจสอบ privacy_settings จากตาราง Posts หรือ CoursePosts แทน
-        $activities = Activity::with([
-            'user',
-            'activityable',
-            'activityable.user',
-        ])
-            ->where('user_id', $user->id)
-            ->where(function ($query) use ($privacySettings) {
-                $query->whereHasMorph('activityable',
-                    ['App\Models\Post', 'App\Models\CoursePost'],
-                    function ($q) use ($privacySettings) {
-                        $q->whereIn('privacy_settings', $privacySettings);
-                    }
-                );
-                // Removed orWhereNotIn to prevent privacy leak.
-                // All activity types should have proper privacy checks if they are to be displayed.
-            })
+        // เฉพาะโพสต์ที่ผู้ชมเห็นได้ กรองในคิวรีเพื่อให้จำนวนหน้าและยอดรวมถูกต้อง
+        $activities = ProfileAccess::for($authUser, $user)->visiblePosts()
+            ->with([
+                'user',
+                'activityable',
+                'activityable.user',
+            ])
             ->latest()
             ->paginate(10);
 
-        // หน้านี้แสดงโพสต์ของวิชาให้คนนอกวิชาเห็นด้วย ความเห็นใต้โพลจึงส่งเฉพาะโพสต์ที่ผู้ชมเปิดในกระดานวิชาได้
-        $boardPolls = $activities->getCollection()->pluck('activityable')->filter(fn ($post) => $post instanceof CoursePost && $post->poll_id);
-        $openBoardPolls = $authUser && $boardPolls->isNotEmpty()
-            ? CoursePost::whereKey($boardPolls->pluck('id'))->visibleTo($authUser)->pluck('id')
-            : collect();
-
         // Eager load specific relationships based on activityable type
-        $activities->getCollection()->each(function ($activity) use ($openBoardPolls) {
+        $activities->getCollection()->each(function ($activity) {
             $activityable = $activity->activityable;
             if ($activityable) {
                 // Load postImages if the relationship exists
@@ -519,11 +498,7 @@ class UserProfileController extends Controller
 
                 // Load Polls for Post and CoursePost
                 if (in_array($activity->activityable_type, ['App\Models\Post', 'App\Models\CoursePost'])) {
-                    $activityable->load(['poll.options', 'poll.user']);
-
-                    if ($activityable instanceof Post || $openBoardPolls->contains($activityable->id)) {
-                        $activityable->load('poll.comments.user');
-                    }
+                    $activityable->load(['poll.options', 'poll.user', 'poll.comments.user']);
                 }
             }
 
@@ -575,15 +550,9 @@ class UserProfileController extends Controller
             }
         }
 
-        // โพสต์ = กิจกรรมที่ activityable เป็น Post หรือ CoursePost ตามนิยามเดียวกับ UserProfileResource
+        // นับเฉพาะโพสต์ที่ผู้ชมเห็นได้ ตามนิยามเดียวกับรายการโพสต์และ UserProfileResource
         // ของเดิมนับ activities ทุกแถว จึงรวมการบริจาคและยอดเข้าชมการสนับสนุนเป็น "โพสต์" ด้วย
-        $levels = (Auth::check() && (int) Auth::id() === (int) $user->id) ? [1, 2, 3] : [3];
-        $postsCount = $user->activities()
-            ->whereHasMorph('activityable', ['App\Models\Post', 'App\Models\CoursePost'],
-                function ($q) use ($levels) {
-                    $q->whereIn('privacy_settings', $levels);
-                }
-            )->count();
+        $postsCount = ProfileAccess::for(Auth::user(), $user)->visiblePosts()->count();
 
         // Get friends count (ตาราง friendships) — นับเป็นจำนวนคน เพราะบางคู่ถูกบันทึกว่ายอมรับซ้ำ 2 แถว
         $friendsCount = $user->getFriendsQueryBuilder()->count();

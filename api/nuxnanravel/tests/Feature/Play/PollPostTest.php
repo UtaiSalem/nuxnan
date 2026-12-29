@@ -128,7 +128,7 @@ class PollPostTest extends TestCase
             ->assertJsonPath('activities.0.target_resource.poll.comments.*.id', array_reverse($ids));
     }
 
-    /** หน้าโปรไฟล์แสดงโพสต์ของวิชาให้คนนอกเห็นด้วย ความเห็นใต้โพลจึงส่งให้เฉพาะคนที่เข้ากระดานได้ */
+    /** คนที่เข้ากระดานวิชาไม่ได้ต้องไม่ได้ความเห็นใต้โพลจากหน้าโปรไฟล์ (ตัวโพสต์เองก็ไม่ได้ — ดู ProfileCoursePostsTest) */
     public function test_the_profile_feed_keeps_board_poll_comments_inside_the_course(): void
     {
         $comment = $this->comment($this->pollPost('course')->poll, $this->voter);

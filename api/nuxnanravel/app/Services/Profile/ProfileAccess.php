@@ -2,9 +2,12 @@
 
 namespace App\Services\Profile;
 
+use App\Models\CoursePost;
 use App\Models\Friendship;
+use App\Models\Post;
 use App\Models\User;
 use App\Models\UserProfile;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * สิทธิ์ของผู้ชมต่อโปรไฟล์หนึ่ง — ตัดสินที่นี่ที่เดียว ใช้ทั้ง controller และ resource
@@ -163,6 +166,24 @@ class ProfileAccess
         }
 
         return $this->isFriend() ? [2, 3] : [3];
+    }
+
+    /**
+     * กิจกรรมโพสต์บนโปรไฟล์นี้ที่ผู้ชมเห็นได้ — รายการและจำนวนโพสต์ต้องใช้ที่นี่ร่วมกัน ตัวเลขจะได้ไม่ขัดกับรายการ
+     *
+     * โพสต์ทั่วไปดูตาม postPrivacyLevels() · โพสต์ในกระดานวิชาใช้กติกาเดียวกับฟีดและกระดานวิชา
+     * ห้ามใช้ privacy_settings ตัดสินโพสต์วิชา เพราะกระดานวิชาบันทึกเป็น 3 ทุกโพสต์
+     */
+    public function visiblePosts(): HasMany
+    {
+        return $this->target->activities()->where(function ($query) {
+            $query->whereHasMorph('activityable', [Post::class],
+                fn ($posts) => $posts->whereIn('posts.privacy_settings', $this->postPrivacyLevels()));
+
+            if ($this->viewer !== null) {
+                $query->orWhereHasMorph('activityable', [CoursePost::class], fn ($posts) => $posts->visibleTo($this->viewer));
+            }
+        });
     }
 
     public function canSendFriendRequest(): bool
