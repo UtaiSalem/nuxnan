@@ -25,7 +25,7 @@ class PublicCourseController extends Controller
 
     private function resolve(string $key): Course
     {
-        return $this->donationQuery()->with(['academy', 'user'])->where(fn ($q) => $q->where('slug', $key)->when(ctype_digit($key), fn ($q) => $q->orWhereKey((int) $key)))->firstOrFail();
+        return $this->donationQuery()->with(['academy', 'user'])->where(fn ($q) => $q->where('slug', $key)->when(ctype_digit($key), fn ($q) => $q->orWhere('id', (int) $key)))->when(ctype_digit($key), fn ($q) => $q->orderByRaw('CASE WHEN slug = ? THEN 0 ELSE 1 END', [$key]))->firstOrFail();
     }
 
     public function index(Request $request)
