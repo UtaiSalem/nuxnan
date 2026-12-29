@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Academy;
+use App\Models\Course;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -49,8 +50,69 @@ class PublicSchoolDiscoveryTest extends TestCase
 
     public function test_sort_most_supported_orders_by_donation_sum(): void
     {
-        $this->school();
-        $this->getJson('/api/public/schools?sort=most_supported')->assertOk();
+        $middle = $this->school();
+        $highest = $this->school();
+        $lowest = $this->school();
+        $middle->forceFill(['created_at' => '2026-01-03 12:00:00'])->save();
+        $highest->forceFill(['created_at' => '2026-01-01 12:00:00'])->save();
+        $lowest->forceFill(['created_at' => '2026-01-02 12:00:00'])->save();
+
+        foreach ([
+            [$middle, 200, 'completed'],
+            [$highest, 150, 'completed'],
+            [$highest, 150, 'approved'],
+            [$lowest, 100, 'approved'],
+            [$lowest, 10000, 'pending'],
+        ] as [$school, $points, $status]) {
+            $school->donations()->create([
+                'donor_id' => $school->user_id,
+                'donation_type' => 'point',
+                'points_amount' => $points,
+                'status' => $status,
+            ]);
+        }
+
+        $this->getJson('/api/public/schools?sort=most_supported')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$highest->id, $middle->id, $lowest->id]);
+    }
+
+    public function test_sort_most_courses_orders_by_course_count(): void
+    {
+        $middle = $this->school();
+        $highest = $this->school();
+        $lowest = $this->school();
+        $middle->forceFill(['created_at' => '2026-01-03 12:00:00'])->save();
+        $highest->forceFill(['created_at' => '2026-01-01 12:00:00'])->save();
+        $lowest->forceFill(['created_at' => '2026-01-02 12:00:00'])->save();
+
+        foreach ([[$middle, 2], [$highest, 3], [$lowest, 1]] as [$school, $count]) {
+            Course::factory()->count($count)->create([
+                'academy_id' => $school->id,
+                'user_id' => $school->user_id,
+                'instructor_id' => $school->user_id,
+            ]);
+        }
+
+        $this->getJson('/api/public/schools?sort=most_courses')
+            ->assertOk()
+            ->assertJsonPath('data.*.id', [$highest->id, $middle->id, $lowest->id]);
+    }
+
+    public function test_default_and_recent_sort_order_newest_schools_first(): void
+    {
+        $middle = $this->school();
+        $newest = $this->school();
+        $oldest = $this->school();
+        $middle->forceFill(['created_at' => '2026-01-02 12:00:00'])->save();
+        $newest->forceFill(['created_at' => '2026-01-03 12:00:00'])->save();
+        $oldest->forceFill(['created_at' => '2026-01-01 12:00:00'])->save();
+
+        foreach (['/api/public/schools', '/api/public/schools?sort=recent'] as $url) {
+            $this->getJson($url)
+                ->assertOk()
+                ->assertJsonPath('data.*.id', [$newest->id, $middle->id, $oldest->id]);
+        }
     }
 
     public function test_show_returns_donation_signals(): void
