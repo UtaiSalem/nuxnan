@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\PlearndAdmin\RiskEventController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:api', config('jetstream.auth_session'), 'verified'])->group(function () {
+    Route::post('/courses/{course}/donations/wallet', [CourseDonationController::class, 'storeWallet'])->middleware('throttle:20,1')->name('course.donation.wallet');
     Route::post('/courses/{course}/donations/points', [CourseDonationController::class, 'storePoint'])->name('course.donation.point');
     Route::get('/me/course-donations', [CourseDonationController::class, 'mine']);
     Route::get('/courses/{course}/donations', [CourseDonationController::class, 'showForCourse']);

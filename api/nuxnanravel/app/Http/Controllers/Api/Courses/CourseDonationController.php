@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Courses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CourseDonate\StoreCashDonationRequest;
 use App\Http\Requests\CourseDonate\StorePointDonationRequest;
+use App\Http\Requests\CourseDonate\StoreWalletDonationRequest;
 use App\Http\Resources\CourseDonate\CourseDonateResource;
 use App\Models\Course;
 use App\Models\CourseDonate;
@@ -19,6 +20,13 @@ class CourseDonationController extends Controller
     public function storePoint(StorePointDonationRequest $r, Course $course)
     {
         return new CourseDonateResource($this->service->createPointDonation($r->user(), $course, $r->integer('points_amount'), $r->validated(), $r->header('Idempotency-Key')));
+    }
+
+    public function storeWallet(StoreWalletDonationRequest $r, Course $course)
+    {
+        $donation = $this->service->createWalletDonation($r->user(), $course, (string) $r->input('amount'), $r->validated(), $r->validated('idempotency_key'));
+
+        return (new CourseDonateResource($donation))->additional(['wallet_balance' => (float) $r->user()->fresh()->wallet]);
     }
 
     public function storeCash(StoreCashDonationRequest $r, Course $course)
