@@ -47,7 +47,6 @@ class PollController extends Controller
             'options' => 'required|array|min:2|max:6',
             'options.*' => 'required|string|max:100',
             'duration' => 'required|integer|min:1|max:720',
-            'is_multiple' => 'boolean',
             'points_pool' => 'integer|min:0',
             'max_votes' => 'integer|min:1',
             'privacy_settings' => 'integer|in:1,2,3',
@@ -87,7 +86,6 @@ class PollController extends Controller
                 'end_date' => now()->addHours($duration),
                 'is_active' => true,
                 'is_public' => $request->input('privacy_settings', 3) == 3,
-                'is_multiple_choice' => $request->boolean('is_multiple', false),
                 'max_votes' => $maxVotes,
                 'points_pool' => $pollPointsPool,
                 'points_per_vote' => $pointsPerVote,
@@ -166,6 +164,28 @@ class PollController extends Controller
     public function update(UpdatePollRequest $request, Poll $poll)
     {
         //
+    }
+
+    /**
+     * เจ้าของปิดโพลก่อนเวลา แต้มรางวัลที่แจกไม่หมดไม่คืน เหมือนโพลที่หมดเวลาเอง
+     */
+    public function close(Poll $poll)
+    {
+        if ($poll->user_id !== auth()->id()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'เฉพาะเจ้าของโพลเท่านั้นที่ปิดโพลได้',
+            ], 403);
+        }
+
+        // เงื่อนไขอยู่ในคำสั่งเดียวกับการเขียน โพลที่จบไปแล้วจึงไม่ถูกเลื่อนเวลาปิด
+        Poll::whereKey($poll->id)->where('end_date', '>', now())->update(['end_date' => now()]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'ปิดโพลสำเร็จ!',
+            'poll' => new PollResource($poll->fresh()),
+        ]);
     }
 
     /**

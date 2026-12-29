@@ -146,12 +146,12 @@ class PollReactionController extends Controller
     /**
      * Update a poll comment
      */
-    public function updateComment(Request $request, PollComment $comment)
+    public function updateComment(Request $request, PollComment $pollComment)
     {
         $user = auth()->user();
 
         // Only comment author can update
-        if ($user->id !== $comment->user_id) {
+        if ($user->id !== $pollComment->user_id) {
             return response()->json([
                 'success' => false,
                 'message' => 'คุณไม่มีสิทธิ์แก้ไขความคิดเห็นนี้',
@@ -161,14 +161,14 @@ class PollReactionController extends Controller
         $request->validate(['content' => 'required|string']);
 
         try {
-            $comment->update([
+            $pollComment->update([
                 'content' => $request->content,
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'แก้ไขความคิดเห็นสำเร็จ',
-                'comment' => new PollCommentResource($comment->fresh()->load('user')),
+                'comment' => new PollCommentResource($pollComment->fresh()->load('user')),
             ]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
@@ -178,13 +178,13 @@ class PollReactionController extends Controller
     /**
      * Delete a poll comment
      */
-    public function destroyComment(PollComment $comment)
+    public function destroyComment(PollComment $pollComment)
     {
         $user = auth()->user();
-        $poll = $comment->poll;
+        $poll = $pollComment->poll;
 
         // Only comment author or poll author can delete
-        if ($user->id !== $comment->user_id && $user->id !== $poll->user_id) {
+        if ($user->id !== $pollComment->user_id && $user->id !== $poll->user_id) {
             return response()->json([
                 'success' => false,
                 'message' => 'คุณไม่มีสิทธิ์ลบความคิดเห็นนี้',
@@ -192,7 +192,7 @@ class PollReactionController extends Controller
         }
 
         try {
-            $comment->delete();
+            $pollComment->delete();
 
             // Decrement poll comments count if exists
             if ($poll && isset($poll->comments_count)) {
