@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { authLink } from '~/utils/authReturn'
 import { ref, computed, onMounted, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { Icon } from '@iconify/vue'
@@ -28,7 +29,7 @@ const config = useRuntimeConfig()
 const { t } = useI18n()
 const { user } = storeToRefs(useAuthStore())
 const showAcademyDonation = ref(false)
-const openAcademyDonation = () => { if (!user.value) navigateTo(`/login?return=${encodeURIComponent(route.fullPath)}`); else showAcademyDonation.value = true }
+const openAcademyDonation = () => { if (!user.value) navigateTo(authLink(route.fullPath)); else showAcademyDonation.value = true }
 
 // State
 const academy = ref<any>(null)

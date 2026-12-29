@@ -73,14 +73,14 @@
               กรุณาเข้าสู่ระบบเพื่อเข้าร่วม
             </p>
             <NuxtLink
-              :to="`/login?redirect=/invite/${code}`"
+              :to="authLink(route.fullPath, 'login')"
               class="w-full flex items-center justify-center px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
             >
               <Icon icon="mdi:login" class="w-5 h-5 mr-2" />
               เข้าสู่ระบบ
             </NuxtLink>
             <NuxtLink
-              :to="`/register?redirect=/invite/${code}`"
+              :to="authLink(route.fullPath, 'register')"
               class="w-full flex items-center justify-center px-4 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
             >
               <Icon icon="mdi:account-plus" class="w-5 h-5 mr-2" />
@@ -111,6 +111,7 @@
 </template>
 
 <script setup lang="ts">
+import { authLink } from '~/utils/authReturn'
 import { Icon } from '@iconify/vue'
 import { ref, computed, onMounted } from 'vue'
 import Swal from 'sweetalert2'
