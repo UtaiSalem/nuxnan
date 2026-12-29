@@ -208,7 +208,7 @@ class CoursePointAccountService
 
         return CoursePointTransaction::create([
             'course_point_account_id' => $account->id, 'course_id' => $courseId, 'user_id' => $donorId,
-            'type' => (($metadata['source'] ?? '') === 'donation_cash') ? CoursePointTransaction::TYPE_DONATION_CASH_CREDIT : CoursePointTransaction::TYPE_DONATION_POINT_CREDIT,
+            'type' => in_array($metadata['source'] ?? '', ['donation_cash', 'donation_wallet'], true) ? CoursePointTransaction::TYPE_DONATION_CASH_CREDIT : CoursePointTransaction::TYPE_DONATION_POINT_CREDIT,
             'amount' => $amount, 'balance_before' => $before, 'balance_after' => $before + $amount,
             'related_points_transaction_id' => $metadata['related_points_transaction_id'] ?? null,
             'metadata' => $metadata, 'created_by' => $donorId, 'idempotency_key' => $idempotencyKey,

@@ -9,6 +9,19 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 final class DonationReplay
 {
+    public static function assertWalletMatches(CourseDonate $old, User $donor, int $courseId, string $amount, array $metadata): void
+    {
+        $original = $old->metadata ?? [];
+        ksort($original);
+        ksort($metadata);
+
+        if ($old->donor_id !== $donor->id || (int) $old->course_id !== $courseId
+            || $old->donation_type !== 'point' || $old->payment_method !== 'wallet'
+            || bccomp((string) $old->cash_amount, $amount, 2) !== 0 || $original !== $metadata) {
+            throw new ConflictHttpException('Idempotency key already used for a different donation.');
+        }
+    }
+
     public static function assertMatches(CourseDonate|AcademyDonate $old, ?User $donor, int $targetId, string $type, float $amount, array $metadata): void
     {
         $oldTarget = $old instanceof CourseDonate ? $old->course_id : $old->academy_id;
@@ -18,7 +31,7 @@ final class DonationReplay
         ksort($metadata);
 
         if ($old->donor_id !== $donor?->id || (int) $oldTarget !== $targetId
-            || $old->donation_type !== $type || (float) $oldAmount !== $amount
+            || $old->payment_method === 'wallet' || $old->donation_type !== $type || (float) $oldAmount !== $amount
             || $original !== $metadata || (! $donor && empty($metadata['slip_sha256']))) {
             throw new ConflictHttpException('Idempotency key already used for a different donation.');
         }
