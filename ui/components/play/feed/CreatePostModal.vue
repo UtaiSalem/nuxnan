@@ -1131,7 +1131,10 @@ const removeTaggedFriend = (friendId) => {
                           <span>{{ postCost + pollPointsPool }} แต้ม</span>
                         </li>
                       </ul>
-                      <div class="mt-3 flex items-center gap-2 text-xs text-green-600 dark:text-green-400 font-medium">
+                      <p v-if="pollPointsPool > 0 && pollPointsPool < (maxVotes || 100)" class="text-xs text-red-500 font-bold mt-3">
+                        ! แต้มรางวัลไม่พอแจกคนโหวต {{ maxVotes || 100 }} คน เพิ่มแต้มรางวัลหรือลดจำนวนคนโหวต
+                      </p>
+                      <div v-else class="mt-3 flex items-center gap-2 text-xs text-green-600 dark:text-green-400 font-medium">
                         <Icon icon="fluent:gift-24-regular" class="w-4 h-4" />
                         <span>ผู้ร่วมโหวตจะได้รับแต้มรางวัลโดยอัตโนมัติ!</span>
                       </div>
