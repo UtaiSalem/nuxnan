@@ -130,7 +130,7 @@ watch(lesson, (newLesson) => {
 
     <!-- Loading -->
     <div v-if="isLoading" class="flex justify-center items-center py-16">
-      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <CommonLoadingRing class="h-12 w-12" />
     </div>
 
     <!-- Error -->

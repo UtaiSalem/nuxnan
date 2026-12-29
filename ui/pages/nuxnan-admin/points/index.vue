@@ -459,7 +459,7 @@ onMounted(() => {
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-hopeui border border-slate-100 dark:border-slate-700 overflow-hidden">
       <!-- Loading State -->
       <div v-if="isLoading" class="p-8 text-center">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-8 h-8 mx-auto" />
         <p class="text-slate-500 mt-2">กำลังโหลดข้อมูล...</p>
       </div>
 
@@ -523,11 +523,7 @@ onMounted(() => {
                   :disabled="reversingId === tx.id"
                   class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg transition-colors"
                 >
-                  <Icon
-                    :icon="reversingId === tx.id ? 'fluent:spinner-ios-20-regular' : 'fluent:arrow-undo-24-regular'"
-                    class="w-4 h-4"
-                    :class="reversingId === tx.id ? 'animate-spin' : ''"
-                  />
+                  <CommonLoadingRing :loading="reversingId === tx.id" icon="fluent:arrow-undo-24-regular" tone="current" class="w-4 h-4" />
                   {{ tx.reversal_kind === 'conversion' ? 'ยกเลิกการแปลง' : 'ยกเลิก/ดึงคืน' }}
                 </button>
                 <span
@@ -613,7 +609,7 @@ onMounted(() => {
                 class="w-full px-4 py-2.5 min-h-[44px] bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-hopeui-primary-500"
               />
               <div v-if="awardSearching" class="absolute right-3 top-1/2 -translate-y-1/2">
-                <Icon icon="fluent:spinner-ios-20-regular" class="w-5 h-5 text-slate-400 animate-spin" />
+                <CommonLoadingRing class="w-5 h-5" />
               </div>
               <ul
                 v-if="awardUserResults.length"
@@ -682,7 +678,7 @@ onMounted(() => {
             :disabled="awardSubmitting"
             class="flex-1 min-h-[44px] px-4 py-2.5 bg-hopeui-primary-500 hover:bg-hopeui-primary-600 rounded-xl text-white transition-colors disabled:opacity-50 inline-flex items-center justify-center gap-2"
           >
-            <Icon v-if="awardSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="awardSubmitting" tone="current" class="w-5 h-5" />
             ยืนยัน
           </button>
         </div>

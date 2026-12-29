@@ -991,11 +991,7 @@ const submitReply = async (parentComment: any) => {
               ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/30 transform hover:scale-[1.02]'
               : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30 hover:from-blue-600 hover:to-blue-700 transform hover:scale-[1.02]'"
         >
-          <Icon
-            v-if="isTogglingProgress"
-            icon="eos-icons:bubble-loading"
-            class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
-          />
+          <CommonLoadingRing v-if="isTogglingProgress" tone="current" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
           <template v-else-if="markCompleteLocked">
             <Icon icon="fluent:lock-closed-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
             <span class="min-w-0 flex-1 text-center break-words">{{ markCompleteLockLabel }}</span>
@@ -1028,11 +1024,7 @@ const submitReply = async (parentComment: any) => {
                 ? 'bg-gradient-to-r from-green-500 to-emerald-600 text-white shadow-lg shadow-green-500/30 hover:from-green-600 hover:to-emerald-700 transform hover:scale-[1.02]'
                 : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30 hover:from-blue-600 hover:to-blue-700 transform hover:scale-[1.02]'"
         >
-          <Icon
-            v-if="nextAction === 'mark' && isTogglingProgress"
-            icon="eos-icons:bubble-loading"
-            class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0"
-          />
+          <CommonLoadingRing v-if="nextAction === 'mark' && isTogglingProgress" tone="current" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
           <template v-else-if="nextAction === 'read'">
             <Icon icon="fluent:lock-closed-24-filled" class="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0" />
             <span class="min-w-0 flex-1 text-center break-words">{{ markCompleteLockLabel }}</span>
@@ -1264,7 +1256,7 @@ const submitReply = async (parentComment: any) => {
                 class="flex-shrink-0 p-3 sm:p-2.5 rounded-full bg-gradient-to-r from-vikinger-purple to-vikinger-cyan text-white hover:shadow-lg transition-all duration-300 hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Icon v-if="!isCommenting" icon="fluent:send-24-filled" class="w-5 h-5" />
-                <Icon v-else icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-else tone="current" class="w-5 h-5" />
               </button>
             </div>
           </div>
@@ -1382,7 +1374,7 @@ const submitReply = async (parentComment: any) => {
                       class="flex-shrink-0 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-2.5 sm:p-2 rounded-full bg-vikinger-purple text-white hover:bg-vikinger-purple/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                       <Icon v-if="!isSubmittingReply" icon="fluent:send-24-filled" class="w-4 h-4" />
-                      <Icon v-else icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                      <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
                     </button>
                     <button
                       @click="cancelReply"
@@ -1468,7 +1460,7 @@ const submitReply = async (parentComment: any) => {
             :disabled="isLoadingMore"
             class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors disabled:opacity-50"
           >
-            <Icon v-if="isLoadingMore" icon="eos-icons:bubble-loading" class="w-4 h-4" />
+            <CommonLoadingRing v-if="isLoadingMore" tone="current" class="w-4 h-4" />
             <Icon v-else icon="fluent:chevron-down-20-regular" class="w-4 h-4" />
             {{ isLoadingMore ? 'กำลังโหลด...' : 'ดูความคิดเห็นเพิ่มเติม' }}
           </button>
@@ -1509,7 +1501,7 @@ const submitReply = async (parentComment: any) => {
             :disabled="isTogglingProgress"
             class="min-h-[44px] sm:min-h-0 px-6 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-full font-bold transition-all shadow-md active:scale-95 disabled:opacity-50"
           >
-            <Icon v-if="isTogglingProgress" icon="eos-icons:bubble-loading" class="w-4 h-4 inline mr-1" />
+            <CommonLoadingRing v-if="isTogglingProgress" tone="current" class="w-4 h-4 inline-block mr-1 align-middle" />
             ทำเครื่องหมายว่าอ่านแล้ว
           </button>
         </div>

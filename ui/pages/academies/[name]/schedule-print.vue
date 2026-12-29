@@ -312,7 +312,7 @@ const handleExport = async () => {
               <span>พิมพ์</span>
             </button>
             <button @click="handleExport" :disabled="isExporting" class="min-h-[44px] sm:min-h-0 min-w-0 flex-1 break-words sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50">
-              <Icon v-if="isExporting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin flex-shrink-0" />
+              <CommonLoadingRing v-if="isExporting" tone="current" class="w-5 h-5 flex-shrink-0" />
               <Icon v-else icon="fluent:document-excel-24-regular" class="w-5 h-5 flex-shrink-0" />
               <span>ส่งออก Excel</span>
             </button>
@@ -375,7 +375,7 @@ const handleExport = async () => {
     </div>
 
     <div v-if="isLoading || isLoadingSchedules" class="flex justify-center items-center py-20 print:hidden">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else class="p-4 sm:p-8 max-w-[1000px] mx-auto print:p-0 print:max-w-none">

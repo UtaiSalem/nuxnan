@@ -786,7 +786,7 @@ const getRoleBadge = (member: any) => {
 <template>
   <div>
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <!-- Error State UI -->
@@ -1176,7 +1176,7 @@ const getRoleBadge = (member: any) => {
         </div>
 
         <div v-if="isLoadingMembers" class="flex flex-col items-center justify-center py-16 gap-3">
-          <div class="animate-spin rounded-full h-8 w-8 border-4 border-primary-500 border-t-transparent"></div>
+          <CommonLoadingRing class="h-8 w-8" />
           <p class="text-sm text-gray-500 dark:text-gray-400">กำลังโหลดข้อมูลสมาชิก...</p>
         </div>
 

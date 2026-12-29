@@ -166,7 +166,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
   <div class="page-root">
     <!-- Loading -->
     <div v-if="pending" class="flex flex-col items-center justify-center min-h-screen bg-white gap-4">
-      <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+      <CommonLoadingRing class="w-12 h-12" />
       <p class="text-gray-400 font-prompt text-sm">กำลังโหลด...</p>
     </div>
 
@@ -188,7 +188,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
           class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center"
         >
           <div class="bg-white rounded-2xl px-4 sm:px-10 py-8 flex flex-col items-center gap-4 shadow-2xl">
-            <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            <CommonLoadingRing class="w-10 h-10" />
             <p class="text-gray-600 font-prompt font-medium text-sm">กำลังดำเนินการ...</p>
           </div>
         </div>
@@ -472,11 +472,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
               class="group relative inline-flex items-center gap-2 sm:gap-3 px-7 sm:px-12 py-3.5 sm:py-5 text-base sm:text-xl font-bold text-white bg-gradient-to-r from-teal-500 to-emerald-500 rounded-2xl hover:from-teal-600 hover:to-emerald-600 hover:shadow-2xl hover:shadow-emerald-500/25 hover:-translate-y-0.5 transition-all duration-200 overflow-hidden"
             >
               <div class="absolute inset-0 bg-gradient-to-r from-white/0 via-white/10 to-white/0 -translate-x-full group-hover:translate-x-full transition-transform duration-700"></div>
-              <IconWrapper
-                v-if="isCreateDonatePageLoading"
-                icon="svg-spinners:pulse-3"
-                class="w-5 h-5 sm:w-6 sm:h-6 relative z-10"
-              />
+              <CommonLoadingRing v-if="isCreateDonatePageLoading" tone="current" class="w-5 h-5 sm:w-6 sm:h-6 relative z-10" />
               <IconWrapper v-else icon="noto:money-bag" class="w-5 h-5 sm:w-6 sm:h-6 relative z-10" />
               <span class="relative z-10 font-prompt">สนับสนุนทุนการเรียนรู้</span>
               <IconWrapper icon="fluent-emoji:sparkles" class="w-4 h-4 sm:w-5 sm:h-5 relative z-10" />

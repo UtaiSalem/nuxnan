@@ -135,7 +135,7 @@ function getPlayComponent() {
             :disabled="isCreating"
             class="w-full py-4 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-lg rounded-2xl transition-all shadow-lg shadow-primary-500/30 flex items-center justify-center gap-2"
           >
-            <Icon v-if="isCreating" icon="heroicons:arrow-path" class="animate-spin" />
+            <CommonLoadingRing v-if="isCreating" tone="current" />
             <span>{{ isCreating ? 'กำลังสร้างห้อง...' : '🚀 สร้างห้องใหม่' }}</span>
           </button>
         </div>
@@ -160,7 +160,7 @@ function getPlayComponent() {
             :disabled="isJoining || !joinCode"
             class="w-full py-4 bg-slate-900 dark:bg-white disabled:opacity-50 disabled:cursor-not-allowed text-white dark:text-slate-900 font-black text-lg rounded-2xl transition-all shadow-lg shadow-slate-400/20 flex items-center justify-center gap-2"
           >
-            <Icon v-if="isJoining" icon="heroicons:arrow-path" class="animate-spin" />
+            <CommonLoadingRing v-if="isJoining" tone="current" />
             <span>{{ isJoining ? 'กำลังเข้าร่วม...' : '🎯 เข้าร่วม' }}</span>
           </button>
         </div>
@@ -217,7 +217,7 @@ function getPlayComponent() {
           {{ participants.length < 2 ? 'รอผู้เล่นอย่างน้อย 2 คน...' : '🏁 เริ่มแข่ง!' }}
         </button>
         <div v-else class="flex-1 py-4 bg-slate-100 dark:bg-slate-800 text-slate-400 font-bold rounded-2xl text-center flex items-center justify-center gap-3">
-          <div class="w-4 h-4 border-2 border-slate-300 border-t-primary-500 rounded-full animate-spin"></div>
+          <CommonLoadingRing class="w-4 h-4" />
           รอ Host เริ่มการแข่งขัน...
         </div>
       </div>

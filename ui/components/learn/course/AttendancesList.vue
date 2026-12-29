@@ -724,7 +724,7 @@ onUnmounted(() => {
       
       <!-- Loading indicator when changing groups -->
       <div v-if="loading" class="mt-3 flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
-        <div class="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+        <CommonLoadingRing class="w-4 h-4" />
         <span>กำลังโหลดประวัติการเช็คชื่อ...</span>
       </div>
     </div>

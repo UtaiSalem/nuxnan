@@ -72,7 +72,7 @@ const getActionLabel = (action: string) => {
 <template>
   <div class="space-y-4">
     <div v-if="isLoading" class="flex justify-center py-10">
-      <div class="animate-spin rounded-full h-8 w-8 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-8 w-8" />
     </div>
 
     <div v-else-if="logs.length === 0" class="text-center py-10 bg-gray-50 dark:bg-gray-900/50 rounded-xl">

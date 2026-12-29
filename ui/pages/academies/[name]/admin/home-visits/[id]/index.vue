@@ -91,7 +91,7 @@ const getStatusBadge = (status: string) => {
 <template>
   <div>
     <div v-if="isLoading" class="flex items-center justify-center py-12">
-      <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 animate-spin text-primary-600" />
+      <CommonLoadingRing class="w-8 h-8" />
     </div>
 
     <div v-else-if="visit" class="space-y-6">
@@ -309,7 +309,7 @@ const getStatusBadge = (status: string) => {
               :disabled="isDeleting"
               class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 flex items-center gap-2"
             >
-              <Icon v-if="isDeleting" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-if="isDeleting" tone="current" class="w-4 h-4" />
               ลบ
             </button>
           </div>

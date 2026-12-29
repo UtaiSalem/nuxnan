@@ -186,12 +186,7 @@ const settingsUrl = computed(() => {
             </div>
             
             <div class="loadmore">
-              <div class="loader">
-                <div class="line"></div>
-                <div class="line"></div>
-                <div class="line"></div>
-                <div class="line"></div>
-              </div>
+              <CommonLoadingRing class="w-6 h-6 mx-auto mb-2" />
               <span>Loading...</span>
             </div>
           </div>

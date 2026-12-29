@@ -327,12 +327,7 @@ onBeforeUnmount(() => {
           <p class="min-w-0 flex-1 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
             ขั้นต่อไปของคุณ
           </p>
-          <Icon
-            v-if="loading"
-            icon="fluent:arrow-sync-24-regular"
-            class="w-4 h-4 flex-shrink-0 animate-spin text-gray-400 dark:text-gray-500"
-            aria-label="กำลังอัปเดต"
-          />
+          <CommonLoadingRing v-if="loading" aria-label="กำลังอัปเดต" class="w-4 h-4 flex-shrink-0" />
         </div>
         <div class="mt-2 flex items-start gap-3">
           <Icon :icon="nextStepIcon.icon" class="w-7 h-7 flex-shrink-0" :class="nextStepIcon.color" />

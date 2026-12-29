@@ -84,7 +84,7 @@ const handleDelete = async () => {
         class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-red-500 text-white rounded-lg font-medium hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
         @click="handleDelete"
       >
-        <Icon v-if="isDeleting" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+        <CommonLoadingRing v-if="isDeleting" tone="current" class="w-4 h-4" />
         <Icon v-else icon="heroicons:trash" class="w-4 h-4" />
         ลบส่วนงาน
       </button>

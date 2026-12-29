@@ -81,7 +81,7 @@ onMounted(async () => {
     <div class="text-center">
       <!-- Loading -->
       <div v-if="isLoading" class="flex flex-col items-center gap-4">
-        <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
+        <CommonLoadingRing class="h-12 w-12" />
         <p class="text-gray-600 dark:text-gray-400">กำลังโหลด Dashboard...</p>
       </div>
       

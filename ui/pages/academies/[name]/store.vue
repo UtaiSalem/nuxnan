@@ -177,7 +177,7 @@ const formatDate = (date: string) => {
 <template>
   <div class="min-h-screen bg-gray-50 dark:bg-gray-900">
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else-if="!store || !store.is_active" class="flex items-center justify-center py-20">
@@ -414,7 +414,7 @@ const formatDate = (date: string) => {
 
               <button @click="handleOrder" :disabled="isOrdering || !cartItems.length"
                 class="w-full py-3 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2">
-                <div v-if="isOrdering" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                <CommonLoadingRing v-if="isOrdering" tone="current" class="h-4 w-4 text-white" />
                 <Icon v-else icon="fluent:checkmark-circle-24-regular" class="w-5 h-5" />
                 {{ isOrdering ? 'กำลังสั่งซื้อ...' : 'ยืนยันสั่งซื้อ' }}
               </button>
@@ -425,7 +425,7 @@ const formatDate = (date: string) => {
         <!-- Orders Tab -->
         <div v-if="activeTab === 'orders'" class="p-4">
           <div v-if="isLoadingOrders" class="flex items-center justify-center py-8">
-            <div class="animate-spin rounded-full h-8 w-8 border-4 border-primary-500 border-t-transparent"></div>
+            <CommonLoadingRing class="h-8 w-8" />
           </div>
 
           <div v-else-if="!myOrders.length" class="text-center py-12">

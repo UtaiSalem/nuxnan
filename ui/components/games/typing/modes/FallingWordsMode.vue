@@ -304,7 +304,7 @@ onUnmounted(() => { disposed = true; destroyGame() })
     <div class="relative overflow-hidden rounded-vikinger-xl border border-vikinger-purple/30 bg-vikinger-dark shadow-vikinger">
       <div :id="containerId" class="w-full" style="height: 500px"></div>
       <div v-if="loading || loadFailed" class="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-vikinger-dark p-5 text-center" role="status">
-        <Icon :icon="loadFailed ? 'heroicons:exclamation-triangle' : 'eos-icons:loading'" class="text-4xl text-vikinger-cyan" />
+        <CommonLoadingRing :loading="!loadFailed" icon="heroicons:exclamation-triangle" tone="current" class="text-4xl text-vikinger-cyan" />
         <p class="text-sm font-bold text-white">{{ t(loadFailed ? 'typingArena.loadError' : 'typingArena.loading') }}</p>
         <button v-if="loadFailed" class="min-h-[44px] rounded-vikinger bg-gradient-vikinger px-6 py-3 font-bold text-white" @click="loadGame">{{ t('typingArena.retry') }}</button>
       </div>

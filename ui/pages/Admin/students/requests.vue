@@ -143,7 +143,7 @@ const translateField = (field: string) => {
     <!-- Table -->
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
       <div v-if="studentStore.isLoading" class="p-8 text-center">
-        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600 mx-auto"></div>
+        <CommonLoadingRing class="h-10 w-10 mx-auto" />
         <p class="mt-2 text-gray-500">กำลังโหลดข้อมูล...</p>
       </div>
 
@@ -277,7 +277,7 @@ const translateField = (field: string) => {
           </div>
           <div class="bg-gray-50 dark:bg-gray-700 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
             <button @click="handleReject" type="button" class="min-h-[44px] sm:min-h-0 items-center w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm" :disabled="studentStore.isLoading">
-              <span v-if="studentStore.isLoading" class="animate-spin mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+              <CommonLoadingRing v-if="studentStore.isLoading" tone="current" class="mr-2 h-4 w-4 text-white" />
               ยืนยันการปฏิเสธ
             </button>
             <button @click="showRejectModal = false" type="button" class="min-h-[44px] sm:min-h-0 items-center mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-gray-600 shadow-sm px-4 py-2 bg-white dark:bg-gray-800 text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">

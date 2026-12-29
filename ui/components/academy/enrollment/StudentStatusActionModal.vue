@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { Dialog, DialogPanel, DialogTitle, TransitionChild, TransitionRoot } from '@headlessui/vue'
-import { Icon } from '@iconify/vue'
 import { computed, reactive, watch } from 'vue'
 import type {
   ClassroomOptionDTO,
@@ -413,11 +412,7 @@ function onSubmit() {
                       : 'bg-indigo-600 hover:bg-indigo-700',
                   ]"
                 >
-                  <Icon
-                    v-if="isLoading"
-                    icon="mdi:loading"
-                    class="w-4 h-4 animate-spin"
-                  />
+                  <CommonLoadingRing v-if="isLoading" tone="current" class="w-4 h-4" />
                   {{ action ? confirmLabelMap[action] : '' }}
                 </button>
               </div>

@@ -715,7 +715,7 @@ async function assignGroupToMember(memberId: number, groupId: number) {
                 <!-- Content -->
                 <div v-if="isLoading" class="flex justify-center py-20">
                     <div class="flex flex-col items-center gap-3">
-                        <Icon icon="svg-spinners:ring-resize" class="w-10 h-10 text-blue-500" />
+                        <CommonLoadingRing class="w-10 h-10" />
                         <span class="text-gray-500 animate-pulse">กำลังโหลดข้อมูลสมาชิก...</span>
                     </div>
                 </div>
@@ -865,7 +865,7 @@ async function assignGroupToMember(memberId: number, groupId: number) {
                             :disabled="!unlockReason.trim() || isUnlocking"
                             class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
                         >
-                            <Icon v-if="isUnlocking" icon="heroicons:arrow-path" class="w-4 h-4 mr-2 animate-spin inline" />
+                            <CommonLoadingRing v-if="isUnlocking" tone="current" class="w-4 h-4 mr-2 inline-block align-middle" />
                             ปลดล็อค
                         </button>
                     </div>
@@ -913,7 +913,7 @@ async function assignGroupToMember(memberId: number, groupId: number) {
                             :disabled="!bulkUnlockGroupReason.trim() || isBulkUnlocking"
                             class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
                         >
-                            <Icon v-if="isBulkUnlocking" icon="heroicons:arrow-path" class="w-4 h-4 mr-2 animate-spin inline" />
+                            <CommonLoadingRing v-if="isBulkUnlocking" tone="current" class="w-4 h-4 mr-2 inline-block align-middle" />
                             ยืนยันปลดล็อค
                         </button>
                     </div>

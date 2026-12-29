@@ -43,7 +43,7 @@ onMounted(initRevenuePage)
 <template>
   <div v-if="isLoading" class="flex items-center justify-center py-20">
     <div class="text-center">
-      <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent mx-auto mb-4"></div>
+      <CommonLoadingRing class="h-12 w-12 mx-auto mb-4" />
       <p class="text-gray-500 dark:text-gray-400">กำลังโหลด...</p>
     </div>
   </div>

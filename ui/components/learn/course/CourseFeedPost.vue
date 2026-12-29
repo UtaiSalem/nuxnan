@@ -931,7 +931,7 @@ const handlePollDelete = () => {
               :disabled="!newComment.trim() || isCommenting"
               class="flex-shrink-0 min-h-[44px] sm:min-h-0 inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-full text-sm font-medium whitespace-nowrap hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Icon v-if="isCommenting" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-if="isCommenting" tone="current" class="w-4 h-4" />
               <span v-else>ส่ง</span>
             </button>
           </div>
@@ -1023,7 +1023,7 @@ const handlePollDelete = () => {
                       :disabled="!replyContent.trim() || isSubmittingReply"
                       class="flex-shrink-0 min-h-[44px] sm:min-h-0 inline-flex items-center justify-center px-3 py-1.5 bg-blue-600 text-white rounded-full text-xs font-medium whitespace-nowrap hover:bg-blue-700 disabled:opacity-50"
                     >
-                      <Icon v-if="isSubmittingReply" icon="fluent:spinner-ios-20-regular" class="w-3 h-3 animate-spin" />
+                      <CommonLoadingRing v-if="isSubmittingReply" tone="current" class="w-3 h-3" />
                       <span v-else>ส่ง</span>
                     </button>
                     <button
@@ -1051,7 +1051,7 @@ const handlePollDelete = () => {
                 
                 <!-- Loading Replies -->
                 <div v-if="loadingReplies[comment.id]" class="mt-2 ml-8">
-                  <Icon icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin text-gray-400" />
+                  <CommonLoadingRing class="w-4 h-4" />
                 </div>
                 
                 <!-- Replies List -->
@@ -1122,11 +1122,11 @@ const handlePollDelete = () => {
             :disabled="isLoadingComments"
             class="min-h-[44px] sm:min-h-0 w-full py-2 text-sm text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg"
           >
-            <Icon v-if="isLoadingComments" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin inline mr-2" />
+            <CommonLoadingRing v-if="isLoadingComments" tone="current" class="w-4 h-4 inline-block mr-2 align-middle" />
             ดูความคิดเห็นเพิ่มเติม ({{ localCommentsCount - displayedComments.length }})
           </button>
           <div v-else ref="commentsSentinel" class="flex justify-center py-2">
-            <Icon v-if="isLoadingComments" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin text-gray-400" />
+            <CommonLoadingRing v-if="isLoadingComments" class="w-4 h-4" />
           </div>
         </div>
       </div>

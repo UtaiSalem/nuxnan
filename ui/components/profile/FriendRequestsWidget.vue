@@ -189,11 +189,7 @@ onMounted(async () => {
                 :disabled="processingIds.has(request.sender.id)"
                 class="min-h-[44px] sm:min-h-0 flex-1 py-1.5 bg-gradient-to-r from-vikinger-purple to-vikinger-cyan text-white rounded-lg text-[10px] font-bold disabled:opacity-50 flex items-center justify-center gap-1 hover:opacity-90 transition-all"
               >
-                <Icon 
-                  v-if="processingIds.has(request.sender.id)" 
-                  icon="fluent:spinner-ios-20-regular" 
-                  class="w-3 h-3 animate-spin" 
-                />
+                <CommonLoadingRing v-if="processingIds.has(request.sender.id)" tone="current" class="w-3 h-3" />
                 <Icon v-else icon="fluent:checkmark-24-regular" class="w-3 h-3" />
                 ยอมรับ
               </button>
@@ -269,11 +265,7 @@ onMounted(async () => {
                 :disabled="processingIds.has(user.id)"
                 class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-1.5 bg-gradient-to-r from-vikinger-purple to-vikinger-cyan text-white rounded-lg hover:opacity-90 hover:scale-105 transition-all disabled:opacity-50"
               >
-                <Icon 
-                  v-if="processingIds.has(user.id)" 
-                  icon="fluent:spinner-ios-20-regular" 
-                  class="w-4 h-4 animate-spin" 
-                />
+                <CommonLoadingRing v-if="processingIds.has(user.id)" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:person-add-24-regular" class="w-4 h-4" />
               </button>
             </div>

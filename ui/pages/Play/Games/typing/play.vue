@@ -119,7 +119,7 @@ const currentModeComponent = computed(() => {
         />
         <template #fallback>
           <div class="flex flex-col items-center justify-center py-40 space-y-4">
-            <Icon icon="eos-icons:loading" class="text-5xl text-primary-500" />
+            <CommonLoadingRing class="text-5xl" />
             <p class="text-slate-500 font-bold animate-pulse">LOADING GAME ENGINE...</p>
           </div>
         </template>

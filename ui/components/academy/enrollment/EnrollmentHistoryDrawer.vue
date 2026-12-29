@@ -144,7 +144,8 @@ watch(
         </div>
       </div>
 
-      <div v-if="isLoading" class="text-sm text-zinc-500 dark:text-zinc-400">
+      <div v-if="isLoading" class="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
+        <CommonLoadingRing class="w-4 h-4" />
         กำลังโหลด...
       </div>
 

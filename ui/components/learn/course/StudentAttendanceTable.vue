@@ -371,11 +371,7 @@ const getStatusConfig = (status: number | null | undefined) => {
                   ? 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-800/50' 
                   : 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300 hover:bg-green-200 dark:hover:bg-green-800/50'"
               >
-                <Icon 
-                  v-if="checkingInId === attendance.id"
-                  icon="fluent:spinner-ios-20-filled" 
-                  class="w-5 h-5 animate-spin"
-                />
+                <CommonLoadingRing v-if="checkingInId === attendance.id" tone="current" class="w-5 h-5" />
                 <Icon 
                   v-else
                   :icon="wouldBeLate(attendance) ? 'heroicons:clock-20-solid' : 'heroicons:hand-raised-20-solid'" 

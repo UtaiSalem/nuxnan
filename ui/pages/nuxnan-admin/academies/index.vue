@@ -76,7 +76,7 @@ onMounted(() => {
     <!-- Academies Grid -->
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-hopeui border border-slate-100 dark:border-slate-700 overflow-hidden">
       <div v-if="isLoading" class="p-8 text-center">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-8 h-8 mx-auto" />
         <p class="text-slate-500 mt-2">กำลังโหลดข้อมูล...</p>
       </div>
 

@@ -486,7 +486,7 @@ const formatNumber = (num: number): string => {
               : 'bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed'
           ]"
         >
-          <Icon v-if="isLoading" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+          <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
           <Icon v-else icon="fluent:ticket-diagonal-24-regular" class="w-5 h-5" />
           {{ isLoading ? 'กำลังสร้าง...' : `สร้างคูปอง ${quantity} ใบ` }}
         </button>

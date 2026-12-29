@@ -176,7 +176,7 @@ async function completePayment() {
       class="flex items-center justify-center gap-2 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 font-black opacity-50 cursor-wait"
       :class="[variant === 'standalone' ? 'w-full' : 'w-full sm:w-auto', buttonClasses]"
     >
-      <Icon icon="svg-spinners:ring-resize" class="w-5 h-5" />
+      <CommonLoadingRing tone="current" class="w-5 h-5" />
       <span>กำลังตรวจสอบ...</span>
     </button>
 
@@ -201,7 +201,7 @@ async function completePayment() {
         class="flex shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 hover:bg-emerald-600 transition-all active:scale-95 disabled:opacity-50"
         :class="menuButtonClasses"
       >
-        <Icon v-if="isProcessing" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+        <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5" />
         <Icon v-else icon="heroicons:ellipsis-vertical" class="w-5 h-5" />
       </button>
 
@@ -213,7 +213,7 @@ async function completePayment() {
           :disabled="isProcessing"
           class="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
         >
-          <Icon v-if="isProcessing" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5" />
           <Icon v-else icon="majesticons:door-exit-line" class="w-5 h-5" />
           <span>ออกจากรายวิชา</span>
         </button>
@@ -229,7 +229,7 @@ async function completePayment() {
       class="flex items-center justify-center gap-2 rounded-xl bg-emerald-600 text-white font-black shadow-lg shadow-emerald-500/20 hover:bg-emerald-700 transition-all active:scale-95 disabled:opacity-50"
       :class="[variant === 'standalone' ? 'w-full' : 'w-full sm:w-auto', buttonClasses]"
     >
-      <Icon v-if="isProcessing" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+      <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5" />
       <template v-else>
         <Icon icon="heroicons:credit-card" class="w-5 h-5" />
         <span>ชำระเงินเพื่อเริ่มเรียน</span>
@@ -255,7 +255,7 @@ async function completePayment() {
           :disabled="isProcessing"
           class="w-full flex items-center gap-3 px-4 py-3 text-sm font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
         >
-          <Icon v-if="isProcessing" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5" />
           <Icon v-else icon="heroicons:x-circle" class="w-5 h-5" />
           <span>ยกเลิกคำขอสมัคร</span>
         </button>
@@ -291,7 +291,7 @@ async function completePayment() {
         class="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 text-white font-black shadow-lg shadow-indigo-500/20 hover:bg-indigo-700 transition-all active:scale-95 disabled:opacity-50"
         :class="[variant === 'standalone' ? 'w-full' : 'w-full sm:w-auto', buttonClasses]"
       >
-        <Icon v-if="isProcessing" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+        <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5" />
         <Icon v-else icon="heroicons:user-plus-solid" class="w-5 h-5" />
         <span>สมัครเรียน</span>
       </button>
@@ -314,7 +314,7 @@ async function completePayment() {
           class="flex items-center justify-center gap-2 rounded-xl bg-cyan-500 text-white font-black shadow-lg shadow-cyan-500/20 hover:bg-cyan-600 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-wait"
           :class="[variant === 'standalone' ? 'w-full' : 'w-full sm:w-auto', buttonClasses]"
         >
-          <Icon v-if="isCheckingPurchase" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isCheckingPurchase" tone="current" class="w-5 h-5" />
           <Icon v-else icon="fluent:cart-24-filled" class="w-5 h-5" />
           <span>ซื้อรายวิชา</span>
         </button>

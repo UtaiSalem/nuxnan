@@ -175,7 +175,7 @@ const gaugeDashOffset = computed(() => gaugeCircumference * (1 - gaugeFillPct.va
       </TransitionGroup>
 
       <div ref="loadMoreSentinel" class="flex min-h-10 items-center justify-center pt-4">
-        <span v-if="loading && items.length" class="text-xs text-gray-400">กำลังโหลดรายการเพิ่มเติม...</span>
+        <span v-if="loading && items.length" class="inline-flex items-center gap-1.5 text-xs text-gray-400"><CommonLoadingRing class="w-4 h-4" />กำลังโหลดรายการเพิ่มเติม...</span>
         <span v-else-if="!pagination.has_more && items.length" class="text-xs text-gray-400">แสดงรายการครบแล้ว</span>
       </div>
 

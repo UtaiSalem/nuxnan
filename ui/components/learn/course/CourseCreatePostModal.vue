@@ -564,7 +564,7 @@ const formatFileSize = (bytes) => {
                 :disabled="isSubmitting || (activeTab === 'status' && !postText.trim() && imagePreviews.length === 0) || (activeTab === 'poll' && !pollQuestion.trim())" 
                 class="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
                 <span>{{ isSubmitting ? 'กำลังโพสต์...' : 'โพสต์' }}</span>
               </button>
             </div>

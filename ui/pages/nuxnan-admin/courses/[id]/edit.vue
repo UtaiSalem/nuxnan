@@ -170,7 +170,7 @@ onMounted(fetchCourse)
 
     <!-- Loading -->
     <div v-if="isLoading" class="flex items-center justify-center py-20 text-slate-500 dark:text-slate-400">
-      <Icon icon="fluent:spinner-ios-20-regular" class="w-6 h-6 animate-spin" />
+      <CommonLoadingRing class="w-6 h-6" />
       <span class="ml-2">กำลังโหลด...</span>
     </div>
 
@@ -346,7 +346,7 @@ onMounted(fetchCourse)
             :disabled="isSubmitting"
             class="flex-1 min-h-[44px] inline-flex justify-center items-center gap-2 px-6 py-3 bg-hopeui-primary-500 hover:bg-hopeui-primary-600 disabled:bg-hopeui-primary-300 rounded-xl text-white font-medium transition-colors"
           >
-            <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:save-24-regular" class="w-5 h-5" />
             {{ isSubmitting ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข' }}
           </button>

@@ -199,7 +199,7 @@ const handleReject = () => {
         :disabled="loading"
         class="flex-1 h-10 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 disabled:from-emerald-300 disabled:to-green-400 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-emerald-500/20"
       >
-        <Icon v-if="loading" icon="fluent:spinner-24-regular" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="loading" tone="current" class="w-5 h-5" />
         <Icon v-else icon="fluent:checkmark-circle-24-regular" class="w-5 h-5" />
         อนุมัติ
       </button>
@@ -208,7 +208,7 @@ const handleReject = () => {
         :disabled="loading"
         class="flex-1 h-10 flex items-center justify-center gap-2 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 disabled:from-rose-300 disabled:to-red-400 text-white text-sm font-bold rounded-xl transition-all shadow-lg shadow-rose-500/20"
       >
-        <Icon v-if="loading" icon="fluent:spinner-24-regular" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="loading" tone="current" class="w-5 h-5" />
         <Icon v-else icon="fluent:dismiss-circle-24-regular" class="w-5 h-5" />
         ปฏิเสธ
       </button>

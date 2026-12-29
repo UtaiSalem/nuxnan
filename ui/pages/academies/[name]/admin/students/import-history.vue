@@ -121,7 +121,7 @@ onMounted(fetchBatches)
 
             <!-- Status Badge -->
             <span :class="['inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium', getStatus(batch.status).class]">
-              <Icon :icon="getStatus(batch.status).icon" class="w-3.5 h-3.5" :class="{ 'animate-spin': batch.status === 'processing' || batch.status === 'validating' }" />
+              <CommonLoadingRing :loading="batch.status === 'processing' || batch.status === 'validating'" :icon="getStatus(batch.status).icon" tone="current" class="w-3.5 h-3.5" />
               {{ getStatus(batch.status).label }}
             </span>
           </div>

@@ -184,7 +184,7 @@ const handleSubmit = async () => {
           :disabled="isSubmitting"
           class="flex-1 inline-flex justify-center items-center gap-2 px-6 py-3 bg-hopeui-primary-500 hover:bg-hopeui-primary-600 disabled:bg-hopeui-primary-300 rounded-xl text-white font-medium transition-colors"
         >
-          <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+          <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
           <Icon v-else icon="fluent:save-24-regular" class="w-5 h-5" />
           {{ isSubmitting ? 'กำลังบันทึก...' : 'สร้างสถาบัน' }}
         </button>

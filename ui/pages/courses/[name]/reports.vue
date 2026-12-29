@@ -222,7 +222,7 @@ onMounted(() => {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <!-- Loading State -->
       <div v-if="isLoading" class="flex justify-center items-center py-20">
-        <Icon icon="tabler:loader" class="w-10 h-10 animate-spin text-primary-500" />
+        <CommonLoadingRing class="w-10 h-10" />
       </div>
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -434,10 +434,7 @@ onMounted(() => {
                 :disabled="!selectedReport || isExporting"
                 class="w-full flex items-center justify-center gap-2 px-4 py-3 text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors"
               >
-                <Icon 
-                  :icon="isExporting ? 'tabler:loader' : 'tabler:download'" 
-                  :class="['w-5 h-5', isExporting && 'animate-spin']" 
-                />
+                <CommonLoadingRing :loading="isExporting" icon="tabler:download" tone="current" class="w-5 h-5" />
                 <span class="font-medium">
                   {{ isExporting ? 'กำลังสร้างรายงาน...' : 'ดาวน์โหลดรายงาน' }}
                 </span>

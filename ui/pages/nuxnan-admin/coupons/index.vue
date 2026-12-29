@@ -238,7 +238,7 @@ onMounted(fetchCoupons)
 
     <!-- Loading -->
     <div v-if="isLoading" class="p-8 text-center">
-      <Icon icon="fluent:spinner-ios-20-regular" class="mx-auto h-8 w-8 animate-spin text-hopeui-primary-600" />
+      <CommonLoadingRing class="mx-auto h-8 w-8" />
       <p class="mt-2 text-slate-500">กำลังโหลดข้อมูล...</p>
     </div>
 
@@ -366,10 +366,11 @@ onMounted(fetchCoupons)
               class="inline-flex min-h-[44px] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-red-50 px-3 text-sm font-medium text-red-600 transition-colors hover:bg-red-100 disabled:opacity-60 dark:bg-red-900/20 dark:text-red-400 dark:hover:bg-red-900/40"
               @click="cancelCoupon(coupon)"
             >
-              <Icon
-                :icon="cancellingId === coupon.id ? 'fluent:spinner-ios-20-regular' : 'fluent:dismiss-circle-24-regular'"
+              <CommonLoadingRing
+                :loading="cancellingId === coupon.id"
+                icon="fluent:dismiss-circle-24-regular"
+                tone="current"
                 class="h-5 w-5 flex-shrink-0"
-                :class="{ 'animate-spin': cancellingId === coupon.id }"
               />
               ยกเลิกคูปอง
             </button>

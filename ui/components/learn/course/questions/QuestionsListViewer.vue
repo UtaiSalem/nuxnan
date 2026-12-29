@@ -134,7 +134,7 @@
                                 :disabled="store.isQuestionSubmitting(quizId, q.id)"
                                 class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                <Icon v-if="store.isQuestionSubmitting(quizId, q.id)" icon="eos-icons:loading" class="animate-spin" />
+                                <CommonLoadingRing v-if="store.isQuestionSubmitting(quizId, q.id)" tone="current" />
                                 <Icon v-else icon="heroicons:check-circle" />
                                 {{ store.isQuestionSubmitting(quizId, q.id) ? 'กำลังบันทึก...' : 'บันทึกคำตอบ' }}
                             </button>

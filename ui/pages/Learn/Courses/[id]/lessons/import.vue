@@ -277,7 +277,7 @@ const save = async () => {
       v-if="!isCourseLoaded"
       class="flex items-center justify-center gap-3 rounded-2xl bg-white dark:bg-gray-800 p-6 sm:p-10 text-sm sm:text-base text-gray-500 dark:text-gray-400 shadow-sm"
     >
-      <Icon icon="eos-icons:loading" class="w-6 h-6 flex-shrink-0 animate-spin text-blue-600 dark:text-blue-400" />
+      <CommonLoadingRing class="w-6 h-6 flex-shrink-0" />
       <span>กำลังโหลดข้อมูลรายวิชา...</span>
     </div>
 
@@ -465,7 +465,7 @@ const save = async () => {
             class="inline-flex w-full sm:w-auto min-h-[44px] items-center justify-center gap-2 rounded-lg bg-blue-600 dark:bg-blue-500 px-6 py-2 font-medium text-white hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             @click="startPreview"
           >
-            <Icon v-if="isBusy" icon="eos-icons:loading" class="w-5 h-5 flex-shrink-0 animate-spin" />
+            <CommonLoadingRing v-if="isBusy" tone="current" class="w-5 h-5 flex-shrink-0" />
             <Icon v-else icon="fluent:clipboard-task-24-regular" class="w-5 h-5 flex-shrink-0" />
             <span v-if="isConverting">กำลังแปลงไฟล์...</span>
             <span v-else-if="isPreviewing">กำลังวิเคราะห์...</span>
@@ -724,7 +724,7 @@ const save = async () => {
         v-if="step === 3"
         class="flex flex-col items-center justify-center gap-3 rounded-2xl bg-white dark:bg-gray-800 p-6 sm:p-12 text-center shadow-sm border border-gray-100 dark:border-gray-700"
       >
-        <Icon icon="eos-icons:loading" class="w-12 h-12 animate-spin text-blue-600 dark:text-blue-400" />
+        <CommonLoadingRing class="w-12 h-12" />
         <p class="text-sm sm:text-base font-medium text-gray-900 dark:text-white">
           {{ isUploadingAttachments ? 'กำลังแนบไฟล์ประกอบ...' : 'กำลังบันทึกบทเรียน...' }}
         </p>

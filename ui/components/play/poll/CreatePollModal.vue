@@ -458,7 +458,7 @@ watch(() => props.show, (newVal) => {
               :disabled="isSubmitting || !isValidForm"
               class="poll-submit-btn"
             >
-              <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
               <span>{{ isSubmitting ? 'กำลังสร้างโพล...' : 'สร้างโพล' }}</span>
             </button>
           </div>

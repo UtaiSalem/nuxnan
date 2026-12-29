@@ -437,7 +437,7 @@ const showGradeAcceptance = computed(() => {
     <div class="space-y-6">
         <!-- Loading -->
         <div v-if="loading" class="flex justify-center py-12">
-            <Icon icon="eos-icons:loading" class="w-10 h-10 text-blue-600" />
+            <CommonLoadingRing class="w-10 h-10" />
         </div>
 
         <div v-else-if="data" class="animate-fade-in">
@@ -573,7 +573,7 @@ const showGradeAcceptance = computed(() => {
                                 :disabled="isAcceptingGrade"
                                 class="flex-1 bg-white text-blue-600 hover:bg-blue-50 px-4 sm:px-6 py-3 rounded-xl font-bold transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
                              >
-                                 <Icon v-if="isAcceptingGrade" icon="eos-icons:loading" class="animate-spin" />
+                                 <CommonLoadingRing v-if="isAcceptingGrade" tone="current" />
                                  <Icon v-else icon="fluent:checkmark-circle-24-filled" />
                                  ยืนยันรับผลการเรียน
                              </button>
@@ -635,7 +635,7 @@ const showGradeAcceptance = computed(() => {
                                      :disabled="!gradeAppealReasonOk || isSubmittingGradeAppeal"
                                      class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                                  >
-                                     <Icon v-if="isSubmittingGradeAppeal" icon="eos-icons:loading" class="h-4 w-4 animate-spin" />
+                                     <CommonLoadingRing v-if="isSubmittingGradeAppeal" tone="current" class="h-4 w-4" />
                                      ส่งคำร้อง
                                  </button>
                              </div>
@@ -725,7 +725,7 @@ const showGradeAcceptance = computed(() => {
                                              :disabled="!appealReason.trim() || isSubmittingAppeal"
                                              class="min-h-[44px] sm:min-h-0 mt-2 w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-sm"
                                          >
-                                             <Icon v-if="isSubmittingAppeal" icon="heroicons:arrow-path" class="w-3.5 h-3.5 animate-spin" />
+                                             <CommonLoadingRing v-if="isSubmittingAppeal" tone="current" class="w-3.5 h-3.5" />
                                              ส่งคำอุทธรณ์
                                          </button>
                                      </div>
@@ -982,7 +982,7 @@ const showGradeAcceptance = computed(() => {
                                       <!-- Teacher View -->
                                       <div v-else>
                                           <div v-if="answerLoading" class="flex justify-center py-4">
-                                              <Icon icon="eos-icons:loading" class="w-6 h-6 text-orange-500" />
+                                              <CommonLoadingRing class="w-6 h-6" />
                                           </div>
                                           <div v-else-if="gradingAnswer">
                                               <div class="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl mb-4 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">

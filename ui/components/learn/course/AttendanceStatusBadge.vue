@@ -192,8 +192,10 @@ onUnmounted(() => {
       @click="toggleMenu"
       :title="isCourseAdmin ? 'คลิกเพื่อเปลี่ยนสถานะ' : currentStatusConfig.label"
     >
-      <Icon 
-        :icon="isLoading ? 'svg-spinners:ring-resize' : currentStatusConfig.icon" 
+      <CommonLoadingRing
+        :loading="isLoading"
+        :icon="currentStatusConfig.icon"
+        tone="current"
         class="w-4 h-4"
         :class="currentStatusConfig.iconClass"
       />

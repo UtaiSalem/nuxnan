@@ -183,7 +183,7 @@ const save = async () => {
                   @click="save"
                   class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-lg bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  <Icon v-if="saving" icon="svg-spinners:180-ring-with-bg" class="w-4 h-4" />
+                  <CommonLoadingRing v-if="saving" tone="current" class="w-4 h-4" />
                   บันทึกทุกข้อ
                 </button>
               </div>

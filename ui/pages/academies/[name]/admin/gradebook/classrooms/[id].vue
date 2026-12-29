@@ -381,7 +381,7 @@ watch(activeTab, async (tab) => {
 <template>
   <div class="px-4 sm:px-0">
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else class="space-y-6">
@@ -484,7 +484,7 @@ watch(activeTab, async (tab) => {
       <!-- Students List -->
       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div v-if="isStudentsLoading || (activeTab === 'inactive' && isInactiveLoading)" class="p-12 text-center">
-          <Icon icon="fluent:spinner-ios-20-filled" class="w-8 h-8 animate-spin text-primary-500 mx-auto mb-4" />
+          <CommonLoadingRing class="w-8 h-8 mx-auto mb-4" />
           <p class="text-sm text-gray-600 dark:text-gray-400">กำลังโหลดข้อมูลนักเรียน...</p>
         </div>
 
@@ -695,7 +695,7 @@ watch(activeTab, async (tab) => {
               :disabled="isSaving || selectedStudents.length === 0"
               class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2 bg-primary-500 hover:bg-primary-600 disabled:bg-gray-400 text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
             >
-              <Icon v-if="isSaving" icon="fluent:spinner-ios-20-filled" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing v-if="isSaving" tone="current" class="w-5 h-5" />
               เพิ่มนักเรียน {{ selectedStudents.length > 0 ? `(${selectedStudents.length})` : '' }}
             </button>
           </div>

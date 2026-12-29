@@ -171,7 +171,7 @@ watch(() => props.courseId, () => {
     
     <!-- Loading State -->
     <div v-if="isLoading" class="flex items-center justify-center py-12">
-      <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-blue-500" />
+      <CommonLoadingRing class="w-8 h-8" />
     </div>
     
     <template v-else>
@@ -272,7 +272,7 @@ watch(() => props.courseId, () => {
             :disabled="isLoadingMore"
             class="min-h-[44px] sm:min-h-0 px-6 py-2 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors flex items-center gap-2 mx-auto"
           >
-            <Icon v-if="isLoadingMore" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+            <CommonLoadingRing v-if="isLoadingMore" tone="current" class="w-4 h-4" />
             <span>โหลดเพิ่มเติม</span>
           </button>
         </div>

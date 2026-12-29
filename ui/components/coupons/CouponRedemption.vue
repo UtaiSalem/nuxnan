@@ -74,7 +74,7 @@
           :disabled="!couponCode || isLoading"
           class="redeem-btn"
         >
-          <span v-if="isLoading" class="spinner"></span>
+          <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5 mx-auto" />
           <span v-else>รับคูปอง</span>
         </button>
       </div>
@@ -518,19 +518,6 @@ onUnmounted(() => {
 .redeem-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: white;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .result-section {

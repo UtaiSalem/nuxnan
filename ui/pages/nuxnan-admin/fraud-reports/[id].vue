@@ -152,7 +152,7 @@ onMounted(fetchReport)
     </NuxtLink>
 
     <div v-if="isLoading" class="p-8 text-center bg-white dark:bg-slate-800 rounded-2xl shadow-hopeui border border-slate-100 dark:border-slate-700">
-      <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+      <CommonLoadingRing class="w-8 h-8 mx-auto" />
       <p class="text-slate-500 mt-2">กำลังโหลด...</p>
     </div>
 
@@ -298,7 +298,7 @@ onMounted(fetchReport)
               :disabled="isSuspending"
               class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold disabled:opacity-50"
             >
-              <Icon v-if="isSuspending" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing v-if="isSuspending" tone="current" class="w-5 h-5" />
               <Icon v-else icon="fluent:shield-error-24-filled" class="w-5 h-5" />
               ระงับบัญชี และปิดคำร้อง
             </button>

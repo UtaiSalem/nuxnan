@@ -141,7 +141,7 @@ function closeModal() {
             <div class="p-6">
               <!-- Loading State -->
               <div v-if="isLoading" class="flex items-center justify-center py-12">
-                <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+                <CommonLoadingRing class="h-10 w-10" />
               </div>
 
               <!-- Error State -->

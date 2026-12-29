@@ -225,7 +225,7 @@ async function onFileChange(event: Event) {
           v-if="isProcessing"
           class="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white/80 dark:bg-vikinger-dark/80"
         >
-          <Icon icon="svg-spinners:ring-resize" class="h-7 w-7 text-vikinger-purple" />
+          <CommonLoadingRing class="h-7 w-7" />
           <span class="text-sm font-medium text-gray-700 dark:text-gray-200">กำลังเตรียมรูปภาพ...</span>
         </div>
       </div>
@@ -278,11 +278,7 @@ async function onFileChange(event: Event) {
       "
       @click="triggerSelect"
     >
-      <Icon
-        v-if="isProcessing"
-        icon="svg-spinners:ring-resize"
-        class="h-8 w-8 text-vikinger-purple"
-      />
+      <CommonLoadingRing v-if="isProcessing" tone="current" class="h-8 w-8 text-vikinger-purple" />
       <Icon
         v-else
         icon="heroicons:cloud-arrow-up"

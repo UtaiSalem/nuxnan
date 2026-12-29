@@ -130,7 +130,7 @@ const relativeDate = (iso?: string) => {
     </div>
 
     <div v-if="isLoading" class="py-10 flex items-center justify-center">
-      <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-vikinger-purple" />
+      <CommonLoadingRing class="w-8 h-8" />
     </div>
 
     <div v-else-if="admins.length === 0" class="rounded-xl border border-dashed border-gray-200 dark:border-gray-700 p-8 text-center text-gray-500 dark:text-gray-400">

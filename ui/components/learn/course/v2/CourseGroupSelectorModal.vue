@@ -86,7 +86,7 @@ function confirm() {
               :disabled="!selectedGroupId || isProcessing"
               class="flex-[2] px-4 sm:px-6 py-3 sm:py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-black hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-600/20 transition-all active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 min-h-12"
             >
-              <Icon v-if="isProcessing" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+              <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5" />
               <span>สมัครเข้าเรียนกลุ่มนี้</span>
             </button>
           </div>

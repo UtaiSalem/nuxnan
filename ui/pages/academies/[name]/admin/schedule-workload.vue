@@ -180,7 +180,7 @@ const filteredTeachers = computed(() => {
 <template>
   <div class="px-4 sm:px-0">
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
     
     <div v-else class="space-y-6">
@@ -268,7 +268,7 @@ const filteredTeachers = computed(() => {
       <!-- Table Card -->
       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         <div v-if="isLoadingWorkload" class="flex items-center justify-center py-20">
-          <div class="animate-spin rounded-full h-8 w-8 border-4 border-primary-500 border-t-transparent"></div>
+          <CommonLoadingRing class="h-8 w-8" />
         </div>
         <div v-else-if="!selectedSemester" class="p-12 text-center text-gray-500 dark:text-gray-400">
           เลือกภาคเรียนก่อน

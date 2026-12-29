@@ -886,7 +886,7 @@ onMounted(async () => {
     <!-- Main Container -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
       <div v-if="isLoading" class="flex flex-col items-center justify-center py-32 gap-3">
-        <div class="h-12 w-12 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"></div>
+        <CommonLoadingRing class="h-12 w-12" />
         <p class="text-slate-500 dark:text-slate-400 text-sm font-medium animate-pulse">กำลังโหลดข้อมูลห้องเรียน...</p>
       </div>
 
@@ -1201,7 +1201,7 @@ onMounted(async () => {
                 class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 active:scale-95 transition-all disabled:opacity-50"
                 title="เรียงเลขที่ใหม่ตามลำดับเลขประจำตัวนักเรียน"
               >
-                <Icon v-if="isLoadingRenumberPreview" icon="fluent:spinner-ios-20-filled" class="h-4 w-4 animate-spin" />
+                <CommonLoadingRing v-if="isLoadingRenumberPreview" tone="current" class="h-4 w-4" />
                 <Icon v-else icon="fluent:arrow-sort-24-regular" class="h-4 w-4" />
                 จัดเรียงเลขที่ใหม่
               </button>
@@ -1505,7 +1505,7 @@ onMounted(async () => {
 
           <!-- Attendance Loading Skeleton -->
           <div v-if="isSessionLoading" class="flex flex-col items-center justify-center py-20 gap-3">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"></div>
+            <CommonLoadingRing class="h-8 w-8" />
             <p class="text-slate-500 text-sm animate-pulse">กำลังโหลดเซสชันการเช็คชื่อ...</p>
           </div>
 
@@ -1568,7 +1568,7 @@ onMounted(async () => {
                   :disabled="isSavingAttendance"
                   class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary-600 to-sky-500 px-6 py-2.5 text-sm font-bold text-white shadow-md active:scale-95 transition-all disabled:opacity-50"
                 >
-                  <Icon v-if="isSavingAttendance" icon="fluent:spinner-ios-20-regular" class="h-4 w-4 animate-spin" />
+                  <CommonLoadingRing v-if="isSavingAttendance" tone="current" class="h-4 w-4" />
                   <Icon v-else icon="fluent:save-24-filled" class="h-4 w-4" />
                   บันทึกการเช็คชื่อ
                 </button>
@@ -1893,7 +1893,7 @@ onMounted(async () => {
               </div>
 
               <div v-if="isLoadingAvailableStudents" class="text-center py-10">
-                <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent mx-auto"></div>
+                <CommonLoadingRing class="h-8 w-8 mx-auto" />
                 <p class="text-xs text-slate-500 mt-2">กำลังดึงข้อมูลนักเรียน...</p>
               </div>
 
@@ -2052,7 +2052,7 @@ onMounted(async () => {
               </div>
 
               <div v-if="isLoadingAvailableUsers" class="text-center py-10">
-                <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent mx-auto"></div>
+                <CommonLoadingRing class="h-8 w-8 mx-auto" />
                 <p class="text-xs text-slate-500 mt-2">กำลังดึงข้อมูลสมาชิก...</p>
               </div>
 
@@ -2211,7 +2211,7 @@ onMounted(async () => {
                 :disabled="isApplyingRenumber"
                 class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-primary-600 to-sky-500 px-5 py-2 text-sm font-bold text-white shadow-md active:scale-95 transition-all disabled:opacity-50"
               >
-                <Icon v-if="isApplyingRenumber" icon="fluent:spinner-ios-20-filled" class="h-4 w-4 animate-spin" />
+                <CommonLoadingRing v-if="isApplyingRenumber" tone="current" class="h-4 w-4" />
                 ยืนยันจัดเรียงใหม่
               </button>
             </div>
@@ -2238,7 +2238,7 @@ onMounted(async () => {
               <!-- Body -->
               <div class="flex-1 overflow-y-auto p-6 space-y-6">
                 <div v-if="isLoadingProfile" class="flex flex-col items-center justify-center py-20 gap-3">
-                  <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent mx-auto"></div>
+                  <CommonLoadingRing class="h-8 w-8 mx-auto" />
                   <p class="text-xs text-slate-400 animate-pulse">กำลังโหลดข้อมูลเชิงลึก...</p>
                 </div>
 

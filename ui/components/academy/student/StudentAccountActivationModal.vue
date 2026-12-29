@@ -49,7 +49,7 @@
                   :disabled="isGenerating"
                   class="btn-primary w-full flex justify-center items-center gap-2"
                 >
-                  <Icon v-if="isGenerating" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+                  <CommonLoadingRing v-if="isGenerating" tone="current" class="w-5 h-5" />
                   <Icon v-else icon="fluent:link-24-regular" class="w-5 h-5" />
                   สร้างลิงก์เปิดบัญชี
                 </button>

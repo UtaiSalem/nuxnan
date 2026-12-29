@@ -35,7 +35,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <!-- Loading State -->
       <div v-if="loading" class="flex justify-center py-12">
-        <Icon icon="mdi:loading" class="w-8 h-8 text-indigo-600 animate-spin" />
+        <CommonLoadingRing class="w-8 h-8" />
       </div>
 
       <!-- Empty State -->

@@ -220,7 +220,7 @@ watch(() => course?.value?.id, async (newId) => {
   <div class="px-0 sm:px-3 sm:px-4 lg:px-0 pb-6">
     <!-- Loading State -->
     <div v-if="isLoading" class="flex items-center justify-center py-12">
-      <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-blue-500" />
+      <CommonLoadingRing class="w-8 h-8" />
     </div>
 
     <!-- Summary Strip (Admin Only) -->

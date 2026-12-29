@@ -5,7 +5,7 @@
     @click="handleToggleFollow"
     :disabled="isLoading"
   >
-    <i v-if="isLoading" class="lni lni-spinner lni-spin"></i>
+    <CommonLoadingRing v-if="isLoading" tone="current" class="w-3.5 h-3.5" />
     <i v-else-if="isFollowing" class="lni lni-checkmark"></i>
     <i v-else class="lni lni-plus"></i>
     {{ buttonText }}
@@ -108,18 +108,5 @@ watch(() => props.initialFollowersCount, (newVal) => {
 .follow-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.lni-spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

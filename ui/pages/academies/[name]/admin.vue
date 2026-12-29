@@ -196,7 +196,7 @@ onMounted(loadShell)
   <div class="w-full">
     <!-- Loading -->
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-12 w-12" />
     </div>
 
     <AcademyAdminState v-else-if="loadFailed" state="error" title="โหลดหน้าจัดการโรงเรียนไม่สำเร็จ" @retry="loadShell">

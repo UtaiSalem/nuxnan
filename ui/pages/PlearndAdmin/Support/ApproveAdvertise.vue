@@ -367,7 +367,7 @@ onMounted(() => {
       <div class="bg-white dark:bg-gray-800 rounded-3xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
         
         <div v-if="isLoading" class="flex flex-col items-center justify-center py-24 text-gray-500">
-          <Icon icon="svg-spinners:ring-resize" class="w-10 h-10 text-blue-600 mb-3" />
+          <CommonLoadingRing class="w-10 h-10 mb-3" />
           <p>กำลังดึงข้อมูล...</p>
         </div>
 

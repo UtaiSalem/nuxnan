@@ -75,10 +75,7 @@ const canContinue = computed(() => {
 
     <!-- Content -->
     <div class="p-4 sm:p-6 flex flex-col items-center">
-      <div
-        v-if="isLoading"
-        class="w-32 h-32 rounded-full border-4 border-gray-100 dark:border-vikinger-dark-100 border-t-blue-500 animate-spin"
-      />
+      <CommonLoadingRing v-if="isLoading" class="w-32 h-32" />
 
       <div v-else-if="error" class="py-4 text-center">
         <Icon icon="fluent:error-circle-24-regular" class="w-8 h-8 text-orange-500 dark:text-orange-400 mx-auto mb-2" />

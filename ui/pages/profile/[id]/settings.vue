@@ -203,7 +203,7 @@ const selectTab = (tabId: string) => {
 
     <!-- Loading State -->
     <div v-if="isLoadingSettings && !settingsData" class="py-20 flex flex-col items-center justify-center gap-4">
-      <Icon icon="svg-spinners:ring-resize" class="w-10 h-10 text-blue-500" />
+      <CommonLoadingRing class="w-10 h-10" />
       <p class="text-gray-500 animate-pulse">กำลังโหลดข้อมูลการตั้งค่า...</p>
     </div>
 

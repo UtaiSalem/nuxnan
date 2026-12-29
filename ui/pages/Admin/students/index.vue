@@ -109,7 +109,7 @@ onMounted(() => {
     <!-- Table -->
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
       <div v-if="studentStore.isLoading" class="p-8 text-center">
-        <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-600 mx-auto"></div>
+        <CommonLoadingRing class="h-10 w-10 mx-auto" />
         <p class="mt-2 text-gray-500">กำลังโหลดข้อมูล...</p>
       </div>
 

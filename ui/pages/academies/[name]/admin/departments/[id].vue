@@ -204,7 +204,7 @@ onMounted(load)
       <Icon icon="fluent:arrow-left-24-regular" class="h-4 w-4" /> กลับรายการฝ่าย
     </NuxtLink>
 
-    <div v-if="isLoading" class="flex justify-center py-20"><div class="h-10 w-10 animate-spin rounded-full border-4 border-primary-500 border-t-transparent" /></div>
+    <div v-if="isLoading" class="flex justify-center py-20"><CommonLoadingRing class="h-10 w-10" /></div>
     <div v-else-if="errorMessage" class="rounded-2xl bg-red-50 p-8 text-center text-red-700">{{ errorMessage }}</div>
     <template v-else-if="department && academy">
       <AcademyDepartmentsDetailHeader

@@ -181,7 +181,7 @@ const typeCls = computed(() => typeMeta.value ? GROUP_TYPE_COLOR_CLASSES[typeMet
     <!-- Loading -->
     <div v-if="isLoading" class="flex items-center justify-center min-h-[50vh]">
       <div class="text-center">
-        <Icon icon="svg-spinners:ring-resize" class="w-12 h-12 text-vikinger-purple mx-auto mb-4" />
+        <CommonLoadingRing class="w-12 h-12 mx-auto mb-4" />
         <p class="text-gray-600 dark:text-gray-400 font-medium">กำลังโหลดส่วนงาน...</p>
       </div>
     </div>

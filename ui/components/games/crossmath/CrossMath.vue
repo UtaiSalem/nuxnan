@@ -140,7 +140,7 @@
 
           <div class="flex-1 overflow-y-auto p-4 space-y-2 custom-scrollbar">
             <div v-if="loadingLeaderboard" class="flex flex-col items-center justify-center py-12 space-y-4">
-              <div class="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+              <CommonLoadingRing class="w-10 h-10" />
               <p class="text-indigo-300 font-bold animate-pulse">กำลังโหลดข้อมูล...</p>
             </div>
 

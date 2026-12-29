@@ -370,7 +370,7 @@ onUnmounted(() => {
 
     <!-- Loading state -->
     <div v-if="loading && seats.length === 0" class="flex justify-center py-12">
-      <Icon icon="svg-spinners:ring-resize" class="w-10 h-10 text-blue-500" />
+      <CommonLoadingRing class="w-10 h-10" />
     </div>
 
     <!-- Error state -->
@@ -424,11 +424,7 @@ onUnmounted(() => {
           <span class="text-xs font-bold text-slate-700 dark:text-slate-300 truncate max-w-[120px]">
             {{ mySeat.name }}
           </span>
-          <Icon
-            v-if="checkingIn"
-            icon="svg-spinners:ring-resize"
-            class="w-4 h-4 text-emerald-600"
-          />
+          <CommonLoadingRing v-if="checkingIn" class="w-4 h-4" />
         </div>
       </template>
         </ClassroomSeatGrid>
@@ -490,10 +486,7 @@ onUnmounted(() => {
             :class="editingSeat.status === option.value ? option.activeClass : option.idleClass"
             @click="applyStatus(option.value)"
           >
-            <Icon
-              :icon="savingStatus ? 'svg-spinners:ring-resize' : option.icon"
-              class="w-4 h-4"
-            />
+            <CommonLoadingRing :loading="savingStatus" :icon="option.icon" tone="current" class="w-4 h-4" />
             <span>{{ option.label }}</span>
           </button>
         </div>

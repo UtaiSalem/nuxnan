@@ -94,7 +94,7 @@ const handleNext = async () => {
         @click="handleNext"
         :disabled="isCheckingDuplicate"
       >
-        <Icon v-if="isCheckingDuplicate" icon="fluent:spinner-ios-20-filled" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="isCheckingDuplicate" tone="current" class="w-5 h-5" />
         <span>ถัดไป</span>
         <Icon v-if="!isCheckingDuplicate" icon="fluent:arrow-right-24-regular" class="w-5 h-5" />
       </button>

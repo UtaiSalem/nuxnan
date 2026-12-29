@@ -225,9 +225,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
 
 <template>
   <div v-if="pending" class="flex justify-center items-center min-h-screen">
-    <div
-      class="animate-spin rounded-full h-32 w-32 border-t-2 border-b-2 border-vikinger-blue"
-    ></div>
+    <CommonLoadingRing class="h-32 w-32" />
   </div>
   <div v-else-if="error" class="flex justify-center items-center min-h-screen">
     <p class="text-red-500">Error loading data: {{ error.message }}</p>
@@ -242,7 +240,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
       v-if="isGetDonateLoading"
       class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center"
     >
-      <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-white"></div>
+      <CommonLoadingRing tone="current" class="h-16 w-16 text-white" />
     </div>
 
     <div
@@ -701,11 +699,7 @@ const handleGetDonate = async (donateId: number, idx: number) => {
             class="absolute top-4 right-8 w-2 h-2 bg-white/50 rounded-full animate-float-slow delay-400"
           ></div>
 
-          <IconWrapper
-            icon="svg-spinners:pulse-3"
-            class="w-10 h-10 relative z-10"
-            v-if="isCreateDonatePageLoading"
-          />
+          <CommonLoadingRing v-if="isCreateDonatePageLoading" tone="current" class="w-10 h-10 relative z-10" />
           <IconWrapper icon="noto:money-bag" class="w-10 h-10 relative z-10 animate-bounce-slow" v-else />
           <span class="relative z-10">สนับสนุนทุนการเรียนรู้</span>
           <IconWrapper

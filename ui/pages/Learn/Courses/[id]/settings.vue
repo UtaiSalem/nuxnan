@@ -582,7 +582,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
           :disabled="isSaving"
           class="min-h-[44px] sm:min-h-0 hidden md:flex items-center gap-2 px-4 sm:px-6 py-2.5 bg-white text-blue-600 font-bold rounded-xl shadow-lg hover:bg-blue-50 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Icon v-if="isSaving" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isSaving" tone="current" class="w-5 h-5" />
           <Icon v-else icon="fluent:save-24-filled" class="w-5 h-5" />
           บันทึกการเปลี่ยนแปลงทั้งหมด
         </button>
@@ -678,7 +678,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
             <!-- สถานะการบันทึก -->
             <p class="flex items-center gap-2 min-w-0 text-sm" aria-live="polite">
               <template v-if="isSavingSection('general')">
-                <Icon icon="svg-spinners:ring-resize" class="w-4 h-4 flex-shrink-0 text-cyan-600" />
+                <CommonLoadingRing class="w-4 h-4 flex-shrink-0" />
                 <span class="min-w-0 break-words text-gray-600 dark:text-gray-300">กำลังบันทึก...</span>
               </template>
               <template v-else-if="isSectionDirty('general')">
@@ -713,7 +713,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
                 :title="!form.name?.trim() ? 'กรุณาระบุชื่อรายวิชา' : undefined"
                 class="min-h-[44px] sm:min-h-0 w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2 whitespace-nowrap bg-cyan-600 text-white font-bold rounded-xl shadow-lg shadow-cyan-600/20 hover:bg-cyan-700 transition-all active:scale-95 disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none disabled:active:scale-100 disabled:cursor-not-allowed dark:disabled:bg-gray-700 dark:disabled:text-gray-400 text-sm"
               >
-                <Icon v-if="isSavingSection('general')" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isSavingSection('general')" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:save-24-filled" class="w-4 h-4" />
                 {{ isSavingSection('general') ? 'กำลังบันทึก...' : 'บันทึกข้อมูลทั่วไป' }}
               </button>
@@ -732,7 +732,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
           :disabled="isSaving"
           class="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-blue-600 text-white font-black rounded-xl shadow-xl active:scale-95 transition-all disabled:opacity-50 min-h-[48px] text-base"
         >
-          <Icon v-if="isSaving" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isSaving" tone="current" class="w-5 h-5" />
           <Icon v-else icon="fluent:save-24-filled" class="w-5 h-5" />
           บันทึกการเปลี่ยนแปลงทั้งหมด
         </button>
@@ -779,7 +779,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
                 :disabled="isSavingSection('publishing')"
                 class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
               >
-                <Icon v-if="isSavingSection('publishing')" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isSavingSection('publishing')" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:save-24-filled" class="w-4 h-4" />
                 บันทึกการเผยแพร่
               </button>
@@ -850,7 +850,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
                 :disabled="isSavingSection('management')"
                 class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2 bg-orange-600 text-white font-bold rounded-xl shadow-lg hover:bg-orange-700 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
               >
-                <Icon v-if="isSavingSection('management')" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isSavingSection('management')" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:save-24-filled" class="w-4 h-4" />
                 บันทึกค่าเรียน
               </button>
@@ -901,7 +901,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
           <template #footer v-if="isSectionDirty('academic')">
             <div class="flex justify-end">
               <button type="button" @click="saveSettingsSection('academic', sectionFields.academic)" :disabled="isSavingSection('academic')" class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2 bg-purple-600 text-white font-bold rounded-xl shadow-lg hover:bg-purple-700 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm">
-                <Icon v-if="isSavingSection('academic')" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isSavingSection('academic')" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:save-24-filled" class="w-4 h-4" />
                 บันทึกข้อมูลเชิงวิชาการ
               </button>
@@ -971,7 +971,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
                 :disabled="isSavingSection('marketplace')"
                 class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2 bg-amber-600 text-white font-bold rounded-xl shadow-lg hover:bg-amber-700 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm"
               >
-                <Icon v-if="isSavingSection('marketplace')" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isSavingSection('marketplace')" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:save-24-filled" class="w-4 h-4" />
                 บันทึกตลาด Master Copy
               </button>
@@ -1049,7 +1049,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
               :disabled="isDuplicating"
               class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-blue-500/20 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Icon v-if="isDuplicating" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+              <CommonLoadingRing v-if="isDuplicating" tone="current" class="w-5 h-5" />
               <Icon v-else icon="heroicons:document-duplicate-solid" class="w-5 h-5" />
               {{ isDuplicating ? 'กำลังคัดลอก...' : 'คัดลอกรายวิชา' }}
             </button>
@@ -1141,7 +1141,7 @@ watch(() => course?.value?.id, id => { if (id && isCourseAdmin?.value) fetchElig
           <template #footer v-if="isSectionDirty('eligibility')">
             <div class="flex justify-end">
               <button type="button" @click="saveSettingsSection('eligibility', sectionFields.eligibility)" :disabled="isSavingSection('eligibility')" class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white font-bold rounded-xl shadow-lg hover:bg-indigo-700 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed text-sm">
-                <Icon v-if="isSavingSection('eligibility')" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isSavingSection('eligibility')" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:save-24-filled" class="w-4 h-4" />
                 บันทึกเกณฑ์สิทธิ์สอบ
               </button>

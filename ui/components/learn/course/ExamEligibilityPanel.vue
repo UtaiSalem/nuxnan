@@ -198,7 +198,7 @@ const getMethodColor = (method: string) => {
       <!-- Pending Request Info -->
       <div v-if="eligibility?.pending_override" class="mb-8 p-4 bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-900/30 rounded-xl text-left">
         <div class="flex items-center gap-3 text-orange-800 dark:text-orange-400 font-bold mb-2">
-          <Icon icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing class="w-5 h-5" />
           อยู่ระหว่างรอดำเนินการ
         </div>
         <p class="text-sm text-orange-700 dark:text-orange-300/80">

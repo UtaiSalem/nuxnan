@@ -16,7 +16,7 @@
     <!-- Table -->
     <div class="overflow-x-auto min-h-[300px] relative">
       <div v-if="isLoading" class="absolute inset-0 bg-white/50 dark:bg-gray-800/50 flex items-center justify-center z-10">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">

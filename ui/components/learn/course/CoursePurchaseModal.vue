@@ -136,7 +136,7 @@ const close = () => {
           <div class="p-6">
             <!-- Loading State -->
             <div v-if="isLoading" class="flex items-center justify-center py-12">
-              <Icon icon="svg-spinners:ring-resize" class="w-10 h-10 text-emerald-500" />
+              <CommonLoadingRing class="w-10 h-10" />
             </div>
             
             <!-- Error State -->
@@ -224,7 +224,7 @@ const close = () => {
                   :disabled="isProcessing"
                   class="flex-1 py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl font-bold hover:from-emerald-600 hover:to-teal-700 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                 >
-                  <Icon v-if="isProcessing" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+                  <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5" />
                   <Icon v-else icon="fluent:checkmark-24-regular" class="w-5 h-5" />
                   {{ purchaseInfo.is_free ? 'ลงทะเบียนฟรี' : 'ยืนยันการซื้อ' }}
                 </button>

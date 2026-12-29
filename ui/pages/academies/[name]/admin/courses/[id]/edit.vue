@@ -155,7 +155,7 @@ onMounted(async () => {
 
     <!-- Loading -->
     <div v-if="isLoading" class="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm dark:border-gray-700 dark:bg-gray-800">
-      <Icon icon="fluent:spinner-ios-20-regular" class="mx-auto h-8 w-8 animate-spin text-primary-600" />
+      <CommonLoadingRing class="mx-auto h-8 w-8" />
       <p class="mt-2 text-gray-500">กำลังโหลดข้อมูลรายวิชา...</p>
     </div>
 
@@ -288,7 +288,7 @@ onMounted(async () => {
             :disabled="isSubmitting"
             class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-primary-600 px-6 py-3 font-medium text-white transition-colors hover:bg-primary-700 disabled:bg-primary-400"
           >
-            <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="h-5 w-5 animate-spin" />
+            <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-5 w-5" />
             <Icon v-else icon="fluent:save-24-regular" class="h-5 w-5" />
             {{ isSubmitting ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข' }}
           </button>

@@ -153,7 +153,7 @@ import BaseAvatar from '~/components/atoms/BaseAvatar.vue'
 
         <!-- Loading -->
         <div v-if="isLoading && !showInviteModal" class="text-center py-10">
-            <Icon icon="svg-spinners:ring-resize" class="w-10 h-10 mx-auto text-blue-500" />
+            <CommonLoadingRing class="w-10 h-10 mx-auto" />
         </div>
 
         <!-- List -->
@@ -222,7 +222,7 @@ import BaseAvatar from '~/components/atoms/BaseAvatar.vue'
                     <!-- Results -->
                     <div class="flex-1 overflow-y-auto min-h-[200px] border rounded-lg p-2 bg-gray-50 dark:bg-gray-900/50">
                         <div v-if="isSearching" class="text-center py-4">
-                            <Icon icon="svg-spinners:ring-resize" class="w-6 h-6 mx-auto text-blue-500" />
+                            <CommonLoadingRing class="w-6 h-6 mx-auto" />
                         </div>
                         <div v-else-if="searchResults.length > 0" class="space-y-2">
                             <div v-for="user in searchResults" :key="user.id" class="flex items-center justify-between p-2 bg-white dark:bg-gray-800 rounded shadow-sm hover:shadow-md transition-shadow">

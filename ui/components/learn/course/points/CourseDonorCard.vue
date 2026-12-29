@@ -278,7 +278,7 @@ onUnmounted(clearReceiveTimers)
           :class="!disabledReason && !loading && 'claim-btn-pulse'"
           @click="openReceiveModal"
         >
-          <Icon v-if="loading" icon="svg-spinners:ring-resize" class="h-4 w-4" />
+          <CommonLoadingRing v-if="loading" tone="current" class="h-4 w-4" />
           <Icon v-else icon="fluent:gift-24-filled" class="h-4 w-4" />
           <span>{{ loading ? 'กำลัง...' : 'รับแต้ม' }}</span>
         </button>

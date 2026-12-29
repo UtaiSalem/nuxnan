@@ -69,7 +69,7 @@ const save = async () => {
           </button>
           <button @click="save" :disabled="isSaving"
             class="min-h-[44px] sm:min-h-0 px-3 py-1 text-xs bg-yellow-400 text-yellow-900 font-bold rounded-lg hover:bg-yellow-300 disabled:opacity-50 transition-colors flex items-center gap-1">
-            <Icon :icon="isSaving ? 'svg-spinners:180-ring-with-bg' : 'fluent:save-24-filled'" class="w-3 h-3" />
+            <CommonLoadingRing :loading="isSaving" icon="fluent:save-24-filled" tone="current" class="w-3 h-3" />
             บันทึก
           </button>
         </div>

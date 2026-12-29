@@ -161,7 +161,7 @@ onMounted(fetchSuspensions)
     <!-- List -->
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-hopeui border border-slate-100 dark:border-slate-700 overflow-hidden">
       <div v-if="isLoading" class="p-8 text-center">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-8 h-8 mx-auto" />
         <p class="text-slate-500 mt-2">กำลังโหลดข้อมูล...</p>
       </div>
 
@@ -205,7 +205,7 @@ onMounted(fetchSuspensions)
               :disabled="restoringId === u.id"
               class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-2 bg-green-500 hover:bg-green-600 rounded-xl text-sm text-white disabled:opacity-50"
             >
-              <Icon v-if="restoringId === u.id" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-if="restoringId === u.id" tone="current" class="w-4 h-4" />
               <Icon v-else icon="fluent:arrow-undo-24-regular" class="w-4 h-4" />
               ยกเลิกระงับ
             </button>

@@ -525,7 +525,7 @@ onUnmounted(() => {
                     v-if="isProcessing" 
                     class="absolute inset-0 bg-black/60 flex flex-col items-center justify-center"
                   >
-                    <Icon icon="fluent:spinner-ios-20-regular" class="w-10 h-10 text-white animate-spin mb-2" />
+                    <CommonLoadingRing tone="current" class="w-10 h-10 text-white mb-2" />
                     <p class="text-white text-sm">กำลังประมวลผล...</p>
                   </div>
                   
@@ -612,7 +612,7 @@ onUnmounted(() => {
                     : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
                 ]"
               >
-                <Icon v-if="isProcessing" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isProcessing" tone="current" class="w-4 h-4" />
                 <Icon v-else :icon="currentTypeConfig?.icon || 'fluent:send-24-regular'" class="w-4 h-4" />
                 {{ isProcessing ? 'กำลังประมวลผล...' : 'ดำเนินการ' }}
               </button>

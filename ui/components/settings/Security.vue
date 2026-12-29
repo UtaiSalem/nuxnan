@@ -138,7 +138,7 @@ async function updatePassword() {
                 :disabled="isLoading"
                 class="min-h-[44px] sm:min-h-0 px-6 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl font-medium shadow-lg hover:shadow-orange-500/30 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
             >
-                <Icon v-if="isLoading" icon="svg-spinners:ring-resize" />
+                <CommonLoadingRing v-if="isLoading" tone="current" />
                 <Icon v-else icon="fluent:save-24-regular" class="w-4 h-4" />
                 <span>เปลี่ยนรหัสผ่าน</span>
             </button>

@@ -140,7 +140,7 @@
             <!-- Grades Tab -->
             <div v-if="activeTab === 'grades'" class="space-y-4">
               <div v-if="loadingGrades" class="flex flex-col items-center justify-center py-20">
-                <div class="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent mb-4"></div>
+                <CommonLoadingRing class="h-10 w-10 mb-4" />
                 <p class="text-gray-500">กำลังโหลดผลการเรียน...</p>
               </div>
               <div v-else-if="grades.length === 0" class="text-center py-20 bg-gray-50 dark:bg-gray-900/30 rounded-2xl">
@@ -177,7 +177,7 @@
             <!-- Attendance Tab -->
             <div v-if="activeTab === 'attendance'" class="space-y-8">
               <div v-if="loadingAttendance" class="flex flex-col items-center justify-center py-20">
-                <div class="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent mb-4"></div>
+                <CommonLoadingRing class="h-10 w-10 mb-4" />
               </div>
               <div v-else>
                 <!-- Summary -->
@@ -240,7 +240,7 @@
             <!-- Fees Tab -->
             <div v-if="activeTab === 'fees'" class="space-y-6">
               <div v-if="loadingFees" class="flex justify-center py-20">
-                <div class="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent"></div>
+                <CommonLoadingRing class="h-10 w-10" />
               </div>
               <div v-else>
                 <!-- Fee Summary -->

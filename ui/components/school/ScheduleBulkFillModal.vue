@@ -361,7 +361,7 @@ const getSlotSummaryByIndex = (index: number) => {
             @click="submit"
             class="min-h-[44px] px-6 py-2.5 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto text-center flex items-center justify-center gap-2"
           >
-            <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
             <span>สร้าง {{ validSlots.length }} คาบ</span>
           </button>
         </template>

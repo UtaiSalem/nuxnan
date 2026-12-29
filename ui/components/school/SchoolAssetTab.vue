@@ -34,7 +34,7 @@
 
     <!-- Assets Grid -->
     <div v-if="loadingAssets" class="flex justify-center py-12">
-      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+      <CommonLoadingRing class="h-8 w-8" />
     </div>
 
     <div v-else class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">

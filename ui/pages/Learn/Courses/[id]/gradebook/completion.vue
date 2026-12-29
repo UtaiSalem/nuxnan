@@ -308,7 +308,7 @@ const gradeOptions = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']
                 :disabled="isProcessing"
                 class="min-h-[44px] sm:min-h-0 inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50"
               >
-                <Icon :icon="isProcessing ? 'heroicons:arrow-path' : 'heroicons:calculator'" :class="['w-4 h-4 mr-2', isProcessing && 'animate-spin']" />
+                <CommonLoadingRing :loading="isProcessing" icon="heroicons:calculator" tone="current" class="w-4 h-4 mr-2" />
                 {{ isProcessing ? 'กำลังเริ่ม...' : 'เริ่มออกเกรด' }}
               </button>
             </template>
@@ -413,7 +413,7 @@ const gradeOptions = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']
 
       <!-- Loading -->
       <div v-if="isLoading" class="flex justify-center py-12">
-        <Icon icon="heroicons:arrow-path" class="w-8 h-8 animate-spin text-primary-600" />
+        <CommonLoadingRing class="w-8 h-8" />
       </div>
 
       <template v-else>
@@ -717,7 +717,7 @@ const gradeOptions = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']
                 :disabled="isProcessing"
                 class="min-h-[44px] sm:min-h-0 flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
               >
-                <Icon v-if="isProcessing" icon="heroicons:arrow-path" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isProcessing" tone="current" class="w-4 h-4" />
                 {{ isProcessing ? 'กำลังประกาศ...' : 'ประกาศ' }}
               </button>
             </div>
@@ -751,7 +751,7 @@ const gradeOptions = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']
                 :disabled="isProcessing"
                 class="min-h-[44px] sm:min-h-0 flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-purple-600 rounded-lg hover:bg-purple-700 disabled:opacity-50"
               >
-                <Icon v-if="isProcessing" icon="heroicons:arrow-path" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isProcessing" tone="current" class="w-4 h-4" />
                 {{ isProcessing ? 'กำลังปิดเกรด...' : 'ปิดเกรด' }}
               </button>
             </div>
@@ -819,7 +819,7 @@ const gradeOptions = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']
                 :disabled="!editGradeForm.reason || isProcessing"
                 class="min-h-[44px] sm:min-h-0 flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50"
               >
-                <Icon v-if="isProcessing" icon="heroicons:arrow-path" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isProcessing" tone="current" class="w-4 h-4" />
                 {{ isProcessing ? 'กำลังบันทึก...' : 'บันทึก' }}
               </button>
             </div>
@@ -836,7 +836,7 @@ const gradeOptions = ['A', 'B+', 'B', 'C+', 'C', 'D+', 'D', 'F']
       >
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-4 sm:p-6 flex flex-col items-center gap-3 max-w-sm mx-4 border border-gray-200 dark:border-gray-700">
           <div class="relative">
-            <Icon icon="heroicons:arrow-path" class="w-12 h-12 text-primary-600 animate-spin" />
+            <CommonLoadingRing class="w-12 h-12" />
           </div>
           <p class="text-sm font-medium text-gray-900 dark:text-white text-center">
             {{ processingMessage || 'กำลังประมวลผล...' }}

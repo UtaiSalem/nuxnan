@@ -214,7 +214,8 @@ const roleLabel: Record<string, string> = { admin: 'หัวหน้า', memb
       </button>
 
       <!-- Group options -->
-      <div v-if="isLoading" class="px-3 py-3 text-center text-xs text-gray-500">
+      <div v-if="isLoading" class="flex items-center justify-center gap-2 px-3 py-3 text-center text-xs text-gray-500">
+        <CommonLoadingRing class="w-4 h-4" />
         กำลังโหลด...
       </div>
       <div v-else-if="postable.length === 0" class="px-3 py-3 text-center text-xs text-gray-500">

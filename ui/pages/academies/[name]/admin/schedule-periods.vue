@@ -321,7 +321,7 @@ const getPeriodTypeName = (type: string) => {
   <div>
     <!-- Loading -->
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-12 w-12" />
     </div>
 
     <div v-else>
@@ -520,7 +520,7 @@ const getPeriodTypeName = (type: string) => {
             ยกเลิก
           </button>
           <button @click="saveForm" :disabled="isSubmitting" type="button" class="min-h-[44px] px-6 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto flex items-center justify-center gap-2">
-            <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-filled" class="animate-spin w-5 h-5" />
+            <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
             บันทึกข้อมูล
           </button>
         </div>

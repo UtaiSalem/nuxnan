@@ -176,10 +176,7 @@ const canEdit = computed(() => {
         </button>
         <button @click="save" :disabled="isSubmitting"
                 class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition-colors disabled:opacity-50 flex items-center gap-1.5">
-          <svg v-if="isSubmitting" class="w-4 h-4 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-          </svg>
+          <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-4 h-4 text-white" />
           บันทึก
         </button>
       </div>

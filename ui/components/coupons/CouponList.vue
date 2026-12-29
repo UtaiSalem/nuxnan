@@ -61,7 +61,7 @@
     </div>
 
     <div class="loading-state" v-if="isLoading">
-      <div class="spinner"></div>
+      <CommonLoadingRing class="w-10 h-10 mx-auto mb-5" />
       <p>กำลังโหลด...</p>
     </div>
   </div>
@@ -309,20 +309,6 @@ async function loadStatistics() {
 .loading-state {
   text-align: center;
   padding: 60px 20px;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #e5e7eb;
-  border-top-color: #6366f1;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin: 0 auto 20px;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
 }
 
 .loading-state p {
