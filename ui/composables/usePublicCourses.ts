@@ -18,7 +18,7 @@ export type PublicCourseListParams = { q?: string; academy_id?: number; active_c
 export const usePublicCourses = () => {
   const config = useRuntimeConfig()
   const base = String(config.public.apiBase || '').replace(/\/$/, '')
-  const request = <T>(path: string, query?: Record<string, any>) => $fetch<T>(`${base}${path}`, { query })
+  const request = <T>(path: string, query?: Record<string, any>) => $fetch<T>(`${base}${path}`, { query, retry: 0 })
   return {
     list: (params: PublicCourseListParams = {}) => request<PublicCourseListResponse>('/api/public/courses', Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== ''))),
     detail: (slugOrId: string | number) => request<PublicCourseDetailResponse>(`/api/public/courses/${encodeURIComponent(String(slugOrId))}`),

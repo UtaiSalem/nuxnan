@@ -79,6 +79,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('guest-campaign-track', static fn (Request $request) => Limit::perMinute((int) config('campaign.guest.rate_limits.track_per_minute', 60))->by('guest-campaign-track|'.$request->ip()));
         RateLimiter::for('guest-campaign-resubmit-request', static fn (Request $request) => Limit::perHour((int) config('campaign.guest.rate_limits.requests_per_hour', 20))->by('guest-campaign-resubmit-request|'.$request->ip()));
 
+        RateLimiter::for('public-discovery', static fn (Request $request) => Limit::perMinute(max(1, (int) config('platform.public_discovery.per_minute', 60)))->by('public-discovery|'.$request->ip()));
+
         Schema::defaultStringLength(191);
         Gate::policy(Course::class, CoursePolicy::class);
         Gate::policy(CourseDonate::class, CourseDonatePolicy::class);
