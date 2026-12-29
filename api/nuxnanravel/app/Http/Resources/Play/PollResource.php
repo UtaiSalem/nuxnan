@@ -64,7 +64,8 @@ class PollResource extends JsonResource
                 'is_liked' => auth()->check() ? $this->likes()->where('user_id', auth()->id())->exists() : false,
                 'is_disliked' => auth()->check() ? $this->dislikes()->where('user_id', auth()->id())->exists() : false,
             ],
-            'comments' => PollCommentResource::collection($this->whenLoaded('comments')),
+            // ใหม่สุดขึ้นก่อน ตรงกับการ์ดโพลที่ใส่ความเห็นที่เพิ่งส่งไว้บนสุด
+            'comments' => PollCommentResource::collection($this->whenLoaded('comments', fn () => $this->comments->sortByDesc('id')->values())),
         ];
     }
 

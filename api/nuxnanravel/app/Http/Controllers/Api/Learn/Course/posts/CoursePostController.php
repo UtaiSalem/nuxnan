@@ -12,6 +12,7 @@ use App\Models\CoursePost;
 use App\Models\CoursePostImage;
 use App\Models\Poll;
 use App\Models\User;
+use App\Services\CoursePostService;
 use App\Services\Feed\CourseBoardAccess;
 use App\Services\PointsService;
 use Illuminate\Http\Request;
@@ -365,7 +366,7 @@ class CoursePostController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Course $course, CoursePost $course_post)
+    public function destroy(Course $course, CoursePost $course_post, CoursePostService $posts)
     {
         // Authorization check: only post owner or course admin can delete
         $user = auth()->user();
@@ -380,48 +381,7 @@ class CoursePostController extends Controller
         }
 
         try {
-
-            // Delete post images
-            foreach ($course_post->post_images as $cp_image) {
-
-                $cp_image->image_comments->each(function ($img_comment) {
-                    $img_comment->liked()->detach();
-                    $img_comment->disliked()->detach();
-
-                    $img_comment->delete();
-                });
-
-                $cp_image->postImageLikes()->detach();
-                $cp_image->postImageDislikes()->detach();
-
-                Storage::disk('public')->delete('images/courses/posts/'.$cp_image->filename);
-                $cp_image->delete();
-            }
-
-            // Delete post likes and dislikes
-            $course_post->post_likes()->delete();
-            $course_post->post_dislikes()->delete();
-            // $course_post->likedPosts()->detach();
-            // $course_post->dislikedPosts()->detach();
-
-            // Delete post comments
-            foreach ($course_post->post_comments as $comment) {
-                // Delete comment images if any
-                foreach ($comment->postCommentImages as $commentImage) {
-                    Storage::disk('public')->delete('images/courses/posts/comments/'.$commentImage->filename);
-                    $commentImage->delete();
-                }
-
-                $comment->comment_likes()->detach();
-                $comment->comment_dislikes()->detach();
-
-                $comment->delete();
-            }
-
-            // Delete the activity associated with the post
-            $course_post->activity()->delete();
-            // Finally, delete the post itself
-            $course_post->delete();
+            $posts->deletePost($course_post);
 
             return response()->json([
                 'success' => true,

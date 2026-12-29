@@ -147,6 +147,7 @@ class StorePostRequest extends FormRequest
             'poll_title.required_if' => 'กรุณาระบุคำถามสำหรับโพล / Please provide poll question',
             'poll_options.required_if' => 'กรุณาระบุตัวเลือกสำหรับโพล / Please provide poll options',
             'poll_options.min' => 'ต้องมีตัวเลือกอย่างน้อย 2 ข้อ / At least 2 options required',
+            'poll_max_votes.*' => 'จำนวนคนโหวตสูงสุดต้องเป็นจำนวนเต็มตั้งแต่ 1 ขึ้นไป / Maximum votes must be a whole number of at least 1',
         ];
     }
 

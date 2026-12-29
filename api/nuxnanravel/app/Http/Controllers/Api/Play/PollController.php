@@ -12,7 +12,9 @@ use App\Models\CoursePost;
 use App\Models\Poll;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\CoursePostService;
 use App\Services\PointsService;
+use App\Services\PostService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -191,7 +193,7 @@ class PollController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Poll $poll)
+    public function destroy(Poll $poll, PostService $posts, CoursePostService $coursePosts)
     {
         // Check if user owns this poll
         if ($poll->user_id !== auth()->id()) {
@@ -222,15 +224,25 @@ class PollController extends Controller
             // Delete poll comments
             $poll->comments()->delete();
 
-            // Update any posts that reference this poll
-            Post::where('poll_id', $poll->id)->update(['poll_id' => null]);
-            CoursePost::where('poll_id', $poll->id)->update(['poll_id' => null]);
-
             // Delete activities associated with this poll
             $poll->activities()->delete();
 
             // Delete the poll itself
             $poll->delete();
+
+            // ฟีดแสดงโพสต์แบบโพลเป็นการ์ดโพลใบเดียว ถ้าไม่ลบโพสต์ด้วย โพสต์ที่ไม่มีโพลจะกลับมาเมื่อโหลดใหม่
+            // ทำท้ายสุดเพราะลบไฟล์รูปด้วย ไฟล์กู้คืนพร้อม transaction ไม่ได้
+            $carriesPoll = ['poll_id' => $poll->id, 'user_id' => $poll->user_id];
+            foreach (Post::where($carriesPoll)->get() as $post) {
+                $posts->deletePost($post);
+            }
+            foreach (CoursePost::where($carriesPoll)->get() as $post) {
+                $coursePosts->deletePost($post);
+            }
+
+            // โพสต์ของคนอื่นที่อ้างโพลนี้ไม่ใช่ของเจ้าของโพล จึงแค่ถอดโพลออก
+            Post::where('poll_id', $poll->id)->update(['poll_id' => null]);
+            CoursePost::where('poll_id', $poll->id)->update(['poll_id' => null]);
 
             DB::commit();
 
