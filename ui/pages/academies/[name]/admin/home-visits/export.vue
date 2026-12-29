@@ -217,7 +217,7 @@ const statusOptions = [
             :disabled="isExporting"
             class="min-h-[44px] sm:min-h-0 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2"
           >
-            <Icon v-if="isExporting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isExporting" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:arrow-download-24-regular" class="w-5 h-5" />
             <span>{{ isExporting ? 'กำลังส่งออก...' : 'ส่งออกข้อมูล' }}</span>
           </button>

@@ -84,7 +84,7 @@ const handleSelectRoom = (link: string) => {
         <!-- Loading Overlay -->
         <div v-if="isNavigating" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex items-center justify-center">
             <div class="text-center">
-                <div class="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                <CommonLoadingRing class="w-16 h-16 mx-auto mb-4" />
                 <p class="text-purple-600 font-medium">กำลังโหลด...</p>
             </div>
         </div>
@@ -140,7 +140,7 @@ const handleSelectRoom = (link: string) => {
 
             <!-- Loading State -->
             <div v-if="isLoading" class="flex justify-center my-12">
-                <div class="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+                <CommonLoadingRing class="w-12 h-12" />
             </div>
 
             <template v-else>

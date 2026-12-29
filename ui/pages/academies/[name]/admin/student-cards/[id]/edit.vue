@@ -132,7 +132,7 @@ const sections = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
 <template>
   <div>
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else class="space-y-6">
@@ -329,7 +329,7 @@ const sections = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
             :disabled="isSaving"
             class="min-h-[44px] sm:min-h-0 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2"
           >
-            <div v-if="isSaving" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+            <CommonLoadingRing v-if="isSaving" tone="current" class="h-4 w-4 text-white" />
             <span>{{ isSaving ? 'กำลังบันทึก...' : 'บันทึก' }}</span>
           </button>
         </div>

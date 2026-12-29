@@ -124,7 +124,7 @@ const onDetach = async () => {
           hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50"
         @click="onDetach"
       >
-        <Icon v-if="isSubmitting" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+        <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-4 h-4" />
         <Icon v-else icon="mdi:link-off" class="w-4 h-4" />
         ถอนออกจากสังกัด
       </button>
@@ -160,7 +160,7 @@ const onDetach = async () => {
             class="min-h-[44px] sm:min-h-0 w-full sm:w-auto flex-shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
             @click="onAttach"
           >
-            <Icon v-if="isSubmitting" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+            <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-4 h-4" />
             <Icon v-else icon="mdi:link-variant" class="w-4 h-4" />
             เพิ่มเข้าสังกัด
           </button>

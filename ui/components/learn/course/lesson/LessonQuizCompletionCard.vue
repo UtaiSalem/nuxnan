@@ -191,11 +191,7 @@ const runStep = (key: StepKey) => {
                 ? 'bg-blue-500 text-white'
                 : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'"
             >
-              <Icon
-                v-if="step.key === 'mark-complete' && togglingProgress"
-                icon="eos-icons:bubble-loading"
-                class="w-5 h-5"
-              />
+              <CommonLoadingRing v-if="step.key === 'mark-complete' && togglingProgress" tone="current" class="w-5 h-5" />
               <Icon v-else :icon="step.icon" class="w-6 h-6" />
             </div>
 

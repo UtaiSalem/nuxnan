@@ -48,7 +48,7 @@
         <!-- Results List -->
         <div class="flex-1 overflow-y-auto p-2">
           <div v-if="isLoadingAvailableMembers" class="flex justify-center p-8">
-            <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"></div>
+            <CommonLoadingRing class="h-8 w-8" />
           </div>
           <div v-else-if="availableMembers.length === 0" class="flex flex-col items-center justify-center p-8 text-gray-500">
             <Icon icon="fluent:search-24-regular" class="mb-2 h-8 w-8 opacity-50" />
@@ -90,7 +90,7 @@
             ยกเลิก
           </button>
           <button type="button" class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-primary-600 px-6 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-50" :disabled="selectedMemberIds.length === 0 || isSubmitting" @click="submitMembers">
-            <span v-if="isSubmitting" class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+            <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-4 w-4 text-white" />
             <span>เพิ่ม {{ selectedMemberIds.length }} คน</span>
           </button>
         </div>

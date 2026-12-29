@@ -355,7 +355,7 @@ watch(() => props.viewMode, (val) => {
                     <option value="">เลือกกลุ่ม...</option>
                     <option v-for="g in availableGroups" :key="g.id" :value="g.id">{{ g.name }}</option>
                   </select>
-                  <Icon v-if="assigningMemberId === member.id" icon="svg-spinners:ring-resize" class="w-4 h-4 text-blue-500" />
+                  <CommonLoadingRing v-if="assigningMemberId === member.id" class="w-4 h-4" />
                 </template>
                 <span v-else>{{ getMemberGroup(member) }}</span>
               </div>
@@ -568,7 +568,7 @@ watch(() => props.viewMode, (val) => {
                       <option value="">เลือกกลุ่ม...</option>
                       <option v-for="g in availableGroups" :key="g.id" :value="g.id">{{ g.name }}</option>
                     </select>
-                    <Icon v-if="assigningMemberId === member.id" icon="svg-spinners:ring-resize" class="w-4 h-4 text-blue-500" />
+                    <CommonLoadingRing v-if="assigningMemberId === member.id" class="w-4 h-4" />
                   </div>
                 </template>
                 <span v-else class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 text-sm text-gray-700 dark:text-gray-300">

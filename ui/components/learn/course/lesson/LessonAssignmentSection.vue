@@ -411,7 +411,7 @@ const formatDate = (date: string) => {
         </h4>
 
         <div v-if="isFetchingAnswers" class="py-8 flex justify-center">
-            <Icon icon="eos-icons:loading" class="w-8 h-8 text-green-500" />
+            <CommonLoadingRing class="w-8 h-8" />
         </div>
         
         <div v-else-if="allAnswers.length === 0" class="text-center py-8 bg-gray-50 dark:bg-gray-800 rounded-xl border border-dashed border-gray-300 dark:border-gray-700">
@@ -487,7 +487,7 @@ const formatDate = (date: string) => {
                             class="min-h-[44px] sm:min-h-0 p-1 px-3 text-xs font-bold text-white bg-green-500 rounded-lg hover:bg-green-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex flex-shrink-0 items-center gap-1 whitespace-nowrap"
                             title="บันทึกคะแนน"
                         >
-                            <Icon v-if="answer.isUpdating" icon="eos-icons:loading" class="w-4 h-4 animate-spin" />
+                            <CommonLoadingRing v-if="answer.isUpdating" tone="current" class="w-4 h-4" />
                             <Icon v-else icon="fluent:save-24-regular" class="w-4 h-4" />
                             บันทึก
                         </button>
@@ -674,11 +674,7 @@ const formatDate = (date: string) => {
           :disabled="isSubmitting || (!answerContent.trim() && answerFiles.length === 0 && existingImages.length === 0 && answerAttachments.length === 0 && existingAttachments.length === 0)"
           class="mt-4 w-full px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-500 text-white font-semibold rounded-xl hover:from-green-600 hover:to-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg hover:shadow-xl flex items-center justify-center gap-2"
         >
-          <Icon
-            :icon="isSubmitting ? 'fluent:spinner-ios-20-regular' : 'fluent:send-24-filled'"
-            class="w-5 h-5"
-            :class="isSubmitting && 'animate-spin'"
-          />
+          <CommonLoadingRing :loading="isSubmitting" icon="fluent:send-24-filled" tone="current" class="w-5 h-5" />
           {{ isSubmitting ? 'กำลังบันทึก...' : (isEditing ? 'บันทึกการแก้ไข' : 'ส่งคำตอบ') }}
         </button>
       </div>

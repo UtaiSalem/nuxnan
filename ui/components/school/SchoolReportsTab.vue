@@ -55,7 +55,7 @@
 
       <!-- Widgets Grid -->
       <div v-if="loadingWidgets" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -158,7 +158,7 @@
       </div>
 
       <div v-if="loadingReports" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -189,7 +189,7 @@
                 :disabled="!!exportingKey"
                 class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-xs px-2 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Icon v-if="exportingKey === `${report.id}:pdf`" icon="heroicons:arrow-path" class="h-3.5 w-3.5 animate-spin" />
+                <CommonLoadingRing v-if="exportingKey === `${report.id}:pdf`" tone="current" class="h-3.5 w-3.5" />
                 PDF
               </button>
               <button
@@ -197,7 +197,7 @@
                 :disabled="!!exportingKey"
                 class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-xs px-2 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <Icon v-if="exportingKey === `${report.id}:excel`" icon="heroicons:arrow-path" class="h-3.5 w-3.5 animate-spin" />
+                <CommonLoadingRing v-if="exportingKey === `${report.id}:excel`" tone="current" class="h-3.5 w-3.5" />
                 Excel
               </button>
             </div>
@@ -252,11 +252,7 @@
             :disabled="!!quickBusy"
             class="min-h-[44px] p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl hover:border-primary-400 hover:shadow-md transition-all text-left disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Icon
-              :icon="quickBusy === quick.id ? 'heroicons:arrow-path' : quick.icon"
-              class="h-8 w-8 text-primary-500 mb-2"
-              :class="{ 'animate-spin': quickBusy === quick.id }"
-            />
+            <CommonLoadingRing :loading="quickBusy === quick.id" :icon="quick.icon" class="h-8 w-8 text-primary-500 mb-2" />
             <p class="font-medium text-gray-900 dark:text-white text-sm">{{ quick.name }}</p>
           </button>
         </div>
@@ -277,7 +273,7 @@
       </div>
 
       <div v-if="loadingSaved" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else-if="savedReports.length === 0" class="text-center py-12 text-gray-500">
@@ -332,21 +328,21 @@
               :disabled="!!exportingKey"
               class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-xs px-3 py-1.5 bg-red-100 text-red-700 rounded hover:bg-red-200 disabled:opacity-50"
             >
-              <Icon v-if="exportingKey === `sr:${report.id}:pdf`" icon="heroicons:arrow-path" class="h-3.5 w-3.5 animate-spin" /> PDF
+              <CommonLoadingRing v-if="exportingKey === `sr:${report.id}:pdf`" tone="current" class="h-3.5 w-3.5" /> PDF
             </button>
             <button
               @click="exportSaved(report, 'excel')"
               :disabled="!!exportingKey"
               class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-xs px-3 py-1.5 bg-green-100 text-green-700 rounded hover:bg-green-200 disabled:opacity-50"
             >
-              <Icon v-if="exportingKey === `sr:${report.id}:excel`" icon="heroicons:arrow-path" class="h-3.5 w-3.5 animate-spin" /> Excel
+              <CommonLoadingRing v-if="exportingKey === `sr:${report.id}:excel`" tone="current" class="h-3.5 w-3.5" /> Excel
             </button>
             <button
               @click="exportSaved(report, 'csv')"
               :disabled="!!exportingKey"
               class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 text-xs px-3 py-1.5 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 rounded hover:bg-gray-200 disabled:opacity-50"
             >
-              <Icon v-if="exportingKey === `sr:${report.id}:csv`" icon="heroicons:arrow-path" class="h-3.5 w-3.5 animate-spin" /> CSV
+              <CommonLoadingRing v-if="exportingKey === `sr:${report.id}:csv`" tone="current" class="h-3.5 w-3.5" /> CSV
             </button>
             <button
               @click="deleteReport(report)"
@@ -375,7 +371,7 @@
 
         <div class="p-4 overflow-auto">
           <div v-if="loadingView" class="flex justify-center py-8">
-            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+            <CommonLoadingRing class="h-8 w-8" />
           </div>
           <div v-else-if="viewRows.length === 0" class="text-center py-10 text-gray-500">
             <Icon icon="heroicons:inbox" class="h-10 w-10 mx-auto mb-2 text-gray-300" />
@@ -414,7 +410,7 @@
       </div>
 
       <div v-if="loadingSchedules" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else-if="schedules.length === 0" class="text-center py-12 text-gray-500">
@@ -543,7 +539,7 @@
             :disabled="savingSchedule"
             class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Icon v-if="savingSchedule" icon="heroicons:arrow-path" class="h-5 w-5 animate-spin" />
+            <CommonLoadingRing v-if="savingSchedule" tone="current" class="h-5 w-5" />
             {{ editingScheduleId ? 'บันทึก' : 'ตั้งเวลา' }}
           </button>
         </div>
@@ -589,7 +585,7 @@
             :disabled="savingDef"
             class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Icon v-if="savingDef" icon="heroicons:arrow-path" class="h-5 w-5 animate-spin" />
+            <CommonLoadingRing v-if="savingDef" tone="current" class="h-5 w-5" />
             บันทึก
           </button>
         </div>
@@ -654,7 +650,7 @@
             :disabled="creatingReport"
             class="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary-500 text-white hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Icon v-if="creatingReport" icon="heroicons:arrow-path" class="h-5 w-5 animate-spin" />
+            <CommonLoadingRing v-if="creatingReport" tone="current" class="h-5 w-5" />
             สร้างรายงาน
           </button>
         </div>
@@ -690,7 +686,7 @@
       </div>
 
       <div v-if="loadingAnalytics" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -780,7 +776,7 @@
       </div>
 
       <div v-if="loadingKpis" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="overflow-x-auto">

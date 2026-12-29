@@ -153,7 +153,7 @@ const handleCreateStore = async () => {
   <div class="px-4 sm:px-0">
     <!-- Loading -->
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else class="space-y-6">
@@ -331,7 +331,7 @@ const handleCreateStore = async () => {
               :disabled="isSaving || !storeForm.name"
               class="w-full py-3 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
             >
-              <div v-if="isSaving" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+              <CommonLoadingRing v-if="isSaving" tone="current" class="h-4 w-4 text-white" />
               <Icon v-else icon="fluent:store-microsoft-24-regular" class="w-5 h-5" />
               {{ isSaving ? 'กำลังสร้าง...' : 'สร้างร้านค้า' }}
             </button>

@@ -293,7 +293,7 @@ function exportMembers() {
     <!-- Members View -->
     <div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
       <div v-if="loading" class="flex justify-center items-center py-12">
-        <UIcon name="i-heroicons-arrow-path" class="w-8 h-8 animate-spin text-primary-500" />
+        <CommonLoadingRing class="w-8 h-8" />
       </div>
 
       <template v-else>

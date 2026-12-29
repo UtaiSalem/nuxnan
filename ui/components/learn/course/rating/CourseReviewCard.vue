@@ -141,7 +141,7 @@ const handleDelete = async () => {
               :disabled="isDeleting"
               class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              <Icon v-if="isDeleting" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+              <CommonLoadingRing v-if="isDeleting" tone="current" class="w-4 h-4" />
               ลบรีวิว
             </button>
           </div>

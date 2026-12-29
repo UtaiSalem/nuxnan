@@ -369,7 +369,7 @@ watch(activeTab, (newTab) => {
 
       <div class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <div v-if="isLoading" class="p-8 text-center">
-          <Icon icon="fluent:spinner-ios-20-regular" class="mx-auto h-8 w-8 animate-spin text-primary-600" />
+          <CommonLoadingRing class="mx-auto h-8 w-8" />
           <p class="mt-2 text-gray-500">กำลังโหลดข้อมูล...</p>
         </div>
 
@@ -444,10 +444,7 @@ watch(activeTab, (newTab) => {
                   class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-900/30 sm:min-h-0 sm:min-w-0"
                   title="ลบ"
                 >
-                  <Icon
-                    :icon="deletingId === course.id ? 'fluent:spinner-ios-20-regular' : 'fluent:delete-24-regular'"
-                    :class="['h-5 w-5', deletingId === course.id && 'animate-spin']"
-                  />
+                  <CommonLoadingRing :loading="deletingId === course.id" icon="fluent:delete-24-regular" tone="current" class="h-5 w-5" />
                 </button>
               </div>
             </div>
@@ -480,7 +477,7 @@ watch(activeTab, (newTab) => {
               :disabled="isLoadingMore"
               class="min-h-[44px] sm:min-h-0 flex items-center gap-2 rounded-xl bg-primary-50 px-4 sm:px-6 py-2.5 font-medium text-primary-600 transition-colors disabled:opacity-50 hover:bg-primary-100 dark:bg-primary-900/30 dark:text-primary-400 dark:hover:bg-primary-900/50"
             >
-              <Icon v-if="isLoadingMore" icon="fluent:spinner-ios-20-regular" class="h-5 w-5 animate-spin" />
+              <CommonLoadingRing v-if="isLoadingMore" tone="current" class="h-5 w-5" />
               <Icon v-else icon="fluent:arrow-download-24-regular" class="h-5 w-5" />
               <span v-if="isLoadingMore">กำลังโหลด...</span>
               <span v-else>โหลดเพิ่มเติม ({{ courses.length }}/{{ totalCourses }})</span>
@@ -542,7 +539,7 @@ watch(activeTab, (newTab) => {
             :disabled="isMarketLoadingMore"
             class="flex items-center gap-2 rounded-xl bg-violet-50 px-4 sm:px-8 py-3 font-bold text-violet-600 transition-all hover:bg-violet-100 dark:bg-violet-900/30 dark:text-violet-200"
           >
-            <Icon v-if="isMarketLoadingMore" icon="fluent:spinner-ios-20-regular" class="h-5 w-5 animate-spin" />
+            <CommonLoadingRing v-if="isMarketLoadingMore" tone="current" class="h-5 w-5" />
             <Icon v-else icon="fluent:arrow-download-24-regular" class="h-5 w-5" />
             <span>{{ isMarketLoadingMore ? 'กำลังโหลด...' : 'ดูเพิ่มเติม' }}</span>
           </button>

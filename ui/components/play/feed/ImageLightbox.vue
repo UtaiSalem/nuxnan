@@ -510,7 +510,7 @@ const formatTime = (dateString) => {
               <!-- Comments List -->
               <div class="flex-1 overflow-y-auto p-4 space-y-4">
                 <div v-if="isLoadingComments && comments.length === 0" class="flex justify-center py-8">
-                  <Icon icon="fluent:spinner-ios-20-regular" class="w-6 h-6 animate-spin text-vikinger-purple" />
+                  <CommonLoadingRing class="w-6 h-6" />
                 </div>
                 
                 <div v-else-if="comments.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
@@ -567,7 +567,7 @@ const formatTime = (dateString) => {
                   </button>
                   
                   <div v-if="isLoadingComments" class="flex justify-center py-2">
-                    <Icon icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin text-vikinger-purple" />
+                    <CommonLoadingRing class="w-5 h-5" />
                   </div>
                 </template>
               </div>
@@ -593,7 +593,7 @@ const formatTime = (dateString) => {
                       :disabled="!newComment.trim() || isSubmittingComment"
                       class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 p-1 text-vikinger-purple disabled:opacity-50"
                     >
-                      <Icon v-if="isSubmittingComment" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+                      <CommonLoadingRing v-if="isSubmittingComment" tone="current" class="w-5 h-5" />
                       <Icon v-else icon="fluent:send-24-filled" class="w-5 h-5" />
                     </button>
                   </div>

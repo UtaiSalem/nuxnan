@@ -191,11 +191,7 @@ const retry = () => {
               :disabled="isChecking || !tokenInput || !manualSessionId"
               @click="doCheckIn"
             >
-              <Icon
-                v-if="isChecking"
-                icon="fluent:spinner-ios-20-regular"
-                class="w-5 h-5 animate-spin"
-              />
+              <CommonLoadingRing v-if="isChecking" tone="current" class="w-5 h-5" />
               <Icon v-else icon="fluent:person-clock-24-filled" class="w-5 h-5" />
               {{ isChecking ? 'กำลังบันทึก...' : 'เช็คชื่อ' }}
             </button>

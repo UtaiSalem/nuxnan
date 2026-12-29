@@ -340,7 +340,7 @@ defineExpose({ reset })
       class="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3.5 text-base font-bold text-white shadow-sm transition hover:from-indigo-700 hover:to-violet-700 disabled:cursor-not-allowed disabled:from-gray-300 disabled:to-gray-300 disabled:text-gray-500 dark:disabled:from-gray-700 dark:disabled:to-gray-700"
       @click="confirmAndSubmit"
     >
-      <Icon v-if="submitting" icon="svg-spinners:ring-resize" class="h-5 w-5" />
+      <CommonLoadingRing v-if="submitting" tone="current" class="h-5 w-5" />
       <Icon v-else icon="fluent:arrow-swap-24-regular" class="h-5 w-5" />
       {{ submitting ? 'กำลังโอน...' : 'โอนแต้มให้คอร์ส' }}
     </button>

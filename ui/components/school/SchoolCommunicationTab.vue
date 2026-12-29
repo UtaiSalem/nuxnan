@@ -34,7 +34,7 @@
       </div>
 
       <div v-if="loadingAnnouncements" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="space-y-4">
@@ -93,7 +93,7 @@
       </div>
 
       <div v-if="loadingEvents" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -162,7 +162,7 @@
       </div>
 
       <div v-if="loadingMeetings" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else>

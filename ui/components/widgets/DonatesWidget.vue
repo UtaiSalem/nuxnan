@@ -191,7 +191,7 @@ onMounted(() => {
               : 'text-white bg-gradient-to-r from-yellow-500 to-orange-500 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed'
           ]"
         >
-          <Icon v-if="processingId === donate.id" icon="mdi:loading" class="w-3 h-3 animate-spin" />
+          <CommonLoadingRing v-if="processingId === donate.id" tone="current" class="w-3 h-3" />
           <span v-if="processingId === donate.id">กำลัง...</span>
           <span v-else-if="donate.status === 0">รอ</span>
           <span v-else>รับแต้ม</span>

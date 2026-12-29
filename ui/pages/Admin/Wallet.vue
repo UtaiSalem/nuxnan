@@ -250,7 +250,7 @@ onMounted(loadData)
 
       <!-- Tab Content -->
       <div v-if="isLoading" class="py-12 text-center">
-        <Icon icon="mdi:loading" class="w-12 h-12 text-primary-500 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-12 h-12 mx-auto" />
       </div>
       
       <div v-else>

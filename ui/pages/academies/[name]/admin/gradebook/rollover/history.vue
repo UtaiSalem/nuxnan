@@ -176,7 +176,7 @@ function formatDateTime(value: string | null | undefined): string {
     </header>
 
     <div v-if="isLoading" class="flex justify-center py-20">
-      <div class="h-10 w-10 animate-spin rounded-full border-4 border-indigo-500 border-t-transparent" />
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <template v-else>

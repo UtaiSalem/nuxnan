@@ -233,7 +233,7 @@ const formatRange = (start: string, end: string | null) => {
               class="min-h-[44px] sm:min-h-0 mr-2 flex items-center gap-2 px-4 py-2.5 bg-white/15 text-white font-semibold rounded-vikinger transition-all hover:bg-white/25 disabled:opacity-60"
               @click="exportAttendance"
             >
-              <Icon v-if="isExporting" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-if="isExporting" tone="current" class="w-4 h-4" />
               <Icon v-else icon="fluent:arrow-download-24-regular" class="w-4 h-4" />
               ส่งออก Excel
             </button>
@@ -511,7 +511,7 @@ const formatRange = (start: string, end: string | null) => {
             :disabled="isSaving"
             class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-5 py-2 bg-gradient-vikinger text-white text-sm font-semibold rounded-lg shadow-vikinger hover:shadow-vikinger-lg transition-all disabled:opacity-50 disabled:pointer-events-none"
           >
-            <Icon v-if="isSaving" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+            <CommonLoadingRing v-if="isSaving" tone="current" class="w-4 h-4" />
             <Icon v-else icon="fluent:save-24-regular" class="w-4 h-4" />
             บันทึก
           </button>

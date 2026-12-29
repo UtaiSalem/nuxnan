@@ -59,7 +59,7 @@ const onClick = () => {
       </p>
 
       <button :type="'button'" :class="buttonClass" :disabled="loading" @click="onClick">
-        <Icon v-if="loading" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+        <CommonLoadingRing v-if="loading" tone="current" class="w-5 h-5" />
         <Icon v-else :icon="buttonIcon" class="w-5 h-5" />
         {{ buttonLabel }}
       </button>

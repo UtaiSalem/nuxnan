@@ -212,7 +212,7 @@ const commonGradeLevels = [
 <template>
   <div class="px-4 sm:px-0">
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else class="space-y-6">
@@ -468,7 +468,7 @@ const commonGradeLevels = [
                 :disabled="isSaving"
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2 bg-primary-500 hover:bg-primary-600 disabled:bg-gray-400 text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
               >
-                <Icon v-if="isSaving" icon="fluent:spinner-ios-20-filled" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isSaving" tone="current" class="w-5 h-5" />
                 {{ isSaving ? 'กำลังบันทึก...' : (editingClassroom ? 'บันทึก' : 'สร้างห้องเรียน') }}
               </button>
             </div>

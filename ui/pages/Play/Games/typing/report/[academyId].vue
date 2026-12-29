@@ -95,7 +95,7 @@ const chartOptions = {
     </div>
 
     <div v-if="loading" class="flex flex-col items-center justify-center py-40">
-      <Icon icon="eos-icons:loading" class="text-5xl text-primary-500" />
+      <CommonLoadingRing class="text-5xl" />
     </div>
 
     <div v-else-if="error" class="flex flex-col items-center justify-center min-h-64 gap-4 text-slate-400">

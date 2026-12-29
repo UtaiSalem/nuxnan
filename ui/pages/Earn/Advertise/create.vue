@@ -419,7 +419,7 @@ watch(() => authStore.user?.id, async (id) => {
       </div>
 
       <div v-if="isDataLoading" class="flex flex-col items-center justify-center py-20 text-gray-500">
-        <Icon icon="svg-spinners:ring-resize" class="w-12 h-12 text-blue-600 mb-3" />
+        <CommonLoadingRing class="w-12 h-12 mb-3" />
         <p>กำลังโหลดข้อมูลผู้ใช้...</p>
       </div>
 
@@ -720,7 +720,7 @@ watch(() => authStore.user?.id, async (id) => {
                 v-if="transferAccountStatus === 'loading'"
                 class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-6 text-center text-gray-500 dark:border-gray-700 dark:bg-gray-700/30 dark:text-gray-400"
               >
-                <Icon icon="svg-spinners:ring-resize" class="h-7 w-7 text-blue-600 dark:text-blue-400" />
+                <CommonLoadingRing class="h-7 w-7" />
                 <p class="text-sm font-medium">กำลังโหลดข้อมูลบัญชีสำหรับโอนเงิน...</p>
               </div>
 
@@ -918,7 +918,7 @@ watch(() => authStore.user?.id, async (id) => {
                   :disabled="isLoading" 
                   class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl shadow-lg hover:shadow-blue-500/20 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
-                  <Icon v-if="isLoading" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+                  <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
                   <span v-else>ยืนยันสร้างแคมเปญ</span>
                 </button>
                 <button 

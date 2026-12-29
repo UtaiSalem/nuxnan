@@ -20,7 +20,7 @@
           ย้อนกลับ
         </button>
         <button @click="handleConfirm" class="btn-primary" :disabled="isConfirming">
-          <Icon v-if="isConfirming" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin mr-2" />
+          <CommonLoadingRing v-if="isConfirming" tone="current" class="w-5 h-5 mr-2" />
           ยืนยันและนำเข้าทันที
         </button>
       </div>
@@ -29,7 +29,7 @@
     <!-- Processing Screen -->
     <div v-else-if="isProcessing" class="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-12 border border-gray-200 dark:border-gray-700 text-center">
       <div class="max-w-md mx-auto">
-        <Icon icon="fluent:settings-24-regular" class="w-12 h-12 text-primary-500 animate-spin mx-auto mb-4" />
+        <CommonLoadingRing class="w-12 h-12 mx-auto mb-4" />
         <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">กำลังนำเข้าข้อมูล...</h3>
         
         <!-- Progress Bar -->

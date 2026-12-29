@@ -120,7 +120,7 @@ const formatPrice = (price: number) => {
           disabled
           class="w-full py-3.5 bg-gray-100 dark:bg-vikinger-dark-100 text-gray-400 dark:text-gray-500 rounded-xl font-black opacity-50 cursor-wait flex items-center justify-center gap-2"
         >
-          <Icon icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing tone="current" class="w-5 h-5" />
           <span>กำลังตรวจสอบ...</span>
         </button>
 
@@ -142,7 +142,7 @@ const formatPrice = (price: number) => {
             :disabled="isEnrolling"
             class="w-full py-3.5 bg-gradient-to-r from-vikinger-purple to-indigo-600 text-white rounded-xl font-black shadow-lg shadow-vikinger-purple/20 hover:shadow-vikinger-purple/40 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            <Icon v-if="isEnrolling" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+            <CommonLoadingRing v-if="isEnrolling" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:add-24-filled" class="w-5 h-5" />
             <span>{{ isEnrolling ? 'กำลังสมัคร...' : 'สมัครเรียนตอนนี้' }}</span>
           </button>
@@ -180,7 +180,7 @@ const formatPrice = (price: number) => {
               : 'bg-gray-100 dark:bg-vikinger-dark-100 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-vikinger-dark-50'
           ]"
         >
-          <Icon v-if="isTogglingFavorite" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isTogglingFavorite" tone="current" class="w-5 h-5" />
           <Icon v-else :icon="isWishlisted ? 'fluent:heart-24-filled' : 'fluent:heart-24-regular'" class="w-5 h-5" />
           <span>{{ isWishlisted ? 'อยู่ในรายการโปรดแล้ว' : 'เพิ่มในรายการโปรด' }}</span>
         </button>

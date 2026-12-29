@@ -475,7 +475,7 @@ onMounted(async () => {
             </div>
             
             <div v-if="transactionsLoading" class="py-8 text-center">
-              <Icon icon="mdi:loading" class="w-8 h-8 text-amber-500 animate-spin mx-auto" />
+              <CommonLoadingRing class="w-8 h-8 mx-auto" />
             </div>
             
             <div v-else-if="transactions.length > 0" class="space-y-4">
@@ -708,7 +708,7 @@ onMounted(async () => {
               :disabled="isProcessing || !conversionPreview.isValid"
               @click="handleConvert"
             >
-              <Icon v-if="isProcessing" icon="mdi:loading" class="w-5 h-5 animate-spin inline mr-2" />
+              <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5 inline-block mr-2 align-middle" />
               {{ isProcessing ? 'กำลังดำเนินการ...' : `แปลง ${formatPoints(convertForm.points)} แต้ม เป็น ${formatMoney(conversionPreview.money)}` }}
             </button>
           </div>
@@ -757,7 +757,7 @@ onMounted(async () => {
           
           <!-- Transactions List -->
           <div v-if="transactionsLoading" class="py-8 text-center">
-            <Icon icon="mdi:loading" class="w-8 h-8 text-amber-500 animate-spin mx-auto" />
+            <CommonLoadingRing class="w-8 h-8 mx-auto" />
             <p class="text-gray-500 mt-2">กำลังโหลด...</p>
           </div>
           

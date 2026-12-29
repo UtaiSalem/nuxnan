@@ -210,7 +210,7 @@ const submit = async () => {
             :disabled="!isNameValid || isCreating"
             @click="submit"
           >
-            <Icon v-if="isCreating" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+            <CommonLoadingRing v-if="isCreating" tone="current" class="w-4 h-4" />
             <Icon v-else icon="fluent:add-24-regular" class="w-4 h-4" />
             เปิดส่วนงาน
           </button>

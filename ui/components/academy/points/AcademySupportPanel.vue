@@ -75,7 +75,7 @@ onMounted(() => { if (props.canClaim) loadHistory() })
       </div>
       <div class="p-4">
         <p class="text-sm text-gray-600 dark:text-gray-300">คุณรับแต้มแล้ว {{ claimsSummary.my_claims_count }} ครั้ง รวม {{ claimsSummary.my_points_total.toLocaleString() }} แต้ม · ทั้งหมด {{ claimsSummary.total_claims }} รายการ</p>
-        <div v-if="claimsLoading && !claims.length" class="py-6 text-center text-sm text-gray-500 dark:text-gray-400">กำลังโหลด...</div>
+        <div v-if="claimsLoading && !claims.length" class="py-6 text-center text-sm text-gray-500 dark:text-gray-400"><CommonLoadingRing class="w-8 h-8 mx-auto mb-2" />กำลังโหลด...</div>
         <div v-else-if="claims.length" class="mt-3 space-y-2">
           <div
             v-for="item in claims"

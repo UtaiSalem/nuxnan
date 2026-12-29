@@ -19,7 +19,7 @@ const emit = defineEmits<{
     class="flex flex-col items-center gap-3 px-3 py-10 text-center sm:py-16"
   >
     <template v-if="state === 'loading'">
-      <div aria-hidden="true" class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-12 w-12" />
       <p class="break-words text-sm text-gray-600 dark:text-gray-300">{{ title || 'กำลังโหลด…' }}</p>
     </template>
     <template v-else>

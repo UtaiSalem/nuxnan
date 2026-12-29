@@ -377,7 +377,7 @@ onMounted(() => {
       <!-- Timeline -->
       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
         <div v-if="loading" class="flex justify-center py-12">
-          <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-600"></div>
+          <CommonLoadingRing class="h-10 w-10" />
         </div>
         <div v-else-if="logs.length === 0" class="text-center py-12">
           <Icon icon="mdi:timeline-clock-outline" class="w-16 h-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
@@ -450,7 +450,7 @@ onMounted(() => {
 
       <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
         <div v-if="auditLoading" class="flex justify-center py-12">
-          <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-purple-600"></div>
+          <CommonLoadingRing class="h-10 w-10" />
         </div>
         <div v-else-if="auditLogs.length === 0" class="text-center py-12">
           <Icon icon="mdi:file-document-edit-outline" class="w-16 h-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />

@@ -352,7 +352,7 @@ const inputClass =
           :disabled="isSubmitting || insufficient"
           class="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-hopeui-primary-500 px-6 py-3 font-medium text-white transition-colors hover:bg-hopeui-primary-600 disabled:cursor-not-allowed disabled:bg-hopeui-primary-300"
         >
-          <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="h-5 w-5 animate-spin" />
+          <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-5 w-5" />
           <Icon v-else icon="fluent:ticket-diagonal-24-regular" class="h-5 w-5" />
           {{ isSubmitting ? 'กำลังสร้าง...' : 'สร้างคูปอง' }}
         </button>

@@ -48,7 +48,7 @@ onMounted(() => {
         
         <div class="p-4">
             <div v-if="isLoading" class="flex justify-center py-4">
-                <Icon icon="svg-spinners:ring-resize" class="w-6 h-6 text-white/50" />
+                <CommonLoadingRing tone="current" class="w-6 h-6 text-white/50" />
             </div>
             
             <div v-else-if="announcements.length" class="space-y-4">

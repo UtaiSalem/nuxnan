@@ -105,7 +105,7 @@ onMounted(() => {
 
     <!-- Loading State -->
     <div v-if="loading" class="flex justify-center items-center py-20">
-      <Icon icon="svg-spinners:ring-resize" class="w-10 h-10 text-blue-500" />
+      <CommonLoadingRing class="w-10 h-10" />
     </div>
 
     <!-- Content -->
@@ -230,7 +230,7 @@ onMounted(() => {
             class="min-h-[44px] sm:min-h-0 flex-1 sm:flex-none px-6 py-2.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 font-medium"
           >
             <Icon v-if="!saving" icon="fluent:save-24-regular" class="w-5 h-5" />
-            <Icon v-else icon="svg-spinners:ring-resize" class="w-5 h-5" />
+            <CommonLoadingRing v-else tone="current" class="w-5 h-5" />
             {{ saving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล' }}
           </button>
           <button

@@ -53,7 +53,7 @@ const formatDate = (date: string) => new Date(date).toLocaleDateString('th-TH', 
     </Teleport></ClientOnly>
 
     <div v-if="isLoading" class="flex flex-col items-center justify-center py-20 bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700">
-      <Icon icon="svg-spinners:ring-resize" class="w-12 h-12 text-violet-600 mb-4" />
+      <CommonLoadingRing class="w-12 h-12 mb-4" />
       <p class="text-slate-500">กำลังโหลดข้อมูล...</p>
     </div>
 

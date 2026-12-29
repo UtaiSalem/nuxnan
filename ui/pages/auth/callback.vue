@@ -91,7 +91,7 @@ onMounted(async () => {
     <div class="text-center max-w-md px-0 sm:px-4">
       <!-- Loading State -->
       <div v-if="loading && !error" class="space-y-4">
-        <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-purple-500 mx-auto"></div>
+        <CommonLoadingRing class="h-16 w-16 mx-auto" />
         <p class="text-white text-lg font-medium">Completing authentication...</p>
         <p class="text-gray-400 text-sm">Please wait while we sign you in</p>
       </div>

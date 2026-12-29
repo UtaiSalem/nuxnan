@@ -392,7 +392,7 @@ const formatDate = (date: string) => {
               :disabled="isCreating || !createForm.date"
               @click="createSession"
             >
-              <Icon v-if="isCreating" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-if="isCreating" tone="current" class="w-4 h-4" />
               <Icon v-else icon="fluent:add-24-filled" class="w-4 h-4" />
               สร้าง
             </button>

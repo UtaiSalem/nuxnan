@@ -183,11 +183,7 @@ onBeforeUnmount(() => {
         @focus="query.trim().length >= 2 && normalizedOptions.length ? (isOpen = true) : null"
         @keydown="onKeydown"
       />
-      <Icon
-        v-if="isLoading"
-        icon="svg-spinners:ring-resize"
-        class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-vikinger-purple"
-      />
+      <CommonLoadingRing v-if="isLoading" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5" />
     </div>
 
     <div

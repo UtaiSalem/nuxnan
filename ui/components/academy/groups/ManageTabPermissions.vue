@@ -102,7 +102,7 @@ const save = async () => {
 
   <div v-else class="space-y-4">
     <div v-if="isLoading" class="py-10 flex items-center justify-center">
-      <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-vikinger-purple" />
+      <CommonLoadingRing class="w-8 h-8" />
     </div>
 
     <template v-else>
@@ -142,7 +142,7 @@ const save = async () => {
           class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-vikinger-purple text-white rounded-lg font-medium hover:bg-vikinger-purple/90 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
           @click="save"
         >
-          <Icon v-if="isSaving" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+          <CommonLoadingRing v-if="isSaving" tone="current" class="w-4 h-4" />
           <Icon v-else icon="fluent:save-24-regular" class="w-4 h-4" />
           บันทึกสิทธิ์
         </button>

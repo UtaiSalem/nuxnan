@@ -574,7 +574,7 @@ const deleteQuestion = async (qId: number) => {
     </div>
 
     <div v-if="isLoading" class="flex justify-center p-12">
-      <Icon icon="svg-spinners:3-dots-fade" class="w-10 h-10 text-gray-400" />
+      <CommonLoadingRing class="w-10 h-10" />
     </div>
 
     <div v-else class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
@@ -721,7 +721,7 @@ const deleteQuestion = async (qId: number) => {
                     :disabled="isExporting || questions.length === 0"
                     class="w-full sm:w-auto min-h-[44px] px-3 sm:px-4 py-2 rounded-lg border border-purple-200 text-purple-600 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-400 dark:hover:bg-purple-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 font-medium text-sm sm:text-base"
                   >
-                    <Icon :icon="isExporting ? 'svg-spinners:180-ring-with-bg' : 'fluent:arrow-download-24-regular'" class="w-5 h-5 flex-shrink-0" />
+                    <CommonLoadingRing :loading="isExporting" icon="fluent:arrow-download-24-regular" tone="current" class="w-5 h-5 flex-shrink-0" />
                     <span class="whitespace-nowrap">{{ isExporting ? 'กำลังดาวน์โหลด...' : 'ดาวน์โหลดข้อสอบ' }}</span>
                   </button>
                   <button
@@ -947,7 +947,7 @@ const deleteQuestion = async (qId: number) => {
             <div class="p-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 flex justify-end gap-3">
                 <button @click="questionModal = false" class="min-h-[44px] sm:min-h-0 px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg" :disabled="isSavingQuestion">ยกเลิก</button>
                 <button @click="saveQuestion" class="min-h-[44px] sm:min-h-0 px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-medium disabled:opacity-50 flex items-center gap-2" :disabled="isSavingQuestion">
-                    <Icon v-if="isSavingQuestion" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+                    <CommonLoadingRing v-if="isSavingQuestion" tone="current" class="w-5 h-5" />
                     <span>{{ isSavingQuestion ? 'กำลังบันทึก...' : 'บันทึก' }}</span>
                 </button>
             </div>

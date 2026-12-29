@@ -133,7 +133,7 @@ const getStatusBadge = (status: string) => {
 <template>
   <div>
     <div v-if="isLoading" class="flex items-center justify-center py-12">
-      <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 animate-spin text-primary-600" />
+      <CommonLoadingRing class="w-8 h-8" />
     </div>
 
     <div v-else-if="visit" class="max-w-4xl mx-auto space-y-6">
@@ -308,7 +308,7 @@ const getStatusBadge = (status: string) => {
             :disabled="isSaving"
             class="min-h-[44px] sm:min-h-0 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2"
           >
-            <Icon v-if="isSaving" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isSaving" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:save-24-regular" class="w-5 h-5" />
             <span>{{ isSaving ? 'กำลังบันทึก...' : 'บันทึก' }}</span>
           </button>

@@ -755,11 +755,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                         : 'bg-gradient-to-r from-vikinger-purple to-vikinger-cyan text-white'
                     ]"
                   >
-                    <Icon 
-                      v-if="isProcessingFriend" 
-                      icon="fluent:spinner-ios-20-regular" 
-                      class="w-5 h-5 animate-spin" 
-                    />
+                    <CommonLoadingRing v-if="isProcessingFriend" tone="current" class="w-5 h-5" />
                     <Icon v-else :icon="friendButtonConfig.icon" class="w-5 h-5" />
                     <span class="hidden sm:inline">{{ friendButtonConfig.text }}</span>
                   </button>
@@ -1416,11 +1412,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                   :disabled="isLoadingMore"
                   class="px-4 sm:px-6 py-3 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 flex items-center gap-2 mx-auto"
                 >
-                  <Icon 
-                    v-if="isLoadingMore" 
-                    icon="fluent:spinner-ios-20-regular" 
-                    class="w-5 h-5 animate-spin" 
-                  />
+                  <CommonLoadingRing v-if="isLoadingMore" tone="current" class="w-5 h-5" />
                   <span>{{ isLoadingMore ? 'Loading...' : 'Load More' }}</span>
                 </button>
               </div>
@@ -1888,11 +1880,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                     : 'bg-gray-700 text-gray-500 cursor-not-allowed'
                 ]"
               >
-                <Icon 
-                  v-if="isUploadingCover" 
-                  icon="fluent:spinner-ios-20-regular" 
-                  class="w-5 h-5 animate-spin" 
-                />
+                <CommonLoadingRing v-if="isUploadingCover" tone="current" class="w-5 h-5" />
                 <Icon v-else icon="fluent:save-24-regular" class="w-5 h-5" />
                 {{ isUploadingCover ? 'Saving...' : 'Save Cover' }}
               </button>
@@ -1992,11 +1980,7 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
                     : 'bg-gray-700 text-gray-500 cursor-not-allowed'
                 ]"
               >
-                <Icon 
-                  v-if="isUploadingAvatar" 
-                  icon="fluent:spinner-ios-20-regular" 
-                  class="w-5 h-5 animate-spin" 
-                />
+                <CommonLoadingRing v-if="isUploadingAvatar" tone="current" class="w-5 h-5" />
                 <Icon v-else icon="fluent:save-24-regular" class="w-5 h-5" />
                 {{ isUploadingAvatar ? 'Saving...' : 'Save Avatar' }}
               </button>

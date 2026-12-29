@@ -504,7 +504,7 @@ onUnmounted(() => {
           :disabled="saving"
           class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors text-sm font-medium shadow-sm animate-pulse"
         >
-          <Icon v-if="saving" icon="mdi:loading" class="w-5 h-5 animate-spin" />
+          <CommonLoadingRing v-if="saving" tone="current" class="w-5 h-5" />
           <Icon v-else icon="mdi:content-save-outline" class="w-5 h-5" />
           <span>บันทึกคะแนนทั้งหมด</span>
         </button>
@@ -714,7 +714,7 @@ onUnmounted(() => {
                     class="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-lg bg-green-500 hover:bg-green-600 text-white disabled:opacity-70 transition-all shadow-sm"
                     title="บันทึกคะแนน"
                   >
-                    <Icon v-if="savingCells.has(`${member.id}-${col.id}`)" icon="mdi:loading" class="w-4 h-4 animate-spin" />
+                    <CommonLoadingRing v-if="savingCells.has(`${member.id}-${col.id}`)" tone="current" class="w-4 h-4" />
                     <Icon v-else icon="mdi:check" class="w-4 h-4" />
                   </button>
                   <!-- Saved indicator -->
@@ -773,7 +773,7 @@ onUnmounted(() => {
           :disabled="saving"
           class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors text-sm font-medium"
         >
-          <Icon v-if="saving" icon="mdi:loading" class="w-4 h-4 animate-spin" />
+          <CommonLoadingRing v-if="saving" tone="current" class="w-4 h-4" />
           <Icon v-else icon="mdi:content-save-outline" class="w-4 h-4" />
           บันทึกทั้งหมด
         </button>
@@ -922,7 +922,7 @@ onUnmounted(() => {
               </button>
               <button @click="handleCreate" :disabled="creatingScore || !createForm.title.trim()"
                 class="min-h-[44px] sm:min-h-0 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center gap-2">
-                <Icon v-if="creatingScore" icon="mdi:loading" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="creatingScore" tone="current" class="w-4 h-4" />
                 สร้างหัวข้อ
               </button>
             </div>
@@ -981,7 +981,7 @@ onUnmounted(() => {
               </button>
               <button @click="handleEdit" :disabled="creatingScore || !editForm.title.trim()"
                 class="min-h-[44px] sm:min-h-0 px-4 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium flex items-center gap-2">
-                <Icon v-if="creatingScore" icon="mdi:loading" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="creatingScore" tone="current" class="w-4 h-4" />
                 บันทึก
               </button>
             </div>

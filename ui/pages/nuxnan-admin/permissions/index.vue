@@ -310,7 +310,7 @@ onMounted(() => {
           :disabled="isSaving"
           class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-hopeui-primary-500 hover:bg-hopeui-primary-600 text-white rounded-xl transition-colors disabled:opacity-50"
         >
-          <Icon v-if="isSaving" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin inline mr-1" />
+          <CommonLoadingRing v-if="isSaving" tone="current" class="w-4 h-4 inline-block mr-1 align-middle" />
           {{ isSaving ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง' }}
         </button>
       </div>
@@ -320,7 +320,7 @@ onMounted(() => {
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-hopeui border border-slate-100 dark:border-slate-700 overflow-hidden">
       <!-- Loading State -->
       <div v-if="isLoading" class="p-8 text-center">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-8 h-8 mx-auto" />
         <p class="text-slate-500 mt-2">กำลังโหลดข้อมูล...</p>
       </div>
 

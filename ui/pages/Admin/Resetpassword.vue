@@ -584,10 +584,7 @@ function highlightMatch(text, query) {
             <div class="flex gap-3">
                 <div class="flex-1 relative">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Icon 
-                            :icon="isSearching ? 'svg-spinners:ring-resize' : currentSearchType.icon" 
-                            class="w-5 h-5 text-gray-400" 
-                        />
+                        <CommonLoadingRing :loading="isSearching" :icon="currentSearchType.icon" tone="current" class="w-5 h-5 text-gray-400" />
                     </div>
                     <input
                         v-model="searchQuery"
@@ -761,7 +758,7 @@ function highlightMatch(text, query) {
             v-else-if="isSearching" 
             class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 sm:p-12 text-center"
         >
-            <Icon icon="svg-spinners:blocks-shuffle-3" class="w-16 h-16 mx-auto text-teal-500 mb-4" />
+            <CommonLoadingRing class="w-16 h-16 mx-auto mb-4" />
             <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">กำลังค้นหา...</h3>
             <p class="text-sm text-gray-500 dark:text-gray-400">กรุณารอสักครู่</p>
         </div>

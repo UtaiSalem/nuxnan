@@ -91,7 +91,7 @@ const handleJoinRequest = async () => {
                         :disabled="isLoading"
                         class="min-h-[44px] sm:min-h-0 w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg flex items-center justify-center gap-2 transition-colors shadow-sm font-medium"
                     >
-                        <Icon v-if="isLoading" icon="svg-spinners:180-ring-with-bg" class="w-5 h-5" />
+                        <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
                         <Icon v-else icon="heroicons:user-plus" class="w-5 h-5" />
                         <span>ขอเข้าเป็นนักเรียน</span>
                     </button>

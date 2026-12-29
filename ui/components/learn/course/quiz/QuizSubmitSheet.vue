@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
             class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 font-bold text-white hover:bg-indigo-700 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-600"
             @click="emit('confirm')"
           >
-            <Icon v-if="submitting" icon="eos-icons:loading" class="h-5 w-5 animate-spin" />
+            <CommonLoadingRing v-if="submitting" tone="current" class="h-5 w-5" />
             <Icon v-else icon="fluent:send-24-filled" class="h-5 w-5" />
             {{ submitting ? 'กำลังส่ง…' : 'ส่งข้อสอบ' }}
           </button>

@@ -48,7 +48,7 @@ function formatDate(d: string): string {
     </div>
 
     <div v-if="loading" class="text-center py-20 text-slate-400">
-      <div class="animate-bounce mb-4 text-4xl">🏆</div>
+      <CommonLoadingRing class="w-10 h-10 mx-auto mb-4" />
       กำลังโหลดข้อมูลการแข่งขัน...
     </div>
 

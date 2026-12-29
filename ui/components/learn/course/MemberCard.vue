@@ -246,7 +246,7 @@ const handleReject = () => {
                                     <option value="">เลือกกลุ่ม...</option>
                                     <option v-for="g in availableGroups" :key="g.id" :value="g.id">{{ g.name }}</option>
                                 </select>
-                                <Icon v-if="assigningMemberId === member.id" icon="svg-spinners:ring-resize" class="w-4 h-4 text-blue-500" />
+                                <CommonLoadingRing v-if="assigningMemberId === member.id" class="w-4 h-4" />
                             </div>
                         </template>
                         <span v-else class="flex items-center text-gray-600 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">

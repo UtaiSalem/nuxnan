@@ -90,7 +90,7 @@ onUnmounted(() => { disposed = true; clearInterval(countdownTimer) })
     <section class="relative min-h-[340px] overflow-hidden rounded-vikinger-xl border border-vikinger-purple/20 bg-white p-4 shadow-vikinger dark:bg-vikinger-dark-100 sm:p-7">
       <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-vikinger"></div>
       <div v-if="isLoading" role="status" class="flex min-h-[280px] flex-col items-center justify-center gap-4 text-center">
-        <span class="h-10 w-10 animate-spin rounded-full border-4 border-vikinger-purple/20 border-t-vikinger-purple motion-reduce:animate-none"></span>
+        <CommonLoadingRing class="h-10 w-10" />
         <p class="font-bold text-slate-600 dark:text-slate-300">{{ t('typingArena.loading') }}</p>
       </div>
       <div v-else-if="loadError" role="alert" class="flex min-h-[280px] flex-col items-center justify-center gap-4 text-center">

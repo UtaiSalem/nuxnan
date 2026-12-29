@@ -17,7 +17,7 @@
         v-if="isLoading"
         class="flex flex-col items-center gap-3 rounded-lg bg-white dark:bg-gray-800 p-8 shadow"
       >
-        <div class="h-10 w-10 animate-spin rounded-full border-b-2 border-primary-600"></div>
+        <CommonLoadingRing class="h-10 w-10" />
         <p class="text-sm text-gray-500 dark:text-gray-400">กำลังตรวจสอบ...</p>
       </div>
 

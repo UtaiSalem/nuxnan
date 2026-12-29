@@ -180,7 +180,7 @@ const submit = async () => {
             class="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
             :disabled="isSubmitting"
           >
-            <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:send-24-filled" class="w-5 h-5" />
             ส่งคำร้องเรียน
           </button>

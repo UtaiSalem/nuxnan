@@ -443,7 +443,7 @@ const handleSubmit = async () => {
             :disabled="saving"
             @click="handleSubmit"
           >
-            <Icon v-if="saving" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+            <CommonLoadingRing v-if="saving" tone="current" class="w-4 h-4" />
             <Icon v-else icon="fluent:checkmark-24-filled" class="w-4 h-4" />
             {{ isEdit ? 'บันทึกการแก้ไข' : 'สร้างกิจกรรม' }}
           </button>

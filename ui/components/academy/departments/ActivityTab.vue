@@ -7,7 +7,7 @@
     
     <div class="p-4 sm:p-6 pt-0">
       <div v-if="isLoading && logs.length === 0" class="flex justify-center py-8">
-        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
       
       <div v-else-if="logs.length === 0" class="flex flex-col items-center justify-center py-12 text-gray-500">
@@ -43,7 +43,7 @@
         </div>
         
         <button v-if="pagination.current_page < pagination.last_page" type="button" class="mt-2 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-gray-50 text-sm font-medium text-gray-600 hover:bg-gray-100 dark:bg-gray-700/50 dark:text-gray-300 dark:hover:bg-gray-700" :disabled="isLoading" @click="fetchLogs(pagination.current_page + 1)">
-          <span v-if="isLoading" class="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-gray-500 border-t-transparent"></span>
+          <CommonLoadingRing v-if="isLoading" tone="current" class="mr-2 h-4 w-4" />
           โหลดเพิ่ม
         </button>
       </div>

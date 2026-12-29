@@ -101,7 +101,7 @@ async function save() {
           :disabled="!tempName.trim() || isUpdating"
           class="flex-[2] flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-black hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-600/20 transition-all active:scale-95 disabled:opacity-50"
         >
-          <Icon v-if="isUpdating" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isUpdating" tone="current" class="w-5 h-5" />
           <Icon v-else icon="fluent:save-24-filled" class="w-5 h-5" />
           <span>บันทึกข้อมูล</span>
         </button>

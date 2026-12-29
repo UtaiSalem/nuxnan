@@ -71,7 +71,7 @@
             :disabled="!selectedFile || !academicYearId || isUploading"
             class="btn-primary flex items-center gap-2"
           >
-            <Icon v-if="isUploading" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isUploading" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:arrow-upload-24-regular" class="w-5 h-5" />
             อัปโหลดและตรวจสอบ
           </button>

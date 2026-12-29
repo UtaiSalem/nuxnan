@@ -165,7 +165,7 @@
                 :disabled="!isAddValid || isSavingContact"
                 class="flex min-h-[44px] items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 dark:ring-offset-gray-900 sm:min-h-0 w-full sm:w-auto"
               >
-                <Icon v-if="isSavingContact" icon="mdi:loading" class="mr-2 h-5 w-5 animate-spin" />
+                <CommonLoadingRing v-if="isSavingContact" tone="current" class="mr-2 h-5 w-5" />
                 เพิ่มข้อมูล
               </button>
             </div>

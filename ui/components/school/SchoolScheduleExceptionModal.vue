@@ -221,7 +221,7 @@ const close = () => {
           <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
             ครูผู้สอนแทน <span class="text-red-500">*</span>
           </label>
-          <div v-if="loadingTeachers" class="text-sm text-gray-500 mb-2">กำลังโหลด...</div>
+          <div v-if="loadingTeachers" class="flex items-center gap-2 text-sm text-gray-500 mb-2"><CommonLoadingRing class="w-4 h-4" />กำลังโหลด...</div>
           <div v-else>
             <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">
               ครูที่ว่างในคาบนี้ {{ teachers.length }} คน · ไม่ว่าง {{ busyCount }} คน

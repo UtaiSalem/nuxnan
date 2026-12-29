@@ -584,7 +584,7 @@ onBeforeUnmount(() => {
                 ]"
               >
                 <template v-if="processingDonateId === donate.id">
-                  <Icon icon="mdi:loading" class="w-5 h-5 animate-spin" />
+                  <CommonLoadingRing tone="current" class="w-5 h-5" />
                   <span>กำลังดำเนินการ...</span>
                 </template>
                 <template v-else-if="donate.status === 0">
@@ -616,7 +616,7 @@ onBeforeUnmount(() => {
             class="px-4 sm:px-8 py-3 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 mx-auto"
           >
             <template v-if="isLoadingMore">
-              <Icon icon="mdi:loading" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing tone="current" class="w-5 h-5" />
               <span>กำลังโหลด...</span>
             </template>
             <template v-else>

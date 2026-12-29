@@ -110,7 +110,7 @@ const switchTab = (tab: 'enrolled' | 'completed') => {
 
     <!-- Content -->
     <div v-if="loading && courses.length === 0" class="flex justify-center py-12">
-       <Icon icon="svg-spinners:3-dots-fade" class="w-12 h-12 text-gray-400" />
+       <CommonLoadingRing class="w-12 h-12" />
     </div>
 
     <div v-else-if="courses.length > 0">
@@ -128,7 +128,7 @@ const switchTab = (tab: 'enrolled' | 'completed') => {
            class="min-h-[44px] sm:min-h-0 px-6 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-full text-sm font-bold transition-colors disabled:opacity-50"
         >
            <span v-if="loading" class="flex items-center gap-2">
-             <Icon icon="svg-spinners:ring-resize" /> Loading...
+             <CommonLoadingRing tone="current" /> Loading...
            </span>
            <span v-else>Download More</span>
         </button>

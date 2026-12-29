@@ -134,7 +134,7 @@ onMounted(loadWords)
   <!-- Table -->
   <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
     <div v-if="loading" class="flex items-center justify-center py-16 text-slate-400">
-      <Icon icon="eos-icons:loading" class="animate-spin text-3xl mr-3" /> กำลังโหลด...
+      <CommonLoadingRing class="text-3xl mr-3" /> กำลังโหลด...
     </div>
     <div v-else class="overflow-x-auto">
       <table class="w-full text-sm">

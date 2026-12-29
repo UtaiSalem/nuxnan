@@ -311,7 +311,7 @@ watch(() => [props.academy?.name, props.student.id], () => loadVisits(), { immed
     <div class="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
       <h4 class="mb-4 text-sm font-semibold text-gray-900">รายการเยี่ยมบ้านทั้งหมด</h4>
 
-      <div v-if="isLoading" class="py-10 text-center text-sm text-gray-400">กำลังโหลดข้อมูล...</div>
+      <div v-if="isLoading" class="py-10 text-center text-sm text-gray-400"><CommonLoadingRing class="w-8 h-8 mx-auto mb-2" />กำลังโหลดข้อมูล...</div>
       <div v-else-if="error" class="rounded-xl bg-red-50 p-4 text-center text-sm text-red-600">
         <p>{{ error }}</p>
         <button type="button" class="mt-2 font-medium underline" @click="loadVisits(currentPage)">ลองอีกครั้ง</button>

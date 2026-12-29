@@ -312,7 +312,7 @@ const handleDeleteAttachment = async (attachment: any) => {
           :class="{ 'opacity-75 cursor-not-allowed': isSubmitting }"
           :disabled="isSubmitting"
         >
-          <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+          <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
           {{ isSubmitting ? 'กำลังบันทึก...' : 'บันทึกข้อมูล' }}
         </button>
       </div>

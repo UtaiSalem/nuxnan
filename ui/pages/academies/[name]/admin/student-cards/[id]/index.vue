@@ -118,7 +118,7 @@ const formatDate = (dateStr?: string) => {
 <template>
   <div>
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else-if="student" class="space-y-6">
@@ -199,7 +199,7 @@ const formatDate = (dateStr?: string) => {
             :disabled="isUploading"
             class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2"
           >
-            <Icon :icon="isUploading ? 'eos-icons:loading' : 'fluent:arrow-upload-24-regular'" class="w-5 h-5" />
+            <CommonLoadingRing :loading="isUploading" icon="fluent:arrow-upload-24-regular" tone="current" class="w-5 h-5" />
             <span>{{ isUploading ? 'กำลังอัพโหลด...' : 'อัพโหลดรูปภาพ' }}</span>
           </button>
           <button

@@ -254,7 +254,7 @@ const getStatusLabel = (status: string) => {
             </h2>
 
             <div v-if="isLoading" class="flex justify-center py-10">
-              <div class="animate-spin rounded-full h-8 w-8 border-4 border-blue-500 border-t-transparent"></div>
+              <CommonLoadingRing class="h-8 w-8" />
             </div>
 
             <div v-else-if="availableSlots.length === 0" class="text-center py-12 bg-gray-50 dark:bg-gray-900/30 rounded-2xl">
@@ -443,7 +443,7 @@ const getStatusLabel = (status: string) => {
                 :disabled="isBooking"
                 class="flex-[2] px-6 py-4 bg-blue-600 text-white rounded-2xl font-bold shadow-xl shadow-blue-200 dark:shadow-none hover:bg-blue-700 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                <Icon v-if="isBooking" icon="fluent:spinner-24-regular" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isBooking" tone="current" class="w-5 h-5" />
                 <span>{{ isBooking ? 'กำลังจอง...' : 'ยืนยันการจอง' }}</span>
               </button>
             </div>

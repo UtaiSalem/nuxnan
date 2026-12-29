@@ -153,11 +153,7 @@ const close = () => {
                 placeholder="ค้นหาด้วยชื่อ, ชื่อผู้ใช้, หรือรหัสอ้างอิง..."
                 class="w-full pl-10 pr-4 py-3 rounded-xl bg-gray-50 dark:bg-vikinger-dark-100 text-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-vikinger-purple/50"
               />
-              <Icon 
-                v-if="isSearching" 
-                icon="svg-spinners:ring-resize" 
-                class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-vikinger-purple" 
-              />
+              <CommonLoadingRing v-if="isSearching" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5" />
             </div>
             <p v-if="searchQuery.length > 0 && searchQuery.length < 2" class="mt-2 text-sm text-gray-500">
               พิมพ์อย่างน้อย 2 ตัวอักษร
@@ -209,11 +205,7 @@ const close = () => {
                   :disabled="isInviting && invitingUserId === user.id"
                   class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-vikinger-purple text-white rounded-lg text-sm font-medium hover:bg-vikinger-purple/90 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
                 >
-                  <Icon 
-                    v-if="isInviting && invitingUserId === user.id" 
-                    icon="svg-spinners:ring-resize" 
-                    class="w-4 h-4" 
-                  />
+                  <CommonLoadingRing v-if="isInviting && invitingUserId === user.id" tone="current" class="w-4 h-4" />
                   <Icon v-else icon="fluent:person-add-24-regular" class="w-4 h-4" />
                   <span>เชิญ</span>
                 </button>

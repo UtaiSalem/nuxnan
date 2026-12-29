@@ -366,7 +366,7 @@ onMounted(() => {
 
         <!-- Loading -->
         <div v-if="isFetchingAnswers && allAnswers.length === 0" class="flex justify-center py-8">
-             <Icon icon="eos-icons:loading" class="w-8 h-8 text-orange-500" />
+             <CommonLoadingRing class="w-8 h-8" />
         </div>
 
         <!-- Empty State -->

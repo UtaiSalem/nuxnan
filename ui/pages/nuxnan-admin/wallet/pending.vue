@@ -796,7 +796,7 @@ onMounted(() => {
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-hopeui border border-slate-100 dark:border-slate-700 overflow-hidden">
       <!-- Loading State -->
       <div v-if="isLoading" class="p-8 text-center">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-8 h-8 mx-auto" />
         <p class="text-slate-500 mt-2">กำลังโหลดข้อมูล...</p>
       </div>
 
@@ -999,7 +999,7 @@ onMounted(() => {
 
           <!-- Loading state -->
           <div v-if="isLoadingDetails" class="p-12 text-center">
-            <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+            <CommonLoadingRing class="w-8 h-8 mx-auto" />
             <p class="text-slate-500 mt-2 text-sm">กำลังดึงรายละเอียดความปลอดภัย...</p>
           </div>
 
@@ -1039,7 +1039,7 @@ onMounted(() => {
             <div class="space-y-3">
               <!-- Risk banner -->
               <div v-if="isLoadingFundSource" class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/20 border border-slate-100 dark:border-slate-700 p-3 rounded-2xl">
-                <Icon icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin flex-shrink-0" />
+                <CommonLoadingRing class="w-4 h-4 flex-shrink-0" />
                 <span>กำลังตรวจสอบแหล่งที่มาของเงิน…</span>
               </div>
 
@@ -1454,7 +1454,7 @@ onMounted(() => {
               class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white rounded-xl transition-colors font-medium"
             >
               <span v-if="isProcessing" class="flex items-center justify-center gap-2">
-                 <Icon icon="svg-spinners:ring-resize" class="w-5 h-5" /> กำลังบันทึก...
+                 <CommonLoadingRing tone="current" class="w-5 h-5" /> กำลังบันทึก...
               </span>
               <span v-else>ยืนยันอนุมัติ</span>
             </button>
@@ -1515,7 +1515,7 @@ onMounted(() => {
               class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:bg-slate-300 text-white rounded-xl transition-colors font-medium"
             >
               <span v-if="isProcessing" class="flex items-center justify-center gap-2">
-                 <Icon icon="svg-spinners:ring-resize" class="w-5 h-5" /> กำลังดำเนินการ...
+                 <CommonLoadingRing tone="current" class="w-5 h-5" /> กำลังดำเนินการ...
               </span>
               <span v-else>ยืนยันปฏิเสธ</span>
             </button>
@@ -1621,7 +1621,7 @@ onMounted(() => {
               class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-green-600 hover:bg-green-700 disabled:bg-slate-300 disabled:text-slate-500 text-white rounded-xl transition-colors font-medium text-sm flex items-center justify-center gap-2 shadow-sm"
             >
               <span v-if="isPaidProcessing" class="flex items-center justify-center gap-2">
-                 <Icon icon="svg-spinners:ring-resize" class="w-5 h-5" /> กำลังส่งข้อมูล...
+                 <CommonLoadingRing tone="current" class="w-5 h-5" /> กำลังส่งข้อมูล...
               </span>
               <span v-else>ยืนยันและแนบหลักฐาน</span>
             </button>
@@ -1674,7 +1674,7 @@ onMounted(() => {
               class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:bg-slate-300 text-white rounded-xl transition-colors font-medium text-sm flex items-center justify-center gap-2"
             >
               <span v-if="isProcessing" class="flex items-center justify-center gap-2">
-                 <Icon icon="svg-spinners:ring-resize" class="w-5 h-5" /> กำลังบันทึก...
+                 <CommonLoadingRing tone="current" class="w-5 h-5" /> กำลังบันทึก...
               </span>
               <span v-else>ยืนยันและทำรายการคืนเงิน</span>
             </button>

@@ -306,12 +306,7 @@ watch(isRoot, async (newVal) => {
                 {{ lessons.length }} บท<template v-if="myLearning"> · เรียนจบแล้ว {{ completedLessonsCount }} บท</template>
               </p>
             </div>
-            <Icon
-              v-if="isLearningLoading"
-              icon="fluent:arrow-sync-24-regular"
-              class="w-4 h-4 flex-shrink-0 animate-spin text-gray-400 dark:text-gray-500"
-              aria-label="กำลังอัปเดตสถานะการเรียน"
-            />
+            <CommonLoadingRing v-if="isLearningLoading" aria-label="กำลังอัปเดตสถานะการเรียน" class="w-4 h-4 flex-shrink-0" />
           </div>
 
           <div

@@ -144,7 +144,7 @@ const formatDate = (date: string) => {
           
           <div class="flex-1 overflow-y-auto p-2 space-y-2">
             <div v-if="isLoading" class="flex justify-center py-8">
-              <Icon icon="eos-icons:loading" class="w-6 h-6 text-green-500" />
+              <CommonLoadingRing class="w-6 h-6" />
             </div>
             
             <button
@@ -271,7 +271,7 @@ const formatDate = (date: string) => {
                 :disabled="isGrading"
                 class="min-h-[44px] sm:min-h-0 mt-5 px-6 py-2.5 bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold rounded-xl shadow-lg hover:shadow-xl active:scale-95 transition-all text-sm flex items-center gap-2"
               >
-                <Icon v-if="isGrading" icon="eos-icons:loading" class="w-5 h-5" />
+                <CommonLoadingRing v-if="isGrading" tone="current" class="w-5 h-5" />
                 <span v-else>บันทึกคะแนน</span>
               </button>
             </div>

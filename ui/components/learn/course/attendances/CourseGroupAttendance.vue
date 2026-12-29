@@ -90,7 +90,7 @@ onMounted(() => {
 
     <!-- Loading State -->
     <div v-if="loading" class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-8 text-center">
-      <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-blue-500 mx-auto mb-3" />
+      <CommonLoadingRing class="w-8 h-8 mx-auto mb-3" />
       <p class="text-gray-500 dark:text-gray-400">กำลังโหลดข้อมูลการเข้าเรียน...</p>
     </div>
 

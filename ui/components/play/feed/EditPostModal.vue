@@ -595,14 +595,14 @@ const removeTaggedFriend = (friendId) => {
                   <Icon icon="mdi:magnify" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                   <input v-model="friendSearchQuery" @input="searchFriends" type="text" placeholder="พิมพ์ชื่อเพื่อนเพื่อค้นหา..." class="w-full pl-9 pr-10 py-2 rounded-lg border border-gray-200 dark:border-vikinger-dark-50/30 bg-white dark:bg-vikinger-dark-100 text-gray-800 dark:text-white text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all" />
                   <div v-if="isSearchingFriends" class="absolute right-2 top-1/2 -translate-y-1/2">
-                    <div class="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                    <CommonLoadingRing class="w-5 h-5" />
                   </div>
                 </div>
                 
                 <!-- Loading State -->
                 <div v-if="isSearchingFriends" class="mt-2 p-4 text-center">
                   <div class="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-                    <div class="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                    <CommonLoadingRing class="w-4 h-4" />
                     <span>กำลังค้นหา...</span>
                   </div>
                 </div>
@@ -662,7 +662,7 @@ const removeTaggedFriend = (friendId) => {
             <!-- Footer -->
             <div class="p-4 border-t border-gray-200 dark:border-vikinger-dark-50/30">
               <button @click="updatePost" :disabled="isSubmitting || (!postText.trim() && allImages.length === 0)" class="w-full py-3 px-4 bg-gradient-vikinger text-white font-semibold rounded-lg hover:shadow-vikinger transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
-                <Icon v-if="isSubmitting" icon="mdi:loading" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
                 <span>{{ isSubmitting ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข' }}</span>
               </button>
             </div>

@@ -110,7 +110,7 @@ watch([() => props.courseId, () => props.memberId], loadProfile)
     </div>
 
     <div v-if="loading" class="flex justify-center py-12" role="status" aria-label="กำลังโหลดข้อมูล">
-      <Icon icon="eos-icons:loading" class="w-10 h-10 text-blue-600 dark:text-blue-400" />
+      <CommonLoadingRing class="w-10 h-10" />
     </div>
     <div v-else-if="loadError" class="break-words text-sm text-gray-700 dark:text-gray-300" role="alert">
       <p>{{ loadError }}</p>
@@ -137,7 +137,7 @@ watch([() => props.courseId, () => props.memberId], loadProfile)
       <p v-if="saveError" role="alert" class="mt-4 break-words text-sm text-red-600 dark:text-red-400">{{ saveError }}</p>
       <div class="mt-6 flex justify-end">
         <button v-if="canEdit" type="submit" :disabled="isSaving" class="min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-          <Icon v-if="isSaving" icon="eos-icons:loading" class="flex-shrink-0 whitespace-nowrap" />
+          <CommonLoadingRing v-if="isSaving" tone="current" class="flex-shrink-0 whitespace-nowrap" />
           <span class="min-w-0 flex-1 break-words">{{ isSaving ? 'กำลังบันทึก...' : 'บันทึกการเปลี่ยนแปลง' }}</span>
         </button>
         <p v-else class="break-words text-sm text-gray-500 dark:text-gray-400">ข้อมูลทั้งหมดมาจากทะเบียนโรงเรียน · ติดต่อครูผู้สอนหากต้องการแก้ไข</p>
