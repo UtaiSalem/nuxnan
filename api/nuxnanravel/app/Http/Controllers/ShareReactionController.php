@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Share;
-use App\Models\User;
+use App\Services\ReactionPointsService;
 use Illuminate\Http\Request;
 
 class ShareReactionController extends Controller
 {
+    public function __construct(private ReactionPointsService $reactionPoints) {}
+
     /**
      * Toggle like on a share
      */
@@ -32,41 +34,29 @@ class ShareReactionController extends Controller
                 ], 403);
             }
 
-            $hasLiked = $share->likedShare()->where('user_id', $user->id)->exists();
-            $hasDisliked = $share->dislikedShare()->where('user_id', $user->id)->exists();
+            $userId = $user->id;
 
-            // Calculate points
-            $pointsRequired = $hasLiked ? 12 : 24;
+            $result = $this->reactionPoints->toggle(
+                'like', $user, $share->user, 'share', $share->id,
+                isReacted: fn () => $share->likedShare()->where('user_id', $userId)->exists(),
+                apply: function (bool $undo) use ($share, $userId) {
+                    // ถ้ากด dislike อยู่แล้ว ต้องยกเลิก dislike ก่อน
+                    if ($share->dislikedShare()->detach($userId)) {
+                        $share->decrementDislikes();
+                    }
 
-            if ($user->pp < $pointsRequired) {
+                    $share->likedShare()->toggle($userId);
+                    $undo ? $share->decrementLikes() : $share->incrementLikes();
+                },
+            );
+
+            if (! $result['ok']) {
                 return response()->json([
                     'success' => false,
-                    'message' => $hasLiked
+                    'message' => $result['undo']
                         ? 'แต้มของคุณไม่เพียงพอในการยกเลิกไลค์ (ต้องการ 12 แต้ม)'
                         : 'แต้มของคุณไม่เพียงพอในการกดถูกใจ (ต้องการ 24 แต้ม)',
                 ], 400);
-            }
-
-            // Remove dislike if exists
-            if ($hasDisliked) {
-                $share->dislikedShare()->detach($user->id);
-                $share->decrementDislikes();
-            }
-
-            // Toggle like
-            $share->likedShare()->toggle($user->id);
-
-            if ($share->likedShare()->where('user_id', $user->id)->exists()) {
-                // Liked
-                $share->incrementLikes();
-                $user->decrement('pp', 24);
-                $share->user->increment('pp', 12);
-                User::find(1)->increment('pp', 12); // Super Admin
-            } else {
-                // Unliked
-                $share->decrementLikes();
-                $user->decrement('pp', 12);
-                User::find(1)->increment('pp', 12); // Super Admin
             }
 
             return response()->json([
@@ -108,36 +98,28 @@ class ShareReactionController extends Controller
                 ], 403);
             }
 
-            $hasLiked = $share->likedShare()->where('user_id', $user->id)->exists();
-            $hasDisliked = $share->dislikedShare()->where('user_id', $user->id)->exists();
+            $userId = $user->id;
 
-            if ($user->pp < 12) {
+            $result = $this->reactionPoints->toggle(
+                'dislike', $user, $share->user, 'share', $share->id,
+                isReacted: fn () => $share->dislikedShare()->where('user_id', $userId)->exists(),
+                apply: function (bool $undo) use ($share, $userId) {
+                    // ถ้ากด like อยู่แล้ว ต้องยกเลิก like ก่อน
+                    if ($share->likedShare()->detach($userId)) {
+                        $share->decrementLikes();
+                    }
+
+                    $share->dislikedShare()->toggle($userId);
+                    $undo ? $share->decrementDislikes() : $share->incrementDislikes();
+                },
+                platformKeepsFine: false, // แชร์ไม่เคยส่งค่าปรับของเจ้าของเข้าระบบ
+            );
+
+            if (! $result['ok']) {
                 return response()->json([
                     'success' => false,
                     'message' => 'แต้มของคุณไม่เพียงพอ (ต้องการ 12 แต้ม)',
                 ], 400);
-            }
-
-            // Remove like if exists
-            if ($hasLiked) {
-                $share->likedShare()->detach($user->id);
-                $share->decrementLikes();
-            }
-
-            // Toggle dislike
-            $share->dislikedShare()->toggle($user->id);
-
-            if ($share->dislikedShare()->where('user_id', $user->id)->exists()) {
-                // Disliked
-                $share->incrementDislikes();
-                $user->decrement('pp', 12);
-                $share->user->decrement('pp', 12);
-                User::find(1)->increment('pp', 12); // Super Admin
-            } else {
-                // Undisliked
-                $share->decrementDislikes();
-                $user->decrement('pp', 12);
-                User::find(1)->increment('pp', 12); // Super Admin
             }
 
             return response()->json([

@@ -6,6 +6,7 @@ use App\Http\Resources\Play\ShareResource;
 use App\Models\Activity;
 use App\Models\Post;
 use App\Models\Share;
+use App\Services\FeedPointsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class ShareController extends Controller
 {
+    public function __construct(private FeedPointsService $feedPoints) {}
+
     /**
      * Create a new share
      */
@@ -71,12 +74,16 @@ class ShareController extends Controller
             // Check user has enough points
             $pointsRequired = 36;
             $userPoints = $user->pp ?? 0;
+            $insufficient = fn (int $userPoints) => response()->json([
+                'success' => false,
+                'message' => "แต้มของคุณไม่เพียงพอในการแชร์ (ต้องการ {$pointsRequired} แต้ม, มีอยู่ {$userPoints} แต้ม)",
+            ], 400);
             if ($userPoints < $pointsRequired) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "แต้มของคุณไม่เพียงพอในการแชร์ (ต้องการ {$pointsRequired} แต้ม, มีอยู่ {$userPoints} แต้ม)",
-                ], 400);
+                return $insufficient((int) $userPoints);
             }
+
+            // อ่านก่อนเปิด transaction เพื่อให้การล็อกบัญชีเป็นการอ่านครั้งแรกข้างใน
+            $postAuthor = $shareable->user;
 
             DB::beginTransaction();
 
@@ -109,11 +116,20 @@ class ShareController extends Controller
                     'privacy_settings' => $privacySettings,
                 ]);
 
-                // Deduct points from sharer
-                $user->decrement('pp', $pointsRequired);
+                // ผู้แชร์เสีย 36 · เจ้าของโพสต์ได้ 18
+                $source = ['Post' => 'post_share', 'CoursePost' => 'course_post_share', 'AcademyPost' => 'academy_post_share'][$validated['shareable_type']];
+                $label = ['Post' => 'โพสต์', 'CoursePost' => 'โพสต์ในรายวิชา', 'AcademyPost' => 'โพสต์ในโรงเรียน'][$validated['shareable_type']];
+                $charge = $this->feedPoints->charge(
+                    $user, $pointsRequired, $source, $shareable->id, "แชร์{$label}",
+                    [['user' => $postAuthor, 'amount' => 18, 'sourceType' => "{$source}_reward", 'description' => "มีผู้แชร์{$label}ของคุณ"]],
+                    fn () => [],
+                    allowSuspended: true,
+                );
+                if (! $charge['ok']) {
+                    DB::rollBack();
 
-                // Give points to post author (18 points)
-                $shareable->user->increment('pp', 18);
+                    return $insufficient($charge['current_pp']);
+                }
 
                 // Increment shares count on original post
                 $shareable->increment('shares');
@@ -134,7 +150,7 @@ class ShareController extends Controller
                     'success' => true,
                     'message' => 'แชร์โพสต์สำเร็จ',
                     'share' => new ShareResource($share),
-                    'user_points' => $user->pp,
+                    'user_points' => $charge['user_pp'],
                 ]);
 
             } catch (\Exception $e) {

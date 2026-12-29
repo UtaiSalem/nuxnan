@@ -8,14 +8,12 @@ interface Props {
   option: PollOptionType
   isVotingMode: boolean
   isSelected?: boolean
-  isMultiple: boolean
   maxPercentage: number
   index: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  isSelected: false,
-  isMultiple: false
+  isSelected: false
 })
 
 const emit = defineEmits<{
@@ -80,7 +78,6 @@ const handleClick = () => {
     :is-voted="option.is_user_vote"
     :is-leading="isLeading"
     :color="option.is_user_vote ? 'cyan' : 'purple'"
-    @click="emit('click')"
   >
     <div class="poll-option-results-content">
       <!-- Left Side: Text and Rank -->

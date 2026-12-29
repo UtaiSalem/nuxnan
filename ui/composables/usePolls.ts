@@ -6,6 +6,7 @@ interface ApiResponse<T = any> {
   data?: T
   message?: string
   poll?: T
+  user_pp?: number
   comment?: T
   activity?: T
 }
@@ -17,11 +18,12 @@ export interface PollComment {
   content: string
   created_at: string
   diff_humans_created_at: string
+  /** null เมื่อบัญชีของคนเขียนถูกลบไปแล้ว */
   user: {
     id: number
     name: string
     avatar: string
-  }
+  } | null
 }
 
 // Type definitions for poll
@@ -38,6 +40,7 @@ export interface Poll {
   question: string
   options: PollOption[]
   total_votes: number
+  max_votes?: number
   is_multiple: boolean
   is_ended: boolean
   ends_at: string
@@ -71,7 +74,6 @@ export interface CreatePollOptions {
   question: string
   options: string[]
   duration: number // hours
-  is_multiple: boolean
   points_pool?: number
   max_votes?: number
   privacy_settings?: number
@@ -96,7 +98,6 @@ export const usePolls = () => {
       const formData = new FormData()
       formData.append('question', options.question)
       formData.append('duration', String(options.duration))
-      formData.append('is_multiple', options.is_multiple ? '1' : '0')
       formData.append('privacy_settings', String(options.privacy_settings ?? 3))
       
       if (options.points_pool !== undefined) {
@@ -271,7 +272,7 @@ export const usePolls = () => {
   // Like a poll
   const likePoll = async (pollId: number) => {
     try {
-      const response = await api.post(`/api/polls/${pollId}/like`, {}) as ApiResponse
+      const response = await api.post(`/api/polls/${pollId}/like`, {}) as ApiResponse<Poll>
       return response
     } catch (error) {
       console.error('Error liking poll:', error)
@@ -282,7 +283,7 @@ export const usePolls = () => {
   // Dislike a poll
   const dislikePoll = async (pollId: number) => {
     try {
-      const response = await api.post(`/api/polls/${pollId}/dislike`, {}) as ApiResponse
+      const response = await api.post(`/api/polls/${pollId}/dislike`, {}) as ApiResponse<Poll>
       return response
     } catch (error) {
       console.error('Error disliking poll:', error)

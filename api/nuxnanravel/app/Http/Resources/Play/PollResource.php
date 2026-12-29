@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Play;
 
 use App\Http\Resources\PublicUserResource;
-use App\Models\PollVote;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,6 +15,11 @@ class PollResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        // นับจากแถวจริง: question_options ใช้ร่วมกับข้อสอบ จึงไม่มีคอลัมน์ votes ให้อ่าน
+        $optionVotes = $this->votes()->selectRaw('poll_option_id, count(*) as votes')->groupBy('poll_option_id')->pluck('votes', 'poll_option_id');
+        $totalVotes = (int) $optionVotes->sum();
+        $userVotes = auth()->check() ? $this->votes()->where('user_id', auth()->id())->pluck('poll_option_id') : collect();
+
         return [
             'id' => $this->id,
             'author' => new PublicUserResource($this->user),
@@ -28,33 +32,25 @@ class PollResource extends JsonResource
             'is_public' => $this->is_public,
             'max_votes' => $this->max_votes,
             'is_multiple' => $this->is_multiple_choice ?? false,
-            'total_votes' => $this->total_votes ?? $this->options->sum('votes') ?? 0,
+            'total_votes' => $totalVotes,
             'image_url' => $this->image_url,
             'points_pool' => $this->points_pool,
             'points_per_vote' => $this->points_per_vote,
             'points_distributed' => $this->points_distributed,
-            'options' => $this->options->map(function ($option) {
-                $totalVotes = $this->total_votes ?? $this->options->sum('votes') ?? 0;
-                $optionVotes = $option->votes ?? 0;
-
-                $isUserVote = false;
-                if (auth()->check()) {
-                    $isUserVote = PollVote::where('poll_option_id', $option->id)
-                        ->where('user_id', auth()->id())
-                        ->exists();
-                }
+            'options' => $this->options->map(function ($option) use ($optionVotes, $totalVotes, $userVotes) {
+                $votes = (int) $optionVotes->get($option->id, 0);
 
                 return [
                     'id' => $option->id,
                     'text' => $option->text,
-                    'votes' => $optionVotes,
-                    'percentage' => $totalVotes > 0 ? round(($optionVotes / $totalVotes) * 100) : 0,
+                    'votes' => $votes,
+                    'percentage' => $totalVotes > 0 ? round(($votes / $totalVotes) * 100) : 0,
                     'position' => $option->position,
-                    'is_user_vote' => $isUserVote,
+                    'is_user_vote' => $userVotes->contains($option->id),
                 ];
             }),
-            'user_voted' => auth()->check() ? PollVote::where('poll_id', $this->id)->where('user_id', auth()->id())->exists() : false,
-            'user_votes' => auth()->check() ? PollVote::where('poll_id', $this->id)->where('user_id', auth()->id())->pluck('poll_option_id') : [],
+            'user_voted' => $userVotes->isNotEmpty(),
+            'user_votes' => $userVotes,
             'time_remaining' => $this->calculateTimeRemaining(),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
@@ -68,7 +64,8 @@ class PollResource extends JsonResource
                 'is_liked' => auth()->check() ? $this->likes()->where('user_id', auth()->id())->exists() : false,
                 'is_disliked' => auth()->check() ? $this->dislikes()->where('user_id', auth()->id())->exists() : false,
             ],
-            'comments' => PollCommentResource::collection($this->whenLoaded('comments')),
+            // ใหม่สุดขึ้นก่อน ตรงกับการ์ดโพลที่ใส่ความเห็นที่เพิ่งส่งไว้บนสุด
+            'comments' => PollCommentResource::collection($this->whenLoaded('comments', fn () => $this->comments->sortByDesc('id')->values())),
         ];
     }
 

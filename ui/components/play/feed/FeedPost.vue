@@ -2112,14 +2112,6 @@ const handlePollDelete = () => {
   emit('delete-success', props.post.id)
 }
 
-const handlePollUpdate = (updatedPoll) => {
-  // Update local poll data
-  if (pollData.value) {
-    Object.assign(pollData.value, updatedPoll)
-  }
-  emit('post-updated', props.post)
-}
-
 </script>
 
 <template>
@@ -2140,7 +2132,6 @@ const handlePollUpdate = (updatedPoll) => {
         :show-actions="isPollOwner"
         :is-nested="false"
         @delete="handlePollDelete"
-        @update="handlePollUpdate"
       />
     </template>
 
@@ -2565,24 +2556,8 @@ const handlePollUpdate = (updatedPoll) => {
               v-click-outside="() => showPostOptionsMenu = false"
               class="absolute right-0 top-full mt-2 w-44 sm:w-48 bg-white dark:bg-vikinger-dark-100 rounded-xl shadow-lg border border-gray-200 dark:border-vikinger-dark-50/30 overflow-hidden z-50"
             >
-              <!-- Poll-specific options -->
+              <!-- Poll-specific options (ปิดโพลอยู่ในเมนูของการ์ดโพล) -->
               <template v-if="hasPoll && isPollOwner">
-                <!-- Edit Poll -->
-                <button
-                  class="min-h-[44px] sm:min-h-0 w-full flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-left text-blue-600"
-                >
-                  <Icon icon="fluent:edit-20-regular" class="w-5 h-5" />
-                  <span class="text-sm font-medium">แก้ไขโพล</span>
-                </button>
-                
-                <!-- Close Poll -->
-                <button
-                  class="min-h-[44px] sm:min-h-0 w-full flex items-center gap-3 px-3 sm:px-4 py-2.5 sm:py-3 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-colors text-left text-yellow-600"
-                >
-                  <Icon icon="fluent:checkmark-circle-20-regular" class="w-5 h-5" />
-                  <span class="text-sm font-medium">ปิดโพล</span>
-                </button>
-                
                 <!-- Delete Poll -->
                 <button
                   @click="deletePost"
@@ -2754,7 +2729,6 @@ const handlePollUpdate = (updatedPoll) => {
             :show-actions="isPollOwner && !isNested"
             :is-nested="isNested"
             @delete="handlePollDelete"
-            @update="handlePollUpdate"
           />
         </div>
 

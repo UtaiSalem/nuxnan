@@ -37,7 +37,7 @@ class ActivityController extends Controller
             'App\Models\Post' => [
                 'user' => $userCounts,
                 'postImages',
-                'poll.options', 'poll.user',
+                'poll.options', 'poll.user', 'poll.comments.user',
                 'likedPost' => fn ($q) => $q->where('user_id', $authId),
                 'dislikedPost' => fn ($q) => $q->where('user_id', $authId),
                 'postComments' => fn ($q) => $q->latest()->limit(3)->with([
@@ -50,7 +50,7 @@ class ActivityController extends Controller
             'App\Models\CoursePost' => [
                 'user' => $userCounts,
                 'post_images',
-                'poll.options', 'poll.user',
+                'poll.options', 'poll.user', 'poll.comments.user',
                 'course:id,name,code,slug', 'academy:id,name',
                 'likedPost' => fn ($q) => $q->where('user_id', $authId),
                 'dislikedPost' => fn ($q) => $q->where('user_id', $authId),

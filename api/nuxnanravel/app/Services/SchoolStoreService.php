@@ -13,9 +13,12 @@ class SchoolStoreService
 {
     protected PointsService $pointsService;
 
-    public function __construct(PointsService $pointsService)
+    protected WalletService $walletService;
+
+    public function __construct(PointsService $pointsService, WalletService $walletService)
     {
         $this->pointsService = $pointsService;
+        $this->walletService = $walletService;
     }
 
     /**
@@ -100,8 +103,6 @@ class SchoolStoreService
                 if (! $transaction) {
                     throw new \Exception('ไม่สามารถหักพ้อยท์ได้');
                 }
-            } elseif ($paymentMethod === 'wallet') {
-                $user->decrement('wallet', $subtotal);
             }
 
             // Create order
@@ -117,6 +118,21 @@ class SchoolStoreService
                 'payment_status' => StoreOrder::PAYMENT_PAID,
                 'notes' => $notes,
             ]);
+
+            // หักเงินหลังสร้างคำสั่งซื้อ แถวประวัติจึงอ้างถึงคำสั่งซื้อได้ · เงินไม่พอ = rollback ทั้งหมด
+            if ($paymentMethod === 'wallet' && $subtotal > 0) {
+                $payment = $this->walletService->deductForPurchase(
+                    $user,
+                    number_format($subtotal, 2, '.', ''),
+                    'store_purchase',
+                    'ซื้อสินค้าจากร้าน '.$store->name.' #'.$order->order_number,
+                    ['store_id' => $store->id, 'store_order_id' => $order->id],
+                    allowSuspended: true,
+                );
+                if ($payment === null) {
+                    throw new \Exception('ยอดเงินในกระเป๋าไม่เพียงพอ ต้องการ '.$subtotal);
+                }
+            }
 
             // Create order items
             foreach ($orderItems as $orderItem) {
@@ -227,8 +243,14 @@ class SchoolStoreService
                         $order->id,
                         'คืนพ้อยท์จากยกเลิกคำสั่งซื้อ #'.$order->order_number
                     );
-                } elseif ($order->payment_method === 'wallet') {
-                    $user->increment('wallet', $order->total);
+                } elseif ($order->payment_method === 'wallet' && $order->total > 0) {
+                    $this->walletService->refundPurchase(
+                        $user,
+                        number_format((float) $order->total, 2, '.', ''),
+                        'store_refund',
+                        'คืนเงินจากยกเลิกคำสั่งซื้อ #'.$order->order_number,
+                        ['store_id' => $order->academy_store_id, 'store_order_id' => $order->id],
+                    );
                 }
 
                 $order->update(['payment_status' => StoreOrder::PAYMENT_REFUNDED]);
