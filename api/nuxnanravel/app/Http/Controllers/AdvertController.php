@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\Advert;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\PointsService;
 use App\Services\WalletService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -261,8 +262,12 @@ class AdvertController extends Controller
                 // Attach Viewer record
                 $advert->viewers()->attach($authUser->id);
 
-                // Deduct Points
-                $authUser->decrement('pp', $pointsRequired);
+                $title = Str::limit((string) $advert->title, 200);
+
+                // Deduct Points (null = แต้มถูกใช้ไปหลังจากตรวจในข้อ 1)
+                if ($pointsRequired > 0 && ! app(PointsService::class)->spend($authUser, $pointsRequired, 'campaign_view', $advert->id, 'ใช้แต้มดูโฆษณา: '.$title, allowSuspended: true)) {
+                    throw new \RuntimeException('แต้มสะสม (PP) ไม่เพียงพอสำหรับการรับชมโฆษณานี้');
+                }
 
                 // Reward Viewer
                 // Policy: Base 0.06 THB/sec + (Points / 1200) THB
@@ -271,7 +276,6 @@ class AdvertController extends Controller
                 $totalReward = $baseReward + $pointsReward;
 
                 $wallet = app(WalletService::class);
-                $title = Str::limit((string) $advert->title, 200);
                 if ($totalReward > 0) {
                     $wallet->creditReward($authUser, number_format($totalReward, 2, '.', ''), 'campaign_view_reward', 'รางวัลดูโฆษณา: '.$title, ['campaign_id' => $advert->id]);
                 }

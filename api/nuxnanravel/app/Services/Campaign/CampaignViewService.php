@@ -5,6 +5,7 @@ namespace App\Services\Campaign;
 use App\Exceptions\DailyViewLimitException;
 use App\Models\Advert;
 use App\Models\User;
+use App\Services\PointsService;
 use App\Services\WalletService;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -12,7 +13,7 @@ use Illuminate\Support\Str;
 
 class CampaignViewService
 {
-    public function __construct(private DatabaseManager $db, private WalletService $wallet) {}
+    public function __construct(private DatabaseManager $db, private WalletService $wallet, private PointsService $points) {}
 
     public function impression(Advert $campaign, ?User $viewer, ?string $placement = null, ?string $ipHash = null, ?string $userAgent = null, ?string $idempotencyKey = null): void
     {
@@ -60,10 +61,17 @@ class CampaignViewService
 
             $pointsRequired = $locked->duration * 20;
             $viewer = User::whereKey($viewer->id)->lockForUpdate()->firstOrFail();
-            if ($viewer->pp < $pointsRequired) {
+            // spend() คืน null เมื่อแต้มไม่พอ · แคมเปญที่ไม่คิดแต้ม (duration 0) ไม่ต้องมีแถวยอด 0
+            if ($pointsRequired > 0 && ! $this->points->spend(
+                $viewer,
+                $pointsRequired,
+                'campaign_view',
+                $locked->id,
+                'ใช้แต้มดูโฆษณา: '.Str::limit((string) $locked->title, 200),
+                allowSuspended: true,
+            )) {
                 throw new \RuntimeException('แต้มสะสมไม่เพียงพอ');
             }
-            $viewer->decrement('pp', $pointsRequired);
 
             // Viewer reward = base per-second rate + a points-derived bonus (config-driven).
             // Round to 2 decimals (the wallet is DECIMAL(15,2)) so the credit is explicit

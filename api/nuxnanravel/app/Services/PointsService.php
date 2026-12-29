@@ -166,13 +166,16 @@ class PointsService
     }
 
     /**
-     * Spend points for a user
+     * Spend points for a user. Returns null when the balance is too low.
+     *
+     * $allowSuspended keeps the few callers that have always accepted a
+     * suspended account working; new callers should leave it off.
      */
-    public function spend(User $user, float $amount, string $sourceType, ?int $sourceId = null, ?string $description = null, ?array $metadata = null, ?string $idempotencyKey = null): ?PointsTransaction
+    public function spend(User $user, float $amount, string $sourceType, ?int $sourceId = null, ?string $description = null, ?array $metadata = null, ?string $idempotencyKey = null, bool $allowSuspended = false): ?PointsTransaction
     {
-        return DB::transaction(function () use ($user, $amount, $sourceType, $sourceId, $description, $metadata, $idempotencyKey) {
+        return DB::transaction(function () use ($user, $amount, $sourceType, $sourceId, $description, $metadata, $idempotencyKey, $allowSuspended) {
             $user = User::lockForUpdate()->findOrFail($user->id);
-            if ($user->pointsFrozen()) {
+            if (! $allowSuspended && $user->pointsFrozen()) {
                 throw AccountEconomyRestrictedException::points();
             }
 
