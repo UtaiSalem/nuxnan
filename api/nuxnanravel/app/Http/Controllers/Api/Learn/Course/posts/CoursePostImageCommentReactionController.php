@@ -6,18 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Models\CoursePost;
 use App\Models\CoursePostImage;
 use App\Models\CoursePostImageComment;
-use App\Models\User;
 use App\Services\Feed\CourseBoardAccess;
+use App\Services\ReactionPointsService;
 use Illuminate\Http\Request;
 
 class CoursePostImageCommentReactionController extends Controller
 {
-    public $plearndAdmin = null;
+    /** หน้านี้บังคับให้มีมากกว่า 24 แต้มทุกปุ่ม */
+    private const MINIMUM_BALANCE = 25;
 
-    public function __construct()
-    {
-        $this->plearndAdmin = User::find(1);
-    }
+    /** หน้านี้คิดค่าสลับจากปุ่มตรงข้ามเพิ่ม เข้าระบบ */
+    private const SWITCH_FEE = 12;
+
+    public function __construct(private ReactionPointsService $reactionPoints) {}
 
     public function toggleLikeComment(Request $request)
     {
@@ -28,44 +29,36 @@ class CoursePostImageCommentReactionController extends Controller
         $post = $image ? CoursePost::find($image->course_post_id) : null;
         abort_unless($post && CourseBoardAccess::canSeePost(auth()->user(), $post), 404);
 
+        $userId = auth()->id();
+
         try {
-            if (auth()->user()->pp > 24) {
-                $userId = auth()->id();
-                $hasDisliked = $comment->disliked()->where('user_id', $userId)->exists();
+            $result = $this->reactionPoints->toggle(
+                'like', auth()->user(), $comment->user, 'course_post_image_comment', $comment->id,
+                isReacted: fn () => $comment->liked()->where('user_id', $userId)->exists(),
+                apply: function (bool $undo) use ($comment, $userId) {
+                    // ถ้ากด dislike อยู่แล้ว ต้องยกเลิก dislike ก่อน
+                    if ($comment->disliked()->detach($userId)) {
+                        $comment->decrement('dislikes');
+                    }
 
-                // ถ้ากด dislike อยู่แล้ว ต้องยกเลิก dislike ก่อน
-                if ($hasDisliked) {
-                    $comment->disliked()->detach($userId);
-                    $comment->decrement('dislikes');
-                    auth()->user()->decrement('pp', 12);
-                    $this->plearndAdmin->increment('pp', 12);
-                }
+                    $comment->liked()->toggle($userId);
+                    $undo ? $comment->decrement('likes') : $comment->increment('likes');
+                },
+                minimumBalance: self::MINIMUM_BALANCE,
+                switchFee: fn () => $comment->disliked()->where('user_id', $userId)->exists() ? self::SWITCH_FEE : 0,
+            );
 
-                $comment->liked()->toggle($userId);
-                if ($comment->liked()->where('user_id', $userId)->exists()) {
-                    $comment->increment('likes');
-                    auth()->user()->decrement('pp', 24);
-                    $comment->user()->increment('pp', 12);
-                    $this->plearndAdmin->increment('pp', 12);
-                } else {
-                    $comment->decrement('likes');
-                    auth()->user()->decrement('pp', 12);
-                    $this->plearndAdmin->increment('pp', 12);
-                }
-
-                return response()->json([
-                    'success' => true,
-                ]);
-
-            } else {
+            if (! $result['ok']) {
                 return response()->json([
                     'success' => false,
                     'message' => 'You do not have enough points to like this post. / คุณไม่มีพ้อยท์เพียงพอในการกดถูกใจโพสต์นี้ กรุณาสะสมแต้มเพิ่มเติม',
                 ]);
             }
 
+            return response()->json([
+                'success' => true,
+            ]);
         } catch (\Throwable $th) {
-            // throw $th;
             return response()->json([
                 'success' => false,
                 'message' => 'Error: '.$th->getMessage(),
@@ -82,42 +75,36 @@ class CoursePostImageCommentReactionController extends Controller
         $post = $image ? CoursePost::find($image->course_post_id) : null;
         abort_unless($post && CourseBoardAccess::canSeePost(auth()->user(), $post), 404);
 
+        $userId = auth()->id();
+
         try {
-            if (auth()->user()->pp > 24) {
-                $userId = auth()->id();
-                $hasLiked = $comment->liked()->where('user_id', $userId)->exists();
+            $result = $this->reactionPoints->toggle(
+                'dislike', auth()->user(), $comment->user, 'course_post_image_comment', $comment->id,
+                isReacted: fn () => $comment->disliked()->where('user_id', $userId)->exists(),
+                apply: function (bool $undo) use ($comment, $userId) {
+                    // ถ้ากด like อยู่แล้ว ต้องยกเลิก like ก่อน
+                    if ($comment->liked()->detach($userId)) {
+                        $comment->decrement('likes');
+                    }
 
-                // ถ้ากด like อยู่แล้ว ต้องยกเลิก like ก่อน
-                if ($hasLiked) {
-                    $comment->liked()->detach($userId);
-                    $comment->decrement('likes');
-                    auth()->user()->decrement('pp', 12);
-                    $this->plearndAdmin->increment('pp', 12);
-                }
+                    $comment->disliked()->toggle($userId);
+                    $undo ? $comment->decrement('dislikes') : $comment->increment('dislikes');
+                },
+                minimumBalance: self::MINIMUM_BALANCE,
+                switchFee: fn () => $comment->liked()->where('user_id', $userId)->exists() ? self::SWITCH_FEE : 0,
+            );
 
-                $comment->disliked()->toggle($userId);
-                if ($comment->disliked()->where('user_id', $userId)->exists()) {
-                    $comment->increment('dislikes');
-                    auth()->user()->decrement('pp', 12);
-                    $comment->user()->decrement('pp', 12);
-                    $this->plearndAdmin->increment('pp', 24);
-                } else {
-                    $comment->decrement('dislikes');
-                    auth()->user()->decrement('pp', 12);
-                    $this->plearndAdmin->increment('pp', 12);
-                }
-
-                return response()->json([
-                    'success' => true,
-                ]);
-            } else {
+            if (! $result['ok']) {
                 return response()->json([
                     'success' => false,
                     'message' => 'You do not have enough points to dislike this post. / คุณไม่มีพ้อยท์เพียงพอในการกดไม่ถูกใจโพสต์นี้ กรุณาสะสมแต้มเพิ่มเติม',
                 ]);
             }
+
+            return response()->json([
+                'success' => true,
+            ]);
         } catch (\Throwable $th) {
-            // throw $th;
             return response()->json([
                 'success' => false,
                 'message' => 'Error: '.$th->getMessage(),

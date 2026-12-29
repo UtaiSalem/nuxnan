@@ -16,16 +16,19 @@ use Illuminate\Support\Facades\Log;
 class PointsService
 {
     /**
-     * Earn points for a user
+     * Earn points for a user.
+     *
+     * $allowSuspended keeps the few callers that have always credited a
+     * suspended account working; new callers should leave it off.
      */
-    public function earn(User $user, float $amount, string $sourceType, ?int $sourceId = null, ?string $description = null, ?array $metadata = null, int $xpAmount = 0, ?string $idempotencyKey = null): PointsTransaction
+    public function earn(User $user, float $amount, string $sourceType, ?int $sourceId = null, ?string $description = null, ?array $metadata = null, int $xpAmount = 0, ?string $idempotencyKey = null, bool $allowSuspended = false): PointsTransaction
     {
-        return DB::transaction(function () use ($user, $amount, $sourceType, $sourceId, $description, $metadata, $xpAmount, $idempotencyKey) {
+        return DB::transaction(function () use ($user, $amount, $sourceType, $sourceId, $description, $metadata, $xpAmount, $idempotencyKey, $allowSuspended) {
             $user = User::lockForUpdate()->findOrFail($user->id);
             // Fraud suspension: a frozen account never accumulates points. We skip
             // the credit (without breaking the surrounding transaction, which may
             // also credit other, non-suspended users) and log a cancelled record.
-            if ($user->pointsFrozen()) {
+            if (! $allowSuspended && $user->pointsFrozen()) {
                 return $this->recordBlockedPointsEarn($user, $amount, $sourceType, $sourceId, $description, $metadata);
             }
 

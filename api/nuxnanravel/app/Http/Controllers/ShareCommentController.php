@@ -5,12 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Resources\PublicUserResource;
 use App\Models\Share;
 use App\Models\ShareComment;
+use App\Models\User;
+use App\Services\PointsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class ShareCommentController extends Controller
 {
+    public function __construct(private PointsService $points) {}
+
     /**
      * Add a comment to a share
      */
@@ -210,7 +214,6 @@ class ShareCommentController extends Controller
     {
         $comment = ShareComment::findOrFail($commentId);
         $user = Auth::user();
-        $user->refresh(); // Get fresh points from database
 
         // Can't like own comment
         if ($comment->user_id === $user->id) {
@@ -222,6 +225,8 @@ class ShareCommentController extends Controller
 
         DB::beginTransaction();
         try {
+            User::whereKey($user->id)->lockForUpdate()->first(); // กันกดซ้ำพร้อมกันแล้วได้แต้มคืนสองครั้ง
+
             // Check if already liked
             $existingLike = DB::table('share_comment_likes')
                 ->where('share_comment_id', $comment->id)
@@ -238,9 +243,10 @@ class ShareCommentController extends Controller
                 $comment->decrement('likes');
 
                 // Return points
-                $user->increment('pp', 24);
+                $this->points->refund($user, 24, 'share_comment_unlike', $comment->id, 'คืนแต้มจากการยกเลิกถูกใจความคิดเห็นในโพสต์ที่แชร์');
 
                 DB::commit();
+                $user->refresh();
 
                 return response()->json([
                     'success' => true,
@@ -266,14 +272,11 @@ class ShareCommentController extends Controller
                 $comment->decrement('dislikes');
 
                 // Return points from dislike
-                $user->increment('pp', 12);
+                $this->points->refund($user, 12, 'share_comment_undislike', $comment->id, 'คืนแต้มจากการเปลี่ยนจากไม่ถูกใจเป็นถูกใจความคิดเห็นในโพสต์ที่แชร์');
             }
 
-            // Refresh user to get latest points
-            $user->refresh();
-
-            // Check if user has enough points
-            if ($user->pp < 24) {
+            // Deduct points
+            if (! $this->points->spend($user, 24, 'share_comment_like', $comment->id, 'ถูกใจความคิดเห็นในโพสต์ที่แชร์', allowSuspended: true)) {
                 DB::rollBack();
 
                 return response()->json([
@@ -292,10 +295,8 @@ class ShareCommentController extends Controller
 
             $comment->increment('likes');
 
-            // Deduct points
-            $user->decrement('pp', 24);
-
             DB::commit();
+            $user->refresh();
 
             return response()->json([
                 'success' => true,
@@ -322,7 +323,6 @@ class ShareCommentController extends Controller
     {
         $comment = ShareComment::findOrFail($commentId);
         $user = Auth::user();
-        $user->refresh(); // Get fresh points from database
 
         // Can't dislike own comment
         if ($comment->user_id === $user->id) {
@@ -334,6 +334,8 @@ class ShareCommentController extends Controller
 
         DB::beginTransaction();
         try {
+            User::whereKey($user->id)->lockForUpdate()->first(); // กันกดซ้ำพร้อมกันแล้วได้แต้มคืนสองครั้ง
+
             // Check if already disliked
             $existingDislike = DB::table('share_comment_dislikes')
                 ->where('share_comment_id', $comment->id)
@@ -350,9 +352,10 @@ class ShareCommentController extends Controller
                 $comment->decrement('dislikes');
 
                 // Return points
-                $user->increment('pp', 12);
+                $this->points->refund($user, 12, 'share_comment_undislike', $comment->id, 'คืนแต้มจากการยกเลิกไม่ถูกใจความคิดเห็นในโพสต์ที่แชร์');
 
                 DB::commit();
+                $user->refresh();
 
                 return response()->json([
                     'success' => true,
@@ -378,14 +381,11 @@ class ShareCommentController extends Controller
                 $comment->decrement('likes');
 
                 // Return points from like
-                $user->increment('pp', 24);
+                $this->points->refund($user, 24, 'share_comment_unlike', $comment->id, 'คืนแต้มจากการเปลี่ยนจากถูกใจเป็นไม่ถูกใจความคิดเห็นในโพสต์ที่แชร์');
             }
 
-            // Refresh user to get latest points
-            $user->refresh();
-
-            // Check if user has enough points
-            if ($user->pp < 12) {
+            // Deduct points
+            if (! $this->points->spend($user, 12, 'share_comment_dislike', $comment->id, 'ไม่ถูกใจความคิดเห็นในโพสต์ที่แชร์', allowSuspended: true)) {
                 DB::rollBack();
 
                 return response()->json([
@@ -404,10 +404,8 @@ class ShareCommentController extends Controller
 
             $comment->increment('dislikes');
 
-            // Deduct points
-            $user->decrement('pp', 12);
-
             DB::commit();
+            $user->refresh();
 
             return response()->json([
                 'success' => true,
