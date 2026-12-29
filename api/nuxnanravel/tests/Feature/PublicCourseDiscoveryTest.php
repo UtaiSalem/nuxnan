@@ -53,6 +53,44 @@ class PublicCourseDiscoveryTest extends TestCase
         $this->getJson('/api/public/courses/'.$c->slug)->assertNotFound();
     }
 
+    public function test_show_and_support_summary_resolve_course_by_id(): void
+    {
+        $c = Course::factory()->create(['id' => 200, 'slug' => 'course-by-id', 'donation_enabled' => true]);
+        $other = Course::factory()->create(['donation_enabled' => true]);
+        CourseDonate::create(['course_id' => $c->id, 'donation_type' => 'point', 'points_amount' => 7, 'status' => 'completed']);
+        CourseDonate::create(['course_id' => $other->id, 'donation_type' => 'point', 'points_amount' => 19, 'status' => 'completed']);
+
+        $this->getJson('/api/public/courses/200')->assertOk()->assertJsonPath('data.id', $c->id)->assertJsonPath('data.total_donated_points', 7);
+        $this->getJson('/api/public/courses/200/support-summary')->assertOk()->assertJsonPath('data.total_donated_points', 7);
+    }
+
+    public function test_numeric_slug_takes_priority_over_course_id(): void
+    {
+        $byId = Course::factory()->create(['id' => 200, 'slug' => 'course-by-id', 'donation_enabled' => true]);
+        $bySlug = Course::factory()->create(['id' => 201, 'slug' => '200', 'donation_enabled' => true]);
+        CourseDonate::create(['course_id' => $byId->id, 'donation_type' => 'point', 'points_amount' => 7, 'status' => 'completed']);
+        CourseDonate::create(['course_id' => $bySlug->id, 'donation_type' => 'point', 'points_amount' => 19, 'status' => 'completed']);
+
+        $this->getJson('/api/public/courses/200')->assertOk()->assertJsonPath('data.id', $bySlug->id)->assertJsonPath('data.total_donated_points', 19);
+        $this->getJson('/api/public/courses/200/support-summary')->assertOk()->assertJsonPath('data.total_donated_points', 19);
+    }
+
+    public function test_show_and_support_summary_return_404_for_missing_id(): void
+    {
+        Course::factory()->create(['id' => 201, 'slug' => 'existing-course', 'donation_enabled' => true]);
+
+        $this->getJson('/api/public/courses/200')->assertNotFound();
+        $this->getJson('/api/public/courses/200/support-summary')->assertNotFound();
+    }
+
+    public function test_show_and_support_summary_return_404_for_disabled_course_id(): void
+    {
+        Course::factory()->create(['id' => 200, 'slug' => 'disabled-course', 'donation_enabled' => false]);
+
+        $this->getJson('/api/public/courses/200')->assertNotFound();
+        $this->getJson('/api/public/courses/200/support-summary')->assertNotFound();
+    }
+
     public function test_support_summary_aggregates_correctly(): void
     {
         $c = Course::factory()->create();
