@@ -113,7 +113,20 @@ class WalletService
      */
     public function refundPurchase(User $user, string $amount, string $reason, ?string $description = null, array $metadata = []): WalletTransaction
     {
-        return DB::transaction(function () use ($user, $amount, $reason, $description, $metadata) {
+        return $this->credit($user, 'refund', $amount, $reason, $description, $metadata);
+    }
+
+    /**
+     * Pay a reward (watching an ad, referring a viewer, ...) into the wallet.
+     */
+    public function creditReward(User $user, string $amount, string $reason, ?string $description = null, array $metadata = []): WalletTransaction
+    {
+        return $this->credit($user, 'reward', $amount, $reason, $description, $metadata);
+    }
+
+    private function credit(User $user, string $type, string $amount, string $reason, ?string $description, array $metadata): WalletTransaction
+    {
+        return DB::transaction(function () use ($user, $type, $amount, $reason, $description, $metadata) {
             $user = $this->lockUser($user->id);
             $amount = bcround($amount, 2);
             $balanceBefore = (string) $user->wallet;
@@ -123,13 +136,57 @@ class WalletService
 
             return WalletTransaction::create([
                 'user_id' => $user->id,
-                'transaction_type' => 'refund',
+                'transaction_type' => $type,
                 'amount' => $amount,
                 'balance_before' => $balanceBefore,
                 'balance_after' => $balanceAfter,
                 'currency' => 'THB',
                 'description' => $description ?? $reason,
                 'metadata' => array_merge($metadata, ['reason' => $reason]),
+                'status' => 'completed',
+            ]);
+        });
+    }
+
+    /**
+     * Take a course sale's income back from the seller after the buyer was
+     * refunded. The income row is marked failed and a 'refund' row records the
+     * money leaving. Returns null when the income was already reversed.
+     *
+     * @throws \DomainException when the seller has already spent the income
+     */
+    public function reverseCourseIncome(WalletTransaction $income, string $note): ?WalletTransaction
+    {
+        return DB::transaction(function () use ($income, $note) {
+            $income = WalletTransaction::query()->whereKey($income->id)->lockForUpdate()->firstOrFail();
+            if ($income->status !== 'completed') {
+                return null;
+            }
+
+            $seller = $this->lockUser($income->user_id);
+            $balanceBefore = (string) $seller->wallet;
+            $balanceAfter = bcsub($balanceBefore, (string) $income->amount, 2);
+            // users.wallet เป็น unsigned บน MySQL อยู่แล้ว ตรวจเองเพื่อให้ได้ข้อความที่อ่านรู้เรื่อง
+            if (bccomp($balanceAfter, '0', 2) < 0) {
+                throw new \DomainException('ยอดเงินของผู้ขายไม่พอให้ดึงรายได้คืน');
+            }
+            $description = $income->description;
+
+            $seller->update(['wallet' => $balanceAfter]);
+            $income->update([
+                'status' => 'failed',
+                'description' => "{$description} ({$note})",
+            ]);
+
+            return WalletTransaction::create([
+                'user_id' => $seller->id,
+                'transaction_type' => 'refund',
+                'amount' => $income->amount,
+                'balance_before' => $balanceBefore,
+                'balance_after' => $balanceAfter,
+                'currency' => $income->currency,
+                'description' => "คืนเงินให้ผู้ซื้อ: {$description}",
+                'metadata' => ['reversal_of' => $income->id, 'reason' => 'course_income_reversal'],
                 'status' => 'completed',
             ]);
         });

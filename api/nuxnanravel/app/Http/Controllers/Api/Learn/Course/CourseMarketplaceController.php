@@ -421,13 +421,8 @@ class CourseMarketplaceController extends Controller
                 // 3. Reverse Seller Income
                 if ($purchase->seller_income_transaction_id) {
                     $incomeTransaction = WalletTransaction::find($purchase->seller_income_transaction_id);
-                    if ($incomeTransaction && $incomeTransaction->status === 'completed') {
-                        $seller = $incomeTransaction->user;
-                        $seller->decrement('wallet', $incomeTransaction->amount);
-                        $incomeTransaction->update([
-                            'status' => 'failed',
-                            'description' => $incomeTransaction->description.' (Refunded: '.($request->reason ?? 'Manual Refund').')',
-                        ]);
+                    if ($incomeTransaction) {
+                        $this->walletService->reverseCourseIncome($incomeTransaction, 'Refunded: '.($request->reason ?? 'Manual Refund'));
                     }
                 }
 

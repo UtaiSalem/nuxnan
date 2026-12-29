@@ -146,9 +146,19 @@ class ForgotPasswordController extends Controller
 
             // 2. ถ้ายังไม่พอ หักจาก Wallet
             if ($remainingToDeduct > 0) {
-                // คำนวณเงินที่ต้องหัก (ปัดขึ้น)
-                $moneyNeeded = ceil($remainingToDeduct / $pointsPerBaht);
-                $user->decrement('wallet', $moneyNeeded);
+                // คำนวณเงินที่ต้องหัก (ปัดขึ้นเป็นบาท แต่ไม่เกินยอดที่มี)
+                $moneyNeeded = min(ceil($remainingToDeduct / $pointsPerBaht), (float) $userWallet);
+                $payment = app(WalletService::class)->deductForPurchase(
+                    $user,
+                    number_format($moneyNeeded, 2, '.', ''),
+                    'password_reset',
+                    'ค่าบริการรีเซ็ตรหัสผ่านโดยผู้ดูแลระบบ',
+                    ['admin_id' => $admin->id],
+                    allowSuspended: true,
+                );
+                if ($payment === null) {
+                    throw new \RuntimeException('ยอดเงินในกระเป๋าไม่เพียงพอ');
+                }
                 $moneyDeducted = $moneyNeeded;
 
                 // เพิ่มแต้มจากเงิน แล้วหักแต้มที่เหลือ
