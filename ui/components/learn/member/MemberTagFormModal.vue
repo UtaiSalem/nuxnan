@@ -114,7 +114,7 @@
                     class="min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 disabled:opacity-50"
                     :disabled="!form.name || loading"
                   >
-                    <Icon v-if="loading" icon="mdi:loading" class="w-4 h-4 animate-spin inline mr-1" />
+                    <CommonLoadingRing v-if="loading" tone="current" class="w-4 h-4 inline-block mr-1 align-middle" />
                     {{ mode === 'create' ? 'สร้างแท็ก' : 'บันทึก' }}
                   </button>
                 </div>

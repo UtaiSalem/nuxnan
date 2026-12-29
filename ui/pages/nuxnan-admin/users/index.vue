@@ -588,7 +588,7 @@ onMounted(fetchUsers)
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-hopeui border border-slate-100 dark:border-slate-700 overflow-hidden">
       <!-- Loading State -->
       <div v-if="isLoading" class="p-8 text-center">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-8 h-8 mx-auto" />
         <p class="text-slate-500 mt-2">กำลังโหลดข้อมูล...</p>
       </div>
 
@@ -811,7 +811,7 @@ onMounted(fetchUsers)
 
             <div class="overflow-y-auto p-6 space-y-5 flex-1">
               <div v-if="isLoadingEdit" class="flex items-center justify-center py-8 gap-3 text-slate-500">
-                <Icon icon="fluent:spinner-ios-20-regular" class="w-6 h-6 animate-spin" />
+                <CommonLoadingRing class="w-6 h-6" />
                 <span>กำลังโหลดข้อมูลผู้ใช้...</span>
               </div>
 
@@ -962,7 +962,7 @@ onMounted(fetchUsers)
                 :disabled="isLoadingEdit || isSavingEdit"
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-hopeui-primary-600 text-white rounded-xl hover:bg-hopeui-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <Icon v-if="isSavingEdit" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isSavingEdit" tone="current" class="w-4 h-4" />
                 <span>{{ isSavingEdit ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข' }}</span>
               </button>
             </div>
@@ -1033,7 +1033,7 @@ onMounted(fetchUsers)
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 text-white rounded-xl transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
                 :class="verifyAction === 'verify' ? 'bg-green-600 hover:bg-green-700' : 'bg-yellow-600 hover:bg-yellow-700'"
               >
-                <Icon v-if="isVerifying" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isVerifying" tone="current" class="w-4 h-4" />
                 <span>{{ isVerifying ? 'กำลังดำเนินการ...' : 'ยืนยัน' }}</span>
               </button>
             </div>
@@ -1070,7 +1070,7 @@ onMounted(fetchUsers)
 
               <!-- Loading impact -->
               <div v-if="isLoadingImpact" class="flex items-center justify-center py-8 gap-3 text-slate-500">
-                <Icon icon="fluent:spinner-ios-20-regular" class="w-6 h-6 animate-spin" />
+                <CommonLoadingRing class="w-6 h-6" />
                 <span>กำลังตรวจสอบผลกระทบ...</span>
               </div>
 
@@ -1186,7 +1186,7 @@ onMounted(fetchUsers)
                 :disabled="!canConfirmDelete || isDeleting"
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <Icon v-if="isDeleting" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isDeleting" tone="current" class="w-4 h-4" />
                 <span>{{ isDeleting ? 'กำลังดำเนินการ...' : 'ยืนยันปิดใช้งาน' }}</span>
               </button>
             </div>

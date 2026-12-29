@@ -51,7 +51,7 @@
         </div>
 
         <button @click="doSearch" :disabled="!canSearch || isSearching" class="w-full min-h-[44px] rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white disabled:opacity-50 flex items-center justify-center gap-2">
-          <Icon v-if="isSearching" icon="mdi:loading" class="w-5 h-5 animate-spin" />
+          <CommonLoadingRing v-if="isSearching" tone="current" class="w-5 h-5" />
           ค้นหานักเรียน
         </button>
 
@@ -67,7 +67,7 @@
               </div>
             </div>
             <button @click="sendRequest" :disabled="isSubmitting" class="w-full sm:w-auto min-h-[44px] flex-shrink-0 whitespace-nowrap rounded-xl bg-purple-600 px-4 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-50">
-              <Icon v-if="isSubmitting" icon="mdi:loading" class="w-4 h-4 mr-1 animate-spin inline" />
+              <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-4 h-4 mr-1 inline-block align-middle" />
               ส่งคำขอเป็นผู้ปกครอง
             </button>
           </div>

@@ -30,7 +30,7 @@
       <p class="text-sm text-gray-500 mb-4">แสดง {{ filteredMembers.length }} จาก {{ members.length }} คน</p>
       
       <div v-if="isLoading" class="flex justify-center py-8">
-        <div class="h-8 w-8 animate-spin rounded-full border-4 border-primary-500 border-t-transparent"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
       <div v-else-if="filteredMembers.length === 0" class="flex flex-col items-center justify-center py-12 text-gray-500 text-center">
         <Icon :icon="members.length === 0 ? 'fluent:people-24-regular' : 'fluent:search-24-regular'" class="mb-3 h-12 w-12 opacity-50 text-gray-400" />

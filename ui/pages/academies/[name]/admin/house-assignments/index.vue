@@ -519,7 +519,7 @@ const startOver = () => {
               class="w-full sm:w-auto px-6 py-3 bg-gradient-vikinger text-white font-semibold rounded-vikinger shadow-vikinger hover:shadow-vikinger-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               @click="runRandom"
             >
-              <Icon :icon="isWorking ? 'fluent:spinner-ios-20-filled' : 'fluent:dice-24-filled'" :class="['w-5 h-5', isWorking && 'animate-spin']" />
+              <CommonLoadingRing :loading="isWorking" icon="fluent:dice-24-filled" tone="current" class="w-5 h-5" />
               {{ isWorking ? 'กำลังสุ่ม…' : 'สุ่มแบ่ง แล้วดูผลก่อนบันทึก' }}
             </button>
           </div>
@@ -598,7 +598,7 @@ const startOver = () => {
               class="w-full sm:w-auto px-6 py-3 bg-gradient-vikinger text-white font-semibold rounded-vikinger shadow-vikinger hover:shadow-vikinger-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               @click="runImport"
             >
-              <Icon :icon="isWorking ? 'fluent:spinner-ios-20-filled' : 'fluent:document-table-24-filled'" :class="['w-5 h-5', isWorking && 'animate-spin']" />
+              <CommonLoadingRing :loading="isWorking" icon="fluent:document-table-24-filled" tone="current" class="w-5 h-5" />
               {{ isWorking ? 'กำลังอ่านไฟล์…' : 'อ่านไฟล์ แล้วดูผลก่อนบันทึก' }}
             </button>
           </div>

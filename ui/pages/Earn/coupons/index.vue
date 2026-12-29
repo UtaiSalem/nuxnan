@@ -441,7 +441,7 @@ const downloadPDF = async () => {
             (isDownloading || coupons.length === 0) ? 'opacity-50 cursor-not-allowed' : ''
           ]"
         >
-          <Icon v-if="isDownloading" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+          <CommonLoadingRing v-if="isDownloading" tone="current" class="w-5 h-5" />
           <Icon v-else icon="fluent:document-pdf-24-regular" class="w-5 h-5" />
           <span class="hidden md:inline">{{ isDownloading ? 'กำลังดาวน์โหลด...' : 'ดาวน์โหลด PDF' }}</span>
         </button>
@@ -786,7 +786,7 @@ const downloadPDF = async () => {
                     : 'bg-gradient-to-r from-vikinger-purple to-vikinger-cyan text-white hover:opacity-90 shadow-lg'
                 ]"
               >
-                <Icon v-if="isRedeeming" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isRedeeming" tone="current" class="w-5 h-5" />
                 <Icon v-else icon="fluent:checkmark-24-regular" class="w-5 h-5" />
                 <span class="text-sm">{{ isRedeeming ? 'กำลังแลก...' : 'แลกคูปอง' }}</span>
               </button>

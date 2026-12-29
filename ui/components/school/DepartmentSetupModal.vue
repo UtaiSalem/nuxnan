@@ -126,7 +126,7 @@ const confirmForce = () => {
         <!-- Content -->
         <div class="flex-1 overflow-y-auto p-5">
           <div v-if="isLoading" class="flex items-center justify-center py-16">
-            <div class="animate-spin rounded-full h-8 w-8 border-4 border-primary-500 border-t-transparent"></div>
+            <CommonLoadingRing class="h-8 w-8" />
           </div>
 
           <!-- Existing warning -->
@@ -148,7 +148,7 @@ const confirmForce = () => {
                 :disabled="isSubmitting"
                 class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 flex items-center gap-2"
               >
-                <div v-if="isSubmitting" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-4 w-4 text-white" />
                 <span>สร้างเพิ่มเติม</span>
               </button>
             </div>
@@ -216,7 +216,7 @@ const confirmForce = () => {
             :disabled="isSubmitting || template.length === 0"
             class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-primary-500/20"
           >
-            <div v-if="isSubmitting" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+            <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-4 w-4 text-white" />
             <Icon v-else icon="fluent:building-24-filled" class="w-5 h-5" />
             <span>{{ isSubmitting ? 'กำลังสร้าง...' : 'สร้างโครงสร้างฝ่ายงาน' }}</span>
           </button>

@@ -822,7 +822,7 @@ const removeTaggedFriend = (friendId) => {
                     <Icon icon="mdi:magnify" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                     <input v-model="friendSearchQuery" @input="searchFriends" type="text" placeholder="พิมพ์ชื่อเพื่อนเพื่อค้นหา..." class="w-full pl-9 pr-10 py-2 rounded-lg border border-gray-200 dark:border-vikinger-dark-50/30 bg-white dark:bg-vikinger-dark-100 text-gray-800 dark:text-white text-sm focus:border-blue-400 focus:ring-1 focus:ring-blue-400 transition-all" />
                     <div v-if="isSearchingFriends" class="absolute right-2 top-1/2 -translate-y-1/2">
-                      <div class="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      <CommonLoadingRing class="w-5 h-5" />
                     </div>
                   </div>
                 </div>
@@ -831,7 +831,7 @@ const removeTaggedFriend = (friendId) => {
                   <!-- Search Results -->
                   <div v-if="isSearchingFriends" class="mb-2 p-4 text-center">
                     <div class="inline-flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
-                      <div class="w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                      <CommonLoadingRing class="w-4 h-4" />
                       <span>กำลังค้นหา...</span>
                     </div>
                   </div>
@@ -1131,7 +1131,10 @@ const removeTaggedFriend = (friendId) => {
                           <span>{{ postCost + pollPointsPool }} แต้ม</span>
                         </li>
                       </ul>
-                      <div class="mt-3 flex items-center gap-2 text-xs text-green-600 dark:text-green-400 font-medium">
+                      <p v-if="pollPointsPool > 0 && pollPointsPool < (maxVotes || 100)" class="text-xs text-red-500 font-bold mt-3">
+                        ! แต้มรางวัลไม่พอแจกคนโหวต {{ maxVotes || 100 }} คน เพิ่มแต้มรางวัลหรือลดจำนวนคนโหวต
+                      </p>
+                      <div v-else class="mt-3 flex items-center gap-2 text-xs text-green-600 dark:text-green-400 font-medium">
                         <Icon icon="fluent:gift-24-regular" class="w-4 h-4" />
                         <span>ผู้ร่วมโหวตจะได้รับแต้มรางวัลโดยอัตโนมัติ!</span>
                       </div>
@@ -1151,7 +1154,7 @@ const removeTaggedFriend = (friendId) => {
                   :disabled="isSubmitting || (activeTab === 'status' && !postText.trim() && imagePreviews.length === 0) || (activeTab === 'poll' && !pollQuestion.trim())" 
                   class="w-full py-3.5 px-4 bg-gradient-to-r from-vikinger-purple via-vikinger-cyan to-vikinger-purple bg-[length:200%_auto] text-white font-bold rounded-xl hover:bg-right transition-all duration-500 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-left flex items-center justify-center gap-2 shadow-lg shadow-vikinger-purple/20 hover:shadow-vikinger-purple/40 active:scale-[0.98]"
                 >
-                  <Icon v-if="isSubmitting" icon="mdi:loading" class="w-5 h-5 animate-spin" />
+                  <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
                   <Icon v-else-if="activeTab === 'poll'" icon="fluent:poll-24-filled" class="w-5 h-5" />
                   <Icon v-else-if="scheduledDate" icon="fluent:clock-24-filled" class="w-5 h-5" />
                   <Icon v-else icon="fluent:send-24-filled" class="w-5 h-5" />

@@ -244,7 +244,7 @@ onMounted(() => {
 
     <!-- Loading State (initial) -->
     <div v-if="isLoading" class="bg-white dark:bg-slate-800 rounded-2xl p-16 text-center shadow-hopeui border border-slate-100 dark:border-slate-700">
-      <Icon icon="fluent:spinner-ios-20-regular" class="w-10 h-10 text-hopeui-primary-500 animate-spin mx-auto" />
+      <CommonLoadingRing class="w-10 h-10 mx-auto" />
       <p class="text-slate-500 mt-3">กำลังโหลดข้อมูล...</p>
     </div>
 
@@ -457,7 +457,7 @@ onMounted(() => {
         :disabled="isLoadingMore"
         class="min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-medium transition-colors flex items-center gap-2 disabled:opacity-50 shadow-sm"
       >
-        <Icon v-if="isLoadingMore" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="isLoadingMore" tone="current" class="w-5 h-5" />
         <Icon v-else icon="fluent:arrow-download-24-regular" class="w-5 h-5" />
         <span v-if="isLoadingMore">กำลังโหลด...</span>
         <span v-else>โหลดเพิ่มเติม ({{ courses.length }}/{{ totalCourses }})</span>

@@ -331,7 +331,7 @@ const selectAll = () => {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       <!-- Loading -->
       <div v-if="isLoading" class="flex justify-center py-12">
-        <Icon icon="heroicons:arrow-path" class="w-8 h-8 animate-spin text-primary-600" />
+        <CommonLoadingRing class="w-8 h-8" />
       </div>
 
       <template v-else>
@@ -717,7 +717,7 @@ const selectAll = () => {
                 :disabled="isSavingSettings"
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50"
               >
-                <Icon v-if="isSavingSettings" icon="heroicons:arrow-path" class="w-4 h-4 mr-1 inline animate-spin" />
+                <CommonLoadingRing v-if="isSavingSettings" tone="current" class="w-4 h-4 mr-1 inline-block align-middle" />
                 บันทึก
               </button>
             </div>

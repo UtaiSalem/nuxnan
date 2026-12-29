@@ -195,7 +195,7 @@ onMounted(initializePage)
 <template>
   <div class="px-4 sm:px-0">
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else class="space-y-6">
@@ -397,7 +397,7 @@ onMounted(initializePage)
 
           <!-- List Loading State -->
           <div v-if="isLoadingList" class="p-4 sm:p-12 text-center text-gray-500 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex flex-col items-center justify-center gap-2">
-            <div class="animate-spin rounded-full h-8 w-8 border-4 border-primary-500 border-t-transparent"></div>
+            <CommonLoadingRing class="h-8 w-8" />
             <span class="text-sm">กำลังโหลดรายชื่อนักเรียน...</span>
           </div>
 

@@ -225,7 +225,7 @@ onMounted(async () => {
 
     <!-- Main Content -->
     <div v-if="isLoading" class="flex flex-col items-center justify-center py-20 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
       <p class="mt-4 text-gray-500 text-sm">กำลังคำนวณคะแนนและสรุปผล...</p>
     </div>
 

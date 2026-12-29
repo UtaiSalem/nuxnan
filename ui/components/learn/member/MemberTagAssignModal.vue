@@ -76,7 +76,7 @@
 
               <!-- Loading -->
               <div v-if="loadingTags" class="mt-4 text-center py-4">
-                <Icon icon="mdi:loading" class="w-6 h-6 text-indigo-600 animate-spin" />
+                <CommonLoadingRing class="w-6 h-6" />
               </div>
 
               <!-- Tag selection -->
@@ -129,7 +129,7 @@
                   :disabled="selectedTagIds.length === 0 || loading"
                   @click="handleSubmit"
                 >
-                  <Icon v-if="loading" icon="mdi:loading" class="w-4 h-4 animate-spin inline mr-1" />
+                  <CommonLoadingRing v-if="loading" tone="current" class="w-4 h-4 inline-block mr-1 align-middle" />
                   {{ mode === 'add' ? 'เพิ่มแท็ก' : 'นำออก' }}
                 </button>
               </div>

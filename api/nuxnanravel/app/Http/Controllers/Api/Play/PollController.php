@@ -12,6 +12,7 @@ use App\Models\CoursePost;
 use App\Models\Poll;
 use App\Models\Post;
 use App\Models\User;
+use App\Rules\PollPrizeCoversVoters;
 use App\Services\CoursePostService;
 use App\Services\PointsService;
 use App\Services\PostService;
@@ -49,7 +50,7 @@ class PollController extends Controller
             'options' => 'required|array|min:2|max:6',
             'options.*' => 'required|string|max:100',
             'duration' => 'required|integer|min:1|max:720',
-            'points_pool' => 'integer|min:0',
+            'points_pool' => ['integer', 'min:0', new PollPrizeCoversVoters('max_votes')],
             'max_votes' => 'integer|min:1',
             'privacy_settings' => 'integer|in:1,2,3',
         ]);
@@ -76,7 +77,7 @@ class PollController extends Controller
                 return $insufficient();
             }
 
-            $maxVotes = (int) $request->input('max_votes', 100);
+            $maxVotes = (int) $request->input('max_votes', Poll::DEFAULT_MAX_VOTES);
             $pointsPerVote = $pollPointsPool > 0 ? floor($pollPointsPool / $maxVotes) : 0;
             $duration = (int) $request->input('duration', 24);
 

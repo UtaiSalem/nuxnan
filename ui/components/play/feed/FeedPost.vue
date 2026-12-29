@@ -2190,11 +2190,7 @@ const handlePollDelete = () => {
                   icon="fluent:delete-20-regular" 
                   class="w-5 h-5" 
                 />
-                <Icon 
-                  v-else 
-                  icon="fluent:spinner-ios-16-regular" 
-                  class="w-5 h-5 animate-spin" 
-                />
+                <CommonLoadingRing v-else tone="current" class="w-5 h-5" />
                 <span class="text-sm font-medium">ลบการแชร์</span>
               </button>
               
@@ -2312,11 +2308,7 @@ const handlePollDelete = () => {
                   icon="fluent:send-24-filled" 
                   class="w-4 h-4" 
                 />
-                <Icon 
-                  v-else
-                  icon="fluent:spinner-ios-20-regular" 
-                  class="w-4 h-4 animate-spin" 
-                />
+                <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -2415,7 +2407,7 @@ const handlePollDelete = () => {
 
           <!-- Loading More Indicator -->
           <div v-if="isLoadingComments" class="flex justify-center py-3">
-            <Icon icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin text-vikinger-purple" />
+            <CommonLoadingRing class="w-5 h-5" />
             <span class="ml-2 text-sm text-gray-500">กำลังโหลด...</span>
           </div>
         </div>
@@ -2569,11 +2561,7 @@ const handlePollDelete = () => {
                     icon="fluent:delete-24-regular"
                     class="w-5 h-5"
                   />
-                  <Icon
-                    v-else
-                    icon="fluent:spinner-ios-20-regular"
-                    class="w-5 h-5 animate-spin"
-                  />
+                  <CommonLoadingRing v-else tone="current" class="w-5 h-5" />
                   <span class="text-sm font-medium">ลบโพล</span>
                 </button>
               </template>
@@ -2605,11 +2593,7 @@ const handlePollDelete = () => {
                     icon="fluent:delete-24-regular"
                     class="w-5 h-5"
                   />
-                  <Icon
-                    v-else
-                    icon="fluent:spinner-ios-20-regular"
-                    class="w-5 h-5 animate-spin"
-                  />
+                  <CommonLoadingRing v-else tone="current" class="w-5 h-5" />
                   <span class="text-sm font-medium">ลบโพสต์</span>
                 </button>
               </template>
@@ -2774,7 +2758,7 @@ const handlePollDelete = () => {
               @click="onRegisterEvent"
             >
               <Icon v-if="!isRegisteringEvent" icon="heroicons:pencil-square" class="w-3.5 h-3.5" />
-              <Icon v-else icon="svg-spinners:ring-resize" class="w-3.5 h-3.5" />
+              <CommonLoadingRing v-else tone="current" class="w-3.5 h-3.5" />
               ลงทะเบียน
             </button>
             <span
@@ -2854,7 +2838,7 @@ const handlePollDelete = () => {
               :icon="localIsLiked ? 'fluent:thumb-like-20-filled' : 'fluent:thumb-like-20-regular'" 
               class="w-[18px] h-[18px] sm:w-5 sm:h-5"
             />
-            <Icon v-else icon="fluent:spinner-ios-16-regular" class="w-4 h-4 animate-spin" />
+            <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
             <span v-if="localLikes > 0" class="text-xs sm:text-sm font-medium">{{ localLikes }}</span>
           </button>
           
@@ -2874,7 +2858,7 @@ const handlePollDelete = () => {
               :icon="localIsDisliked ? 'fluent:thumb-dislike-20-filled' : 'fluent:thumb-dislike-20-regular'" 
               class="w-[18px] h-[18px] sm:w-5 sm:h-5"
             />
-            <Icon v-else icon="fluent:spinner-ios-16-regular" class="w-4 h-4 animate-spin" />
+            <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
             <span v-if="localDislikes > 0" class="text-xs sm:text-sm font-medium">{{ localDislikes }}</span>
           </button>
           
@@ -2902,7 +2886,7 @@ const handlePollDelete = () => {
                 icon="fluent:share-20-regular" 
                 class="w-[18px] h-[18px] sm:w-5 sm:h-5" 
               />
-              <Icon v-else icon="fluent:spinner-ios-16-regular" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
               <span v-if="localShares > 0" class="text-xs sm:text-sm font-medium">{{ localShares }}</span>
             </button>
           
@@ -2965,7 +2949,7 @@ const handlePollDelete = () => {
               class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center flex-shrink-0 p-2 rounded-full bg-gradient-to-r from-vikinger-purple to-vikinger-cyan text-white hover:shadow-lg transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Icon v-if="!isCommenting" icon="fluent:send-20-filled" class="w-4 h-4 sm:w-5 sm:h-5" />
-              <Icon v-else icon="fluent:spinner-ios-16-regular" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -3087,7 +3071,7 @@ const handlePollDelete = () => {
                     class="flex-shrink-0 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-2.5 sm:p-2 rounded-full bg-gradient-to-r from-vikinger-purple to-vikinger-cyan text-white hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Icon v-if="!isSubmittingReply" icon="fluent:send-20-filled" class="w-4 h-4" />
-                    <Icon v-else icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                    <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
                   </button>
                   <button
                     @click="cancelReply"
@@ -3107,7 +3091,7 @@ const handlePollDelete = () => {
               >
                 <!-- Loading Replies -->
                 <div v-if="loadingReplies[comment.id]" class="flex items-center gap-2 py-2">
-                  <Icon icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin text-vikinger-purple" />
+                  <CommonLoadingRing class="w-4 h-4" />
                   <span class="text-xs text-gray-500">กำลังโหลดการตอบกลับ...</span>
                 </div>
 
@@ -3206,7 +3190,7 @@ const handlePollDelete = () => {
 
         <!-- Loading More Indicator -->
         <div v-if="isLoadingComments" class="flex justify-center py-3">
-          <Icon icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin text-vikinger-purple" />
+          <CommonLoadingRing class="w-5 h-5" />
           <span class="ml-2 text-sm text-gray-500">กำลังโหลด...</span>
         </div>
       </div>

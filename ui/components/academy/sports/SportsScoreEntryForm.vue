@@ -128,7 +128,7 @@
       </div>
 
       <button type="submit" :disabled="isSubmitting || !isFormValid" class="w-full bg-gradient-vikinger text-white font-semibold rounded-vikinger shadow-vikinger hover:shadow-vikinger-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed px-4 py-3 min-h-[44px] flex items-center justify-center gap-2">
-        <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
         <Icon v-else icon="fluent:save-24-filled" class="w-5 h-5" />
         บันทึกคะแนน
       </button>

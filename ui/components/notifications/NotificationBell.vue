@@ -245,7 +245,7 @@ watch(isOpen, (open) => {
         <div class="flex-1 min-h-0 max-h-96 overflow-y-auto">
           <!-- Loading -->
           <div v-if="isLoading && notifications.length === 0" class="p-8 text-center">
-            <Icon icon="heroicons:arrow-path" class="w-6 h-6 mx-auto text-gray-400 animate-spin" />
+            <CommonLoadingRing class="w-6 h-6 mx-auto" />
           </div>
 
           <CommonEmptyState

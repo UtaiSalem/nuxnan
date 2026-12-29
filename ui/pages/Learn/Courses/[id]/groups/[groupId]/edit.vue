@@ -58,7 +58,7 @@ onMounted(() => {
   <div>
     <!-- Loading State -->
     <div v-if="isLoading" class="flex items-center justify-center py-12">
-      <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-blue-500" />
+      <CommonLoadingRing class="w-8 h-8" />
     </div>
 
     <!-- Edit Form -->

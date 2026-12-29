@@ -372,7 +372,7 @@ const summaryPercent = (count: number) => {
                 :disabled="isClosing"
                 @click="closeSession"
               >
-                <Icon v-if="isClosing" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isClosing" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:lock-closed-24-filled" class="w-4 h-4" />
                 ปิดการเช็คชื่อ
               </button>
@@ -523,7 +523,7 @@ const summaryPercent = (count: number) => {
                   aria-label="บันทึกการเช็คชื่อ"
                   @click="doScan"
                 >
-                  <Icon v-if="isScanning" icon="mdi:loading" class="w-5 h-5 animate-spin" />
+                  <CommonLoadingRing v-if="isScanning" tone="current" class="w-5 h-5" />
                   <Icon v-else icon="fluent:checkmark-24-filled" class="w-5 h-5" />
                 </button>
               </div>
@@ -748,7 +748,7 @@ const summaryPercent = (count: number) => {
                 :disabled="isSaving"
                 @click="saveManualRecords"
               >
-                <Icon v-if="isSaving" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                <CommonLoadingRing v-if="isSaving" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:save-24-regular" class="w-4 h-4" />
                 บันทึก
               </button>

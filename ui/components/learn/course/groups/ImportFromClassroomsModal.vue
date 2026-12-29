@@ -238,7 +238,7 @@ const confirmImport = async () => {
         </div>
 
         <div v-if="isLoading" class="flex justify-center py-8">
-          <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-emerald-500" />
+          <CommonLoadingRing class="w-8 h-8" />
         </div>
         
         <div v-else-if="filteredClassrooms.length === 0" class="py-8 text-center text-gray-500">
@@ -437,7 +437,7 @@ const confirmImport = async () => {
           class="min-h-[44px] px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center justify-center gap-2 disabled:opacity-50 w-full sm:w-auto"
           :disabled="isLoading"
         >
-          <Icon v-if="isLoading" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
           ดูตัวอย่างผลลัพธ์
         </button>
 
@@ -447,7 +447,7 @@ const confirmImport = async () => {
           class="min-h-[44px] px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg flex items-center justify-center gap-2 disabled:opacity-50 w-full sm:w-auto"
           :disabled="isLoading"
         >
-          <Icon v-if="isLoading" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+          <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
           ยืนยันดึงรายชื่อ
         </button>
       </div>

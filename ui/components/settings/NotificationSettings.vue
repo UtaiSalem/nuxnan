@@ -232,7 +232,7 @@ function setNotifValue(key: string, val: boolean) {
       :disabled="isLoading"
       class="px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium shadow-lg hover:shadow-blue-500/30 transition-all flex items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
     >
-      <Icon v-if="isLoading" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+      <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
       <Icon v-else icon="fluent:save-24-regular" class="w-5 h-5" />
       <span>บันทึกการตั้งค่าการแจ้งเตือน</span>
     </button>

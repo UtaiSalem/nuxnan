@@ -259,7 +259,7 @@ const scopeLabel = computed(() => (props.scopeType === 'academy' ? 'โรงเ
             class="flex-shrink-0 whitespace-nowrap min-h-[44px] sm:min-h-0 flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
             @click="submit"
           >
-            <Icon v-if="isLoading" icon="svg-spinners:ring-resize" class="h-4 w-4" />
+            <CommonLoadingRing v-if="isLoading" tone="current" class="h-4 w-4" />
             <span>{{ isLoading ? 'กำลังสร้าง...' : 'สร้างแคมเปญ' }}</span>
           </button>
         </div>

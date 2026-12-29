@@ -51,7 +51,7 @@ function startChallenge() {
     </div>
 
     <div v-if="loading" class="flex flex-col items-center justify-center py-20 space-y-4">
-      <Icon icon="eos-icons:loading" class="text-4xl text-primary-500" />
+      <CommonLoadingRing class="text-4xl" />
       <p class="text-slate-400 font-bold">กำลังโหลดภารกิจ...</p>
     </div>
 

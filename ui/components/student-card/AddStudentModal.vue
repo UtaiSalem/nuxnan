@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Icon } from '@iconify/vue'
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/vue'
 import type { AvailableStudent } from '~/composables/useClassroomManagement'
 
@@ -81,8 +80,12 @@ const handleAdd = async (student: AvailableStudent) => {
                 <div class="relative mb-4">
                     <input type="text" v-model="searchTerm" placeholder="ค้นหานักเรียน..."
                         class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 outline-none" />
-                    <Icon :icon="isSearching ? 'eos-icons:bubble-loading' : 'heroicons:magnifying-glass'"
-                        class="w-5 h-5 text-gray-400 absolute right-3 top-2.5" />
+                    <CommonLoadingRing
+                      :loading="isSearching"
+                      icon="heroicons:magnifying-glass"
+                      tone="current"
+                      class="w-5 h-5 text-gray-400 absolute right-3 top-2.5"
+                    />
                 </div>
 
                 <div v-if="errorMessage" class="mb-3 px-3 py-2 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">

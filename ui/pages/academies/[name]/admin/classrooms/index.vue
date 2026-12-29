@@ -777,7 +777,7 @@ const applyBulkRenumber = async () => {
 <template>
   <div class="px-4 sm:px-0">
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else class="space-y-6">
@@ -794,7 +794,7 @@ const applyBulkRenumber = async () => {
             class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2.5 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-xl font-medium transition-colors text-gray-700 dark:text-gray-300 disabled:opacity-50"
             title="เรียงเลขที่ใหม่ทุกห้องตามลำดับเลขประจำตัวนักเรียน"
           >
-            <Icon v-if="isLoadingBulkRenumberPreview" icon="fluent:spinner-ios-20-filled" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isLoadingBulkRenumberPreview" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:arrow-sort-24-regular" class="w-5 h-5" />
             <span>จัดเรียงเลขที่ทั้งโรงเรียน</span>
           </button>
@@ -930,7 +930,7 @@ const applyBulkRenumber = async () => {
 
       <!-- Classroom List -->
       <div v-if="isLoadingClassrooms" class="flex items-center justify-center py-12">
-        <div class="animate-spin rounded-full h-8 w-8 border-4 border-primary-500 border-t-transparent"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else-if="classrooms.length === 0" class="bg-white dark:bg-gray-800 rounded-xl p-4 sm:p-12 text-center shadow-sm border border-gray-100 dark:border-gray-700">
@@ -1177,7 +1177,7 @@ const applyBulkRenumber = async () => {
                 :disabled="isSubmitting"
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <div v-if="isSubmitting" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-4 w-4 text-white" />
                 <span>{{ isSubmitting ? 'กำลังสร้าง...' : 'สร้างห้องเรียน' }}</span>
               </button>
             </div>
@@ -1256,7 +1256,7 @@ const applyBulkRenumber = async () => {
                 :disabled="isSubmitting"
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <div v-if="isSubmitting" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-4 w-4 text-white" />
                 <span>{{ isSubmitting ? 'กำลังบันทึก...' : 'บันทึก' }}</span>
               </button>
             </div>
@@ -1319,7 +1319,7 @@ const applyBulkRenumber = async () => {
           <div class="flex-1 overflow-y-auto p-5">
             <div v-if="modalActiveTab === 'students'">
               <div v-if="isLoadingStudents" class="flex items-center justify-center py-12">
-                <div class="animate-spin rounded-full h-8 w-8 border-4 border-primary-500 border-t-transparent"></div>
+                <CommonLoadingRing class="h-8 w-8" />
               </div>
               
               <div v-else-if="classroomStudents.length === 0" class="text-center py-12">
@@ -1468,7 +1468,7 @@ const applyBulkRenumber = async () => {
                 :disabled="selectedStudentIds.length === 0 || isSubmitting"
                 class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
-                <div v-if="isSubmitting" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-4 w-4 text-white" />
                 <span>เพิ่มนักเรียน</span>
               </button>
             </div>
@@ -1515,7 +1515,7 @@ const applyBulkRenumber = async () => {
                 :disabled="!transferToClassroomId || isSubmitting"
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <div v-if="isSubmitting" class="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></div>
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="h-4 w-4 text-white" />
                 <span>ย้ายห้อง</span>
               </button>
             </div>
@@ -1599,7 +1599,7 @@ const applyBulkRenumber = async () => {
               :disabled="isApplyingBulkRenumber"
               class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              <Icon v-if="isApplyingBulkRenumber" icon="fluent:spinner-ios-20-filled" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing v-if="isApplyingBulkRenumber" tone="current" class="w-5 h-5" />
               <span>ยืนยันจัดเรียงทั้งหมด</span>
             </button>
           </div>

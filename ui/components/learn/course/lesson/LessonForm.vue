@@ -308,7 +308,7 @@ const handleCancel = () => {
             <div
               class="w-full h-[300px] bg-gray-100 dark:bg-gray-700 rounded-xl flex items-center justify-center"
             >
-              <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+              <CommonLoadingRing class="h-8 w-8" />
             </div>
           </template>
         </ClientOnly>
@@ -551,11 +551,7 @@ const handleCancel = () => {
           :disabled="isSubmitting"
           class="px-8 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-xl hover:from-blue-700 hover:to-cyan-700 transition-all shadow-lg hover:shadow-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
         >
-          <Icon
-            v-if="isSubmitting"
-            icon="fluent:spinner-ios-20-regular"
-            class="w-5 h-5 animate-spin"
-          />
+          <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
           <Icon
             v-else
             :icon="isEdit ? 'fluent:save-24-filled' : 'fluent:add-circle-24-filled'"

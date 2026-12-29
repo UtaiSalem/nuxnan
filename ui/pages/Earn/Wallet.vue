@@ -796,7 +796,7 @@ onMounted(async () => {
 
       <!-- Loading state -->
       <div v-if="isLoading" class="mb-6 p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 text-blue-800 dark:text-blue-300 flex items-center gap-3">
-        <Icon icon="eos-icons:loading" class="w-6 h-6 animate-spin" />
+        <CommonLoadingRing class="w-6 h-6" />
         <span>กำลังโหลดข้อมูลกระเป๋าเงิน...</span>
       </div>
 
@@ -962,7 +962,7 @@ onMounted(async () => {
             </div>
             
             <div v-if="transactionsLoading" class="py-8 text-center">
-              <Icon icon="mdi:loading" class="w-8 h-8 text-primary-500 animate-spin mx-auto" />
+              <CommonLoadingRing class="w-8 h-8 mx-auto" />
             </div>
             
             <div v-else-if="transactions.length > 0" class="space-y-2 sm:space-y-3">
@@ -1114,7 +1114,7 @@ onMounted(async () => {
               :disabled="isProcessing || depositForm.amount < 10 || !depositForm.transfer_slip || !depositForm.transfer_date"
               @click="handleDeposit"
             >
-              <Icon v-if="isProcessing" icon="mdi:loading" class="w-5 h-5 animate-spin inline mr-2" />
+              <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5 inline-block mr-2 align-middle" />
               {{ isProcessing ? 'กำลังดำเนินการ...' : `ส่งคำขอเติมเงิน ${formatMoney(depositForm.amount)}` }}
             </button>
             
@@ -1132,7 +1132,7 @@ onMounted(async () => {
           <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-6">คำขอเติมเงินของฉัน</h3>
           
           <div v-if="depositRequestsLoading" class="py-8 text-center">
-            <Icon icon="mdi:loading" class="w-8 h-8 text-primary-500 animate-spin mx-auto" />
+            <CommonLoadingRing class="w-8 h-8 mx-auto" />
             <p class="text-gray-500 mt-2">กำลังโหลด...</p>
           </div>
           
@@ -1227,7 +1227,7 @@ onMounted(async () => {
           </div>
 
           <div v-if="myWithdrawalsLoading && myWithdrawals.length === 0" class="py-8 text-center">
-            <Icon icon="mdi:loading" class="w-8 h-8 text-primary-500 animate-spin mx-auto" />
+            <CommonLoadingRing class="w-8 h-8 mx-auto" />
             <p class="text-gray-500 mt-2">กำลังโหลด...</p>
           </div>
 
@@ -1498,7 +1498,7 @@ onMounted(async () => {
                 || (withdrawForm.method === 'promptpay' && !promptpayValid)"
               @click="handleWithdraw"
             >
-              <Icon v-if="isProcessing" icon="mdi:loading" class="w-5 h-5 animate-spin inline mr-2" />
+              <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5 inline-block mr-2 align-middle" />
               {{ isProcessing ? 'กำลังดำเนินการ...' : 'ส่งคำขอถอนเงิน' }}
             </button>
           </div>
@@ -1558,7 +1558,7 @@ onMounted(async () => {
               :disabled="isProcessing || !conversionPreview.isValid"
               @click="handleConvert"
             >
-              <Icon v-if="isProcessing" icon="mdi:loading" class="w-5 h-5 animate-spin inline mr-2" />
+              <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5 inline-block mr-2 align-middle" />
               {{ isProcessing ? 'กำลังดำเนินการ...' : 'แปลงแต้มเป็นเงิน' }}
             </button>
           </div>
@@ -1635,7 +1635,7 @@ onMounted(async () => {
               :disabled="isProcessing || !convertToPointsPreview.isValid"
               @click="handleConvertToPoints"
             >
-              <Icon v-if="isProcessing" icon="mdi:loading" class="w-5 h-5 animate-spin inline mr-2" />
+              <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5 inline-block mr-2 align-middle" />
               {{ isProcessing ? 'กำลังดำเนินการ...' : 'แปลงเงินเป็นแต้ม' }}
             </button>
           </div>
@@ -1648,7 +1648,7 @@ onMounted(async () => {
           <h3 class="text-xl font-bold text-gray-900 dark:text-white mb-6">ประวัติการทำรายการ</h3>
           
           <div v-if="transactionsLoading" class="py-12 text-center">
-            <Icon icon="mdi:loading" class="w-12 h-12 text-primary-500 animate-spin mx-auto" />
+            <CommonLoadingRing class="w-12 h-12 mx-auto" />
             <p class="mt-4 text-gray-500 dark:text-gray-400">กำลังโหลด...</p>
           </div>
           

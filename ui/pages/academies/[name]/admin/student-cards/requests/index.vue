@@ -344,7 +344,7 @@ onMounted(() => { loadOptions(); loadList() })
 
     <!-- List -->
     <div v-if="canProduce" class="overflow-hidden rounded-xl border bg-white dark:border-gray-700 dark:bg-gray-800">
-      <div v-if="loading" class="p-12 text-center text-gray-500">กำลังโหลด...</div>
+      <div v-if="loading" class="p-12 text-center text-gray-500"><CommonLoadingRing class="w-8 h-8 mx-auto mb-2" />กำลังโหลด...</div>
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left">
           <thead class="bg-gray-50 text-sm dark:bg-gray-900">
@@ -434,7 +434,7 @@ onMounted(() => { loadOptions(); loadList() })
 
         <SchoolStudentCardClassroomHeader :classroom="createClassroomObj" />
 
-        <div v-if="createLoading" class="py-14 text-center text-gray-500">กำลังโหลด...</div>
+        <div v-if="createLoading" class="py-14 text-center text-gray-500"><CommonLoadingRing class="w-8 h-8 mx-auto mb-2" />กำลังโหลด...</div>
         <template v-else-if="createClassroomId">
           <div class="flex flex-wrap items-center gap-2">
             <button class="min-h-[44px] sm:min-h-0 rounded-lg border border-primary-200 bg-primary-50 px-3 py-2 text-sm font-medium text-primary-700 hover:bg-primary-100 dark:border-gray-700 dark:bg-gray-800 dark:text-primary-300" @click="selectAllWithoutCard">
@@ -508,7 +508,7 @@ onMounted(() => { loadOptions(); loadList() })
         </div>
 
         <div v-if="detailError" class="rounded-lg bg-red-50 p-3 text-red-700">{{ detailError }}</div>
-        <div v-if="detailLoading" class="py-14 text-center text-gray-500">กำลังโหลด...</div>
+        <div v-if="detailLoading" class="py-14 text-center text-gray-500"><CommonLoadingRing class="w-8 h-8 mx-auto mb-2" />กำลังโหลด...</div>
 
         <template v-else-if="detailItem">
           <div class="flex flex-wrap items-start justify-between gap-3">

@@ -172,7 +172,7 @@ const closeModal = () => {
             <div class="p-6 max-h-96 overflow-y-auto">
               <!-- Loading -->
               <div v-if="isLoading" class="flex items-center justify-center py-8">
-                <div class="w-8 h-8 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+                <CommonLoadingRing class="w-8 h-8" />
               </div>
 
               <!-- Error -->
@@ -255,7 +255,7 @@ const closeModal = () => {
                 :disabled="isSubmitting || !selectedRoleId"
                 class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-5 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <div v-if="isSubmitting" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-4 h-4 text-white" />
                 <Icon v-else icon="fluent:checkmark-24-filled" class="w-4 h-4" />
                 <span>{{ isSubmitting ? 'กำลังบันทึก...' : 'ยืนยัน' }}</span>
               </button>

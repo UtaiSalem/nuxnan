@@ -418,7 +418,7 @@ const respondToInvitation = async (accept: boolean) => {
             :disabled="isSavingDescription"
             class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors disabled:opacity-50"
           >
-            <Icon v-if="isSavingDescription" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+            <CommonLoadingRing v-if="isSavingDescription" tone="current" class="w-4 h-4" />
             <Icon v-else icon="fluent:save-24-regular" class="w-4 h-4" />
             บันทึก
           </button>

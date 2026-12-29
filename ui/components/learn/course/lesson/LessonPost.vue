@@ -755,7 +755,7 @@ const publicationStatusColor = computed(() => {
           :disabled="isUnlocking"
           class="inline-flex max-w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-yellow-500 to-orange-500 px-5 py-3 text-base sm:px-8 sm:py-4 sm:text-lg font-bold text-white shadow-lg hover:from-yellow-600 hover:to-orange-600 hover:shadow-xl transition-all disabled:opacity-50 transform hover:scale-105 active:scale-95"
         >
-          <Icon v-if="isUnlocking" icon="fluent:spinner-ios-20-regular" class="h-6 w-6 animate-spin" />
+          <CommonLoadingRing v-if="isUnlocking" tone="current" class="h-6 w-6" />
           <template v-else>
             <Icon :icon="accessType === 'points' ? 'fluent:star-24-filled' : 'fluent:wallet-24-filled'" class="h-6 w-6" />
             {{ accessType === 'points' ? `ปลดล็อกด้วย ${priceLabel}` : `ชำระเงิน ${priceLabel}` }}

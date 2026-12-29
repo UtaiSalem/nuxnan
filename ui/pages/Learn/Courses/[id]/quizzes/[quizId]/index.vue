@@ -244,7 +244,7 @@ const startLabel = computed(() => {
     
     <!-- Loading -->
     <div v-if="pending" class="flex justify-center p-8 sm:p-12">
-      <Icon icon="svg-spinners:3-dots-fade" class="w-10 h-10 text-gray-400" />
+      <CommonLoadingRing class="w-10 h-10" />
     </div>
 
     <div v-else-if="quiz">

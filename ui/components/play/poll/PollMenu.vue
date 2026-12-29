@@ -148,11 +148,7 @@ const confirmDelete = async () => {
         :disabled="isDeleting"
         class="poll-menu-item danger"
       >
-        <Icon 
-          :icon="isDeleting ? 'fluent:spinner-ios-20-regular' : 'fluent:delete-24-regular'" 
-          class="w-5 h-5"
-          :class="{ 'animate-spin': isDeleting }"
-        />
+        <CommonLoadingRing :loading="isDeleting" icon="fluent:delete-24-regular" tone="current" class="w-5 h-5" />
         <span>{{ isDeleting ? 'กำลังลบ...' : 'ลบโพล' }}</span>
       </button>
     </div>
@@ -212,7 +208,7 @@ const confirmDelete = async () => {
               :disabled="isClosing"
               class="flex-1 py-3 px-4 rounded-xl bg-vikinger-orange text-white font-semibold hover:bg-vikinger-orange/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
-              <Icon v-if="isClosing" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing v-if="isClosing" tone="current" class="w-5 h-5" />
               <span>{{ isClosing ? 'กำลังปิด...' : 'ยืนยันการปิดโหวต' }}</span>
             </button>
           </div>
@@ -279,7 +275,7 @@ const confirmDelete = async () => {
               :disabled="isDeleting"
               class="flex-1 py-3 px-4 rounded-xl bg-red-500 text-white font-semibold hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
-              <Icon v-if="isDeleting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing v-if="isDeleting" tone="current" class="w-5 h-5" />
               <span>{{ isDeleting ? 'กำลังลบ...' : 'ยืนยันการลบ' }}</span>
             </button>
           </div>

@@ -241,7 +241,7 @@ const submitAnswer = async () => {
              :disabled="isSubmitting"
              class="min-h-[44px] sm:min-h-0 px-8 py-2.5 rounded-xl font-bold text-white bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 shadow-lg hover:shadow-orange-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
           >
-             <Icon v-if="isSubmitting" icon="eos-icons:loading" class="w-5 h-5" />
+             <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
              {{ isSubmitting ? 'กำลังส่ง...' : (isEditing ? 'บันทึกการแก้ไข' : 'ส่งงาน') }}
           </button>
        </div>

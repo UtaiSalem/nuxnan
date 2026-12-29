@@ -128,7 +128,7 @@ onMounted(() => {
     <div class="container mx-auto px-0 sm:px-4">
       <!-- Loading -->
       <div v-if="isLoading" class="flex items-center justify-center py-20">
-        <Icon icon="heroicons:arrow-path" class="w-8 h-8 animate-spin text-primary-500" />
+        <CommonLoadingRing class="w-8 h-8" />
       </div>
 
       <template v-else-if="dashboard">

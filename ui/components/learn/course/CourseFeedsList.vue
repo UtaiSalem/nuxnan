@@ -312,7 +312,7 @@ onUnmounted(() => {
           :disabled="isEnrolling"
           class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
         >
-          <Icon v-if="isEnrolling" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 flex-shrink-0 animate-spin" />
+          <CommonLoadingRing v-if="isEnrolling" tone="current" class="w-5 h-5 flex-shrink-0" />
           <Icon v-else icon="fluent:person-add-24-regular" class="w-5 h-5 flex-shrink-0" />
           {{ isEnrolling ? 'กำลังส่งคำขอ...' : 'ขอเข้าร่วม' }}
         </button>
@@ -446,7 +446,7 @@ onUnmounted(() => {
           v-if="loadingMore" 
           class="flex items-center gap-2 px-4 sm:px-6 py-3 bg-white dark:bg-vikinger-dark-200 text-blue-600 rounded-full shadow-sm"
         >
-          <Icon icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+          <CommonLoadingRing class="w-5 h-5" />
           กำลังโหลด...
         </div>
         <div v-else class="h-4 w-full"></div>

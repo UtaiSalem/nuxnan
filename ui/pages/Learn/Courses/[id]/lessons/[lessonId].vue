@@ -357,7 +357,7 @@ watch(lesson, (newLesson) => {
       <!-- Loading State -->
       <div v-if="isLoading" class="flex justify-center items-center min-h-[50vh]">
         <div class="text-center">
-          <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <CommonLoadingRing class="h-12 w-12 mx-auto mb-4" />
           <p class="text-gray-500 dark:text-gray-400">กำลังโหลดบทเรียน...</p>
         </div>
       </div>

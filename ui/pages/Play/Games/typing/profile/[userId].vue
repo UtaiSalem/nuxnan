@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Icon } from '@iconify/vue'
 import { Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
@@ -112,7 +111,7 @@ function formatDateShort(d: string) {
 <template>
 <div class="max-w-5xl mx-auto py-12 px-0 sm:px-4 space-y-8">
   <div v-if="loading" class="flex items-center justify-center py-40">
-    <Icon icon="eos-icons:loading" class="text-5xl text-primary-500 animate-spin" />
+    <CommonLoadingRing class="text-5xl" />
   </div>
 
   <template v-else>

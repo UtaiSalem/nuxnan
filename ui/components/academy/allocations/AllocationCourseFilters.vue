@@ -224,7 +224,7 @@ const showAllTerms = () => {
       </span>
 
       <span class="ml-auto inline-flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
-        <Icon v-if="loading" icon="svg-spinners:ring-resize" class="h-3.5 w-3.5" />
+        <CommonLoadingRing v-if="loading" class="h-3.5 w-3.5" />
         <template v-else>พบ {{ resultCount.toLocaleString('th-TH') }} คอร์ส</template>
       </span>
     </div>

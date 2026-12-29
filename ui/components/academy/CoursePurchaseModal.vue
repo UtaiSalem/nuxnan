@@ -55,7 +55,7 @@
                 </div>
 
                 <div v-if="checking" class="py-12 flex flex-col items-center justify-center gap-3">
-                  <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-primary-600" />
+                  <CommonLoadingRing class="w-8 h-8" />
                   <span class="text-sm text-slate-500">กำลังตรวจสอบข้อมูลราคา...</span>
                 </div>
 
@@ -186,7 +186,7 @@
                     :disabled="!paymentMode || loading"
                     class="flex-1 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-primary-500/30 flex items-center justify-center gap-2"
                   >
-                    <Icon v-if="loading" icon="mdi:loading" class="w-5 h-5 animate-spin" />
+                    <CommonLoadingRing v-if="loading" tone="current" class="w-5 h-5" />
                     ยืนยันการชำระเงิน
                   </button>
                 </div>

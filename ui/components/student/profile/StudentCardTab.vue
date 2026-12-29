@@ -178,7 +178,7 @@ const saveCardDetails = async () => {
   <div class="space-y-6">
     <!-- Loading State -->
     <div v-if="isLoadingDetail" class="flex items-center justify-center py-12 bg-white rounded-2xl border border-gray-100 shadow-sm">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-blue-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <!-- No Student Card Record -->
@@ -358,10 +358,7 @@ const saveCardDetails = async () => {
               </button>
               <button @click="saveCardDetails" :disabled="isSubmitting"
                       class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center gap-1">
-                <svg v-if="isSubmitting" class="w-3.5 h-3.5 animate-spin text-white" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                </svg>
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-3.5 h-3.5 text-white" />
                 บันทึก
               </button>
             </div>

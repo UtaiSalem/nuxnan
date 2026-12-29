@@ -35,7 +35,7 @@
     <!-- Loading State -->
     <div v-if="isLoading" class="loading-state py-12">
       <div class="flex flex-col items-center">
-        <Icon icon="mdi:loading" class="w-12 h-12 text-primary-500 animate-spin" />
+        <CommonLoadingRing class="w-12 h-12" />
         <p class="mt-4 text-gray-500 dark:text-gray-400">กำลังโหลดรางวัล...</p>
       </div>
     </div>
@@ -115,7 +115,7 @@
             @click="handleRedeem(reward)"
           >
             <span v-if="isRedeeming && redeemingId === reward.id">
-              <Icon icon="mdi:loading" class="w-5 h-5 animate-spin inline" />
+              <CommonLoadingRing tone="current" class="w-5 h-5 inline-block align-middle" />
               กำลังแลก...
             </span>
             <span v-else-if="points < reward.points_required">
@@ -237,7 +237,7 @@
                 @click="confirmRedeem"
               >
                 <span v-if="isRedeeming">
-                  <Icon icon="mdi:loading" class="w-5 h-5 animate-spin inline" />
+                  <CommonLoadingRing tone="current" class="w-5 h-5 inline-block align-middle" />
                 </span>
                 <span v-else>ยืนยัน</span>
               </button>

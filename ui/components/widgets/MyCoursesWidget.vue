@@ -247,7 +247,7 @@ const formatPoints = (num: number) => {
             :disabled="isLoadingMore"
             class="min-h-[44px] sm:min-h-0 w-full py-2 text-xs font-medium text-vikinger-purple bg-vikinger-purple/10 hover:bg-vikinger-purple/20 rounded-lg transition-colors flex items-center justify-center gap-2"
         >
-            <Icon v-if="isLoadingMore" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+            <CommonLoadingRing v-if="isLoadingMore" tone="current" class="w-4 h-4" />
             <span v-else>โหลดเพิ่ม</span>
         </button>
 

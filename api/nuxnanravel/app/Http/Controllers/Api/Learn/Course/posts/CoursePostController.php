@@ -12,6 +12,7 @@ use App\Models\CoursePost;
 use App\Models\CoursePostImage;
 use App\Models\Poll;
 use App\Models\User;
+use App\Rules\PollPrizeCoversVoters;
 use App\Services\CoursePostService;
 use App\Services\Feed\CourseBoardAccess;
 use App\Services\PointsService;
@@ -96,19 +97,19 @@ class CoursePostController extends Controller
     public function store(Course $course, Request $request)
     {
         try {
+            $creatingPoll = $request->filled('poll_question') && is_array($request->poll_options) && count($request->poll_options) >= 2;
             $validatedData = $request->validate([
                 'content' => 'nullable|string|max:5000',
                 'images.*' => 'image|mimes:jpeg,png,jpg,gif|max:4048|nullable',
                 'group_id' => ['nullable', 'integer', Rule::exists('course_groups', 'id')->where('course_id', $course->id)],
                 'post_type' => 'nullable|in:discussions,questions,materials,announcements',
-                'poll_points_pool' => 'nullable|integer|min:0',
+                'poll_points_pool' => ['nullable', 'integer', 'min:0', Rule::when($creatingPoll, [new PollPrizeCoversVoters('poll_max_votes')])],
                 'poll_max_votes' => 'nullable|integer|min:1',
             ]);
 
             if (! CourseBoardAccess::canPostToGroup($request->user(), $course, $validatedData['group_id'] ?? null)) {
                 return response()->json(['success' => false, 'message' => 'คุณไม่ได้อยู่ในกลุ่มนี้'], 403);
             }
-            $creatingPoll = $request->filled('poll_question') && is_array($request->poll_options) && count($request->poll_options) >= 2;
             if (! $creatingPoll && ($validatedData['post_type'] ?? null) === 'announcements' && ! CourseBoardAccess::isAdmin($request->user(), $course)) {
                 return response()->json(['success' => false, 'message' => 'เฉพาะผู้สอนเท่านั้นที่ประกาศได้'], 403);
             }
@@ -152,7 +153,7 @@ class CoursePostController extends Controller
                     $pollDuration = $request->poll_duration ?? 24; // Hours
 
                     // Calculate points per vote
-                    $maxVotes = (int) ($validatedData['poll_max_votes'] ?? 100);
+                    $maxVotes = (int) ($validatedData['poll_max_votes'] ?? Poll::DEFAULT_MAX_VOTES);
                     $pointsPerVote = $pollPointsPool > 0 ? floor($pollPointsPool / $maxVotes) : 0;
 
                     $poll = Poll::create([

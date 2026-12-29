@@ -47,7 +47,7 @@ onMounted(() => {
         
         <div class="p-3">
             <div v-if="isLoading" class="flex justify-center py-6">
-                <Icon icon="svg-spinners:3-dots-scale" class="w-8 h-8 text-indigo-500" />
+                <CommonLoadingRing class="w-8 h-8" />
             </div>
             
             <div v-else-if="activities.length" class="space-y-4">

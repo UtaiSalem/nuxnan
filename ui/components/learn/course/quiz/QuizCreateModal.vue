@@ -328,11 +328,7 @@ const handleClose = () => {
                     @focus="onTitleFocus"
                     @blur="onTitleBlur"
                   />
-                  <Icon 
-                    v-if="isSearchingQuizzes"
-                    icon="svg-spinners:ring-resize"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-500"
-                  />
+                  <CommonLoadingRing v-if="isSearchingQuizzes" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5" />
                 </div>
 
                 <!-- Quiz Suggestions -->
@@ -512,7 +508,7 @@ const handleClose = () => {
                 class="min-h-[44px] sm:min-h-0 px-6 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-medium hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
                 :disabled="!isFormValid || isLoading || isDuplicating"
               >
-                <Icon v-if="isLoading" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+                <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
                 <span>{{ isLoading ? 'กำลังบันทึก...' : 'สร้างข้อสอบ' }}</span>
               </button>
             </div>
@@ -533,7 +529,7 @@ const handleClose = () => {
             class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50"
           >
             <div class="bg-white dark:bg-gray-800 rounded-2xl p-4 sm:p-8 flex flex-col items-center gap-4 shadow-2xl">
-              <Icon icon="svg-spinners:ring-resize" class="w-14 h-14 text-purple-600" />
+              <CommonLoadingRing class="w-14 h-14" />
               <div class="text-center">
                 <p class="text-lg font-bold text-gray-900 dark:text-white">กำลังคัดลอกข้อสอบ...</p>
                 <p class="text-sm text-gray-500 mt-1">รวมถึงคำถามและรูปภาพทั้งหมด</p>

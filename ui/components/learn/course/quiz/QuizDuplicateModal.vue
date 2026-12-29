@@ -297,11 +297,7 @@ const closeModal = () => {
                     class="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-shadow"
                     placeholder="ค้นหาคอร์สด้วยชื่อหรือรหัส..."
                   />
-                  <Icon
-                    v-if="isSearching"
-                    icon="svg-spinners:ring-resize"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-500"
-                  />
+                  <CommonLoadingRing v-if="isSearching" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5" />
                 </div>
 
                 <!-- Search Results -->
@@ -386,10 +382,7 @@ const closeModal = () => {
                 :disabled="isLoading || !form.title.trim() || (form.copyMode === 'select_course' && !form.targetCourseId)"
                 class="min-h-[44px] sm:min-h-0 px-6 py-2.5 rounded-xl font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
               >
-                <Icon
-                  :icon="isLoading ? 'svg-spinners:ring-resize' : 'fluent:copy-24-filled'"
-                  class="w-5 h-5"
-                />
+                <CommonLoadingRing :loading="isLoading" icon="fluent:copy-24-filled" tone="current" class="w-5 h-5" />
                 {{ isLoading ? 'กำลังคัดลอก...' : 'คัดลอกข้อสอบ' }}
               </button>
             </div>

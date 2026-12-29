@@ -95,7 +95,7 @@ const saveSettings = async () => {
         :disabled="isSaving"
         class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 bg-hopeui-primary-500 hover:bg-hopeui-primary-600 rounded-xl text-white transition-colors disabled:opacity-50"
       >
-        <Icon v-if="isSaving" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="isSaving" tone="current" class="w-5 h-5" />
         <Icon v-else icon="fluent:save-24-regular" class="w-5 h-5" />
         {{ isSaving ? 'กำลังบันทึก...' : 'บันทึกการตั้งค่า' }}
       </button>

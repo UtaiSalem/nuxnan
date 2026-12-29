@@ -426,7 +426,7 @@ const deleteEdition = async (edition: SportsEdition) => {
             :disabled="isWorking || !form.name || !form.academic_year_id"
             class="min-h-[44px] sm:min-h-0 px-6 py-2.5 bg-gradient-vikinger text-white font-semibold rounded-vikinger shadow-vikinger hover:shadow-vikinger-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            <Icon v-if="isWorking" icon="fluent:spinner-ios-20-filled" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isWorking" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:save-24-filled" class="w-5 h-5" />
             บันทึก
           </button>

@@ -342,7 +342,7 @@ const downloadCard = async (index, studentNumber) => {
             <!-- Loading -->
             <div v-if="isLoading" class="flex items-center justify-center py-20">
                 <div class="text-center">
-                    <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                    <CommonLoadingRing class="w-12 h-12 mx-auto mb-4" />
                     <p class="text-gray-600">กำลังโหลดข้อมูล...</p>
                 </div>
             </div>

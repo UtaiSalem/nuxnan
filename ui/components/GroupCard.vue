@@ -291,7 +291,7 @@ const handleJoinClick = async () => {
             'from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600' : 
             'from-blue-500 to-indigo-500 hover:from-blue-600 hover:to-indigo-600'"
       >
-        <Icon v-if="loading" icon="svg-spinners:ring-resize" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="loading" tone="current" class="w-5 h-5" />
         <Icon v-else :icon="isMemberOfOtherGroup ? 'heroicons:arrow-path-rounded-square' : 'heroicons:user-plus-solid'" class="w-5 h-5 group-hover/btn:scale-110 transition-transform" />
         <span>{{ loading ? 'Processing...' : (isMemberOfOtherGroup ? 'Move Group' : 'Join Group!') }}</span>
       </button>

@@ -415,7 +415,7 @@ const handleDeleteComment = async (commentId: number) => {
         :disabled="isVoting"
         class="poll-submit-btn"
       >
-        <Icon v-if="isVoting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="isVoting" tone="current" class="w-5 h-5" />
         <span>{{ isVoting ? 'กำลังส่งโหวต...' : 'ส่งโหวต' }}</span>
       </button>
       

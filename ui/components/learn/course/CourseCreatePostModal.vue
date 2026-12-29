@@ -521,7 +521,10 @@ const formatFileSize = (bytes) => {
                           <span>{{ 180 + pollPointsPool }} แต้ม</span>
                         </li>
                       </ul>
-                      <div class="mt-3 flex items-center gap-2 text-xs text-green-600 dark:text-green-400 font-medium">
+                      <p v-if="pollPointsPool > 0 && pollPointsPool < (maxVotes || 100)" class="text-xs text-red-500 font-bold mt-3">
+                        ! แต้มรางวัลไม่พอแจกคนโหวต {{ maxVotes || 100 }} คน เพิ่มแต้มรางวัลหรือลดจำนวนคนโหวต
+                      </p>
+                      <div v-else class="mt-3 flex items-center gap-2 text-xs text-green-600 dark:text-green-400 font-medium">
                         <Icon icon="fluent:gift-24-regular" class="w-4 h-4" />
                         <span>ผู้ร่วมโหวตจะได้รับแต้มรางวัลโดยอัตโนมัติ!</span>
                       </div>
@@ -564,7 +567,7 @@ const formatFileSize = (bytes) => {
                 :disabled="isSubmitting || (activeTab === 'status' && !postText.trim() && imagePreviews.length === 0) || (activeTab === 'poll' && !pollQuestion.trim())" 
                 class="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
                 <span>{{ isSubmitting ? 'กำลังโพสต์...' : 'โพสต์' }}</span>
               </button>
             </div>

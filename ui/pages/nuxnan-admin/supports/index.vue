@@ -378,7 +378,7 @@ onMounted(() => {
                         class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2.5 bg-green-100 text-green-600 rounded-xl hover:bg-green-500 hover:text-white disabled:opacity-50 transition-all shadow-hopeui-sm"
                         title="อนุมัติ"
                       >
-                        <Icon v-if="processingId === donate.id" icon="fluent:spinner-24-regular" class="w-5 h-5 animate-spin" />
+                        <CommonLoadingRing v-if="processingId === donate.id" tone="current" class="w-5 h-5" />
                         <Icon v-else icon="fluent:checkmark-24-regular" class="w-5 h-5" />
                       </button>
                       <button
@@ -387,7 +387,7 @@ onMounted(() => {
                         class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center p-2.5 bg-red-100 text-red-600 rounded-xl hover:bg-red-500 hover:text-white disabled:opacity-50 transition-all shadow-hopeui-sm"
                         title="ปฏิเสธ"
                       >
-                        <Icon v-if="processingId === donate.id" icon="fluent:spinner-24-regular" class="w-5 h-5 animate-spin" />
+                        <CommonLoadingRing v-if="processingId === donate.id" tone="current" class="w-5 h-5" />
                         <Icon v-else icon="fluent:dismiss-24-regular" class="w-5 h-5" />
                       </button>
                     </template>

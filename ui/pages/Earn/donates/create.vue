@@ -589,10 +589,11 @@ watch(() => authStore.user, (user) => {
                     placeholder="พิมพ์ชื่อ, ชื่อผู้ใช้ หรือรหัสสมาชิก..."
                     class="w-full px-4 py-3 pl-10 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
                   />
-                  <Icon 
-                    :icon="isLoadingDonor ? 'mdi:loading' : 'mdi:magnify'" 
+                  <CommonLoadingRing
+                    :loading="isLoadingDonor"
+                    icon="mdi:magnify"
+                    tone="current"
                     class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
-                    :class="{ 'animate-spin': isLoadingDonor }"
                   />
                   
                   <!-- Search Results Dropdown -->
@@ -652,7 +653,7 @@ watch(() => authStore.user, (user) => {
                     class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-all"
                     :class="{ 'border-red-500 focus:ring-red-500': errors.personalCode }"
                   />
-                  <Icon v-if="isLoadingDonor" icon="mdi:loading" class="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-500 animate-spin" />
+                  <CommonLoadingRing v-if="isLoadingDonor" class="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5" />
                 </div>
               </div>
               
@@ -978,7 +979,7 @@ watch(() => authStore.user, (user) => {
                 :disabled="isLoading"
                 class="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 disabled:from-gray-400 disabled:to-gray-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all"
               >
-                <Icon v-if="isLoading" icon="mdi:loading" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
                 <Icon v-else icon="mdi:content-save" class="w-5 h-5" />
                 บันทึกข้อมูล
               </button>

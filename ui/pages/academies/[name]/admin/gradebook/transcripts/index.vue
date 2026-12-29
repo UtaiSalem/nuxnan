@@ -222,7 +222,7 @@ const getStatusBadge = (status: string) => {
 <template>
   <div class="px-4 sm:px-0">
     <div v-if="isLoading" class="flex items-center justify-center py-20">
-      <div class="animate-spin rounded-full h-10 w-10 border-4 border-primary-500 border-t-transparent"></div>
+      <CommonLoadingRing class="h-10 w-10" />
     </div>
 
     <div v-else class="space-y-6">
@@ -247,7 +247,7 @@ const getStatusBadge = (status: string) => {
             :disabled="isGenerating || !selectedSemester"
             class="min-h-[44px] sm:min-h-0 px-4 py-2 border border-primary-500 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-50"
           >
-            <Icon :icon="isGenerating ? 'fluent:spinner-ios-20-filled' : 'fluent:calculator-24-filled'" :class="['w-5 h-5', isGenerating && 'animate-spin']" />
+            <CommonLoadingRing :loading="isGenerating" icon="fluent:calculator-24-filled" tone="current" class="w-5 h-5" />
             คำนวณผลการเรียน
           </button>
           <button
@@ -255,7 +255,7 @@ const getStatusBadge = (status: string) => {
             :disabled="isPublishing || !selectedSemester"
             class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-green-500 hover:bg-green-600 text-white rounded-lg font-medium transition-colors flex items-center gap-2 disabled:opacity-50"
           >
-            <Icon :icon="isPublishing ? 'fluent:spinner-ios-20-filled' : 'fluent:send-24-filled'" :class="['w-5 h-5', isPublishing && 'animate-spin']" />
+            <CommonLoadingRing :loading="isPublishing" icon="fluent:send-24-filled" tone="current" class="w-5 h-5" />
             เผยแพร่ทั้งหมด
           </button>
         </div>

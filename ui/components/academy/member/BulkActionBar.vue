@@ -152,7 +152,7 @@ const emit = defineEmits<{
           class="absolute inset-0 bg-gray-900/80 rounded-2xl flex items-center justify-center"
         >
           <div class="flex items-center gap-2 text-white">
-            <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+            <CommonLoadingRing tone="current" class="w-5 h-5 text-white" />
             <span class="text-sm">กำลังดำเนินการ...</span>
           </div>
         </div>

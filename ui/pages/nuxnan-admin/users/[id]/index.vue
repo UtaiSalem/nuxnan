@@ -378,7 +378,7 @@ onMounted(() => {
     <!-- Loading State -->
     <div v-if="isLoading" class="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-8 shadow-hopeui border border-slate-100 dark:border-slate-700">
       <div class="text-center">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-8 h-8 mx-auto" />
         <p class="text-slate-500 mt-2">กำลังโหลดข้อมูล...</p>
       </div>
     </div>
@@ -488,7 +488,7 @@ onMounted(() => {
                   :disabled="isVerifying"
                   class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1 text-sm bg-green-600 hover:bg-green-700 disabled:bg-green-400 text-white rounded-lg transition-colors"
                 >
-                  <Icon v-if="isVerifying" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                  <CommonLoadingRing v-if="isVerifying" tone="current" class="w-4 h-4" />
                   <Icon v-else icon="fluent:checkmark-circle-24-regular" class="w-4 h-4" />
                   ยืนยัน
                 </button>
@@ -498,7 +498,7 @@ onMounted(() => {
                   :disabled="isVerifying"
                   class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1 px-3 py-1 text-sm bg-orange-600 hover:bg-orange-700 disabled:bg-orange-400 text-white rounded-lg transition-colors"
                 >
-                  <Icon v-if="isVerifying" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+                  <CommonLoadingRing v-if="isVerifying" tone="current" class="w-4 h-4" />
                   <Icon v-else icon="fluent:dismiss-circle-24-regular" class="w-4 h-4" />
                   ยกเลิก
                 </button>
@@ -577,7 +577,7 @@ onMounted(() => {
               :disabled="isSuspending"
               class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white rounded-xl transition-colors"
             >
-              <Icon v-if="isSuspending" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing v-if="isSuspending" tone="current" class="w-5 h-5" />
               <Icon v-else icon="fluent:arrow-undo-24-regular" class="w-5 h-5" />
               ยกเลิกการระงับ
             </button>
@@ -604,7 +604,7 @@ onMounted(() => {
               :disabled="isSuspending"
               class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-xl transition-colors"
             >
-              <Icon v-if="isSuspending" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+              <CommonLoadingRing v-if="isSuspending" tone="current" class="w-5 h-5" />
               <Icon v-else icon="fluent:shield-error-24-regular" class="w-5 h-5" />
               ระงับบัญชี
             </button>
@@ -697,7 +697,7 @@ onMounted(() => {
 
         <!-- Loading -->
         <div v-if="transfersLoading && allTransfers.length === 0" class="py-8 text-center">
-          <Icon icon="fluent:spinner-ios-20-regular" class="w-7 h-7 text-hopeui-primary-600 animate-spin mx-auto" />
+          <CommonLoadingRing class="w-7 h-7 mx-auto" />
           <p class="text-slate-500 mt-2 text-sm">กำลังโหลดประวัติการโอน...</p>
         </div>
 
@@ -796,11 +796,7 @@ onMounted(() => {
                 :disabled="reversingKey === `${tx._kind}-${tx.id}`"
                 class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-sm bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg transition-colors"
               >
-                <Icon
-                  :icon="reversingKey === `${tx._kind}-${tx.id}` ? 'fluent:spinner-ios-20-regular' : 'fluent:arrow-undo-24-regular'"
-                  class="w-4 h-4"
-                  :class="reversingKey === `${tx._kind}-${tx.id}` ? 'animate-spin' : ''"
-                />
+                <CommonLoadingRing :loading="reversingKey === `${tx._kind}-${tx.id}`" icon="fluent:arrow-undo-24-regular" tone="current" class="w-4 h-4" />
                 ยกเลิก + ดึงคืน
               </button>
               <span v-else-if="tx.reversed" class="text-xs text-slate-400 self-center">

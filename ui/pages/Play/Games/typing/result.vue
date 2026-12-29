@@ -158,7 +158,7 @@ onMounted(async () => {
         </section>
       </div>
       <div class="flex flex-col justify-center gap-3 sm:flex-row">
-        <button v-if="authStore.user" :disabled="sharing" class="flex min-h-[44px] items-center justify-center gap-2 rounded-vikinger border border-vikinger-purple/25 px-5 py-3 text-sm font-bold text-vikinger-purple disabled:opacity-50 dark:text-vikinger-cyan" @click="shareToFeed"><Icon :icon="sharing ? 'eos-icons:loading' : 'heroicons:share'" />{{ t(shareSuccess ? 'typingArena.shared' : 'typingArena.share') }}</button>
+        <button v-if="authStore.user" :disabled="sharing" class="flex min-h-[44px] items-center justify-center gap-2 rounded-vikinger border border-vikinger-purple/25 px-5 py-3 text-sm font-bold text-vikinger-purple disabled:opacity-50 dark:text-vikinger-cyan" @click="shareToFeed"><CommonLoadingRing :loading="sharing" icon="heroicons:share" tone="current" />{{ t(shareSuccess ? 'typingArena.shared' : 'typingArena.share') }}</button>
         <NuxtLink v-if="authStore.user" :to="`/play/games/typing/profile/${authStore.user.id}`" class="flex min-h-[44px] items-center justify-center gap-2 rounded-vikinger border border-vikinger-purple/25 px-5 py-3 text-sm font-bold text-vikinger-purple dark:text-vikinger-cyan"><Icon icon="heroicons:user" />{{ t('typingArena.profile') }}</NuxtLink>
       </div>
     </template>

@@ -221,10 +221,7 @@ onUnmounted(() => {
           :disabled="isUploading"
           class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-vikinger-purple text-white rounded-lg hover:bg-vikinger-purple/80 transition-colors flex items-center gap-2 disabled:opacity-50"
         >
-          <Icon 
-            :icon="isUploading ? 'fluent:spinner-ios-20-regular' : 'fluent:arrow-upload-24-regular'" 
-            :class="['w-5 h-5', isUploading && 'animate-spin']" 
-          />
+          <CommonLoadingRing :loading="isUploading" icon="fluent:arrow-upload-24-regular" tone="current" class="w-5 h-5" />
           {{ isUploading ? `กำลังอัพโหลด ${uploadProgress}%` : 'อัพโหลดรูป' }}
         </button>
         <input
@@ -298,7 +295,7 @@ onUnmounted(() => {
         :disabled="isLoading"
         class="px-4 sm:px-6 py-3 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 flex items-center gap-2 mx-auto"
       >
-        <Icon v-if="isLoading" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
         <span>{{ isLoading ? 'กำลังโหลด...' : 'โหลดเพิ่มเติม' }}</span>
       </button>
     </div>

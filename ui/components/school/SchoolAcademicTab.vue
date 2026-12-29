@@ -35,7 +35,7 @@
 
       <!-- Loading State -->
       <div v-if="loadingClassrooms" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <!-- Classrooms Grid -->
@@ -97,7 +97,7 @@
 
       <!-- Loading State -->
       <div v-if="loadingSubjects" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <!-- Subjects Table -->

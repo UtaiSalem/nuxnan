@@ -163,7 +163,7 @@ onMounted(() => {
 
     <!-- Loading State (only if no cached data available) -->
     <div v-if="loading && !displayMember" class="flex justify-center items-center py-20">
-      <Icon icon="svg-spinners:ring-resize" class="w-10 h-10 text-blue-500" />
+      <CommonLoadingRing class="w-10 h-10" />
     </div>
 
     <!-- Content (show immediately with cached data, enrich with API data) -->
@@ -291,7 +291,7 @@ onMounted(() => {
             <Icon icon="fluent:info-24-regular" class="w-5 h-5 text-blue-500" />
             ข้อมูลทั่วไป
           </h3>
-          <Icon v-if="loading" icon="svg-spinners:ring-resize" class="w-4 h-4 text-blue-400" />
+          <CommonLoadingRing v-if="loading" class="w-4 h-4" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <!-- Lessons Completed -->

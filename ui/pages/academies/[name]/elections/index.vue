@@ -85,7 +85,7 @@ const getLevelDisplay = (level: number | null) => {
       <h1 class="mb-6 text-2xl font-bold sm:text-3xl">การเลือกตั้ง</h1>
       
       <div v-if="loading" class="flex min-h-[44px] items-center justify-center p-3">
-        <Icon icon="lucide:loader-2" class="animate-spin text-2xl text-slate-500" />
+        <CommonLoadingRing class="text-2xl" />
       </div>
       
       <div 

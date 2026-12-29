@@ -242,7 +242,7 @@ onMounted(() => {
         </div>
 
         <div v-if="isLoading" class="py-12 text-center">
-          <Icon icon="heroicons:arrow-path" class="w-8 h-8 mx-auto text-gray-400 animate-spin" />
+          <CommonLoadingRing class="w-8 h-8 mx-auto" />
         </div>
 
         <div v-else-if="notifications.length === 0" class="py-16 text-center">

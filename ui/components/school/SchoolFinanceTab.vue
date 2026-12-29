@@ -91,7 +91,7 @@
       </div>
 
       <div v-if="loadingFees" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -193,7 +193,7 @@
             ยกเลิก
           </button>
           <button type="submit" :disabled="generatingInvoices" class="min-h-[44px] sm:min-h-0 px-8 py-2.5 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 disabled:opacity-50 flex items-center gap-2">
-            <Icon v-if="generatingInvoices" icon="svg-spinners:180-ring-with-bg" class="h-5 w-5" />
+            <CommonLoadingRing v-if="generatingInvoices" tone="current" class="h-5 w-5" />
             {{ generatingInvoices ? 'กำลังดำเนินการ...' : 'ยืนยันการสร้างใบแจ้งหนี้' }}
           </button>
         </div>
@@ -222,7 +222,7 @@
       </div>
 
       <div v-if="loadingExpenses" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="overflow-x-auto">
@@ -287,7 +287,7 @@
       </div>
 
       <div v-if="loadingBudgets" class="flex justify-center py-8">
-        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+        <CommonLoadingRing class="h-8 w-8" />
       </div>
 
       <div v-else class="space-y-4">

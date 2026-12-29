@@ -143,11 +143,7 @@ watch(searchQuery, () => {
             placeholder="ค้นหาเพื่อน..."
             class="w-full pl-10 pr-4 py-2.5 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-vikinger-purple focus:border-transparent"
           />
-          <Icon 
-            v-if="isSearching" 
-            icon="fluent:spinner-ios-20-regular" 
-            class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 animate-spin" 
-          />
+          <CommonLoadingRing v-if="isSearching" class="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5" />
         </div>
       </div>
     </BaseCard>
@@ -253,7 +249,7 @@ watch(searchQuery, () => {
         :disabled="isLoading"
         class="min-h-[44px] px-4 sm:px-6 py-3 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 flex items-center gap-2 mx-auto"
       >
-        <Icon v-if="isLoading" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+        <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
         <span>{{ isLoading ? 'กำลังโหลด...' : 'โหลดเพิ่มเติม' }}</span>
       </button>
     </div>

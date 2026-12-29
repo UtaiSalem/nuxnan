@@ -344,7 +344,7 @@ watch(() => props.show, (newVal) => {
                 :disabled="isSubmitting || !isValidForm"
                 class="flex-1 py-3 px-4 rounded-xl bg-vikinger-purple text-white font-semibold hover:bg-vikinger-purple/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
               >
-                <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
                 <span>{{ isSubmitting ? 'กำลังบันทึก...' : 'บันทึกการแก้ไข' }}</span>
               </button>
             </div>

@@ -95,7 +95,7 @@ const student = computed(() => studentStore.currentStudent)
     </div>
 
     <div v-if="studentStore.isLoading && !student" class="p-4 sm:p-12 text-center bg-white dark:bg-gray-800 rounded-lg shadow">
-      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+      <CommonLoadingRing class="h-12 w-12 mx-auto mb-4" />
       <p class="text-gray-500">กำลังโหลดข้อมูล...</p>
     </div>
 
@@ -276,7 +276,7 @@ const student = computed(() => studentStore.currentStudent)
                   ยกเลิก
                 </button>
                 <button type="submit" :disabled="studentStore.isLoading" class="min-h-[44px] sm:min-h-0 px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none flex items-center">
-                  <span v-if="studentStore.isLoading" class="animate-spin mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full"></span>
+                  <CommonLoadingRing v-if="studentStore.isLoading" tone="current" class="mr-2 h-4 w-4 text-white" />
                   บันทึกการแก้ไข
                 </button>
               </div>

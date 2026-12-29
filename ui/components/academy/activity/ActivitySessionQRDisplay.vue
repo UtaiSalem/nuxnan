@@ -87,7 +87,7 @@ watch(() => props.sessionId, refreshQR)
         v-if="isLoading"
         class="absolute inset-0 flex items-center justify-center bg-white/80 dark:bg-gray-800/80 z-10 rounded-2xl backdrop-blur-sm"
       >
-        <Icon icon="eos-icons:loading" class="text-4xl text-violet-600" />
+        <CommonLoadingRing class="text-4xl" />
       </div>
 
       <div class="p-4 bg-white rounded-2xl shadow-inner border-4 border-violet-50 dark:border-gray-700">

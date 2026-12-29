@@ -306,7 +306,7 @@ const unlockMember = async () => {
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       <!-- Loading -->
       <div v-if="isLoading" class="flex justify-center py-12">
-        <Icon icon="heroicons:arrow-path" class="w-8 h-8 animate-spin text-primary-600" />
+        <CommonLoadingRing class="w-8 h-8" />
       </div>
 
       <template v-else>
@@ -431,11 +431,7 @@ const unlockMember = async () => {
             :disabled="isBulkUnlocking"
             class="min-h-[44px] sm:min-h-0 inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
           >
-            <Icon
-              :icon="isBulkUnlocking ? 'heroicons:arrow-path' : 'heroicons:lock-open'"
-              class="w-4 h-4 mr-2"
-              :class="{ 'animate-spin': isBulkUnlocking }"
-            />
+            <CommonLoadingRing :loading="isBulkUnlocking" icon="heroicons:lock-open" tone="current" class="w-4 h-4 mr-2" />
             ปลดล็อคทั้งหมดที่หมดสิทธิ์ ({{ ineligibleCount }} คน)
           </button>
         </div>
@@ -744,7 +740,7 @@ const unlockMember = async () => {
                 :disabled="isUnlocking"
                 class="min-h-[44px] sm:min-h-0 flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
               >
-                <Icon v-if="isUnlocking" icon="heroicons:arrow-path" class="w-4 h-4 mr-2 animate-spin inline" />
+                <CommonLoadingRing v-if="isUnlocking" tone="current" class="w-4 h-4 mr-2 inline-block align-middle" />
                 ปลดล็อค
               </button>
             </div>

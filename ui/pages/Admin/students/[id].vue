@@ -50,7 +50,7 @@ const formatDate = (dateString: string) => {
     </div>
 
     <div v-if="studentStore.isLoading" class="p-4 sm:p-12 text-center bg-white dark:bg-gray-800 rounded-lg shadow">
-      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+      <CommonLoadingRing class="h-12 w-12 mx-auto mb-4" />
       <p class="text-gray-500">กำลังโหลดข้อมูล...</p>
     </div>
 

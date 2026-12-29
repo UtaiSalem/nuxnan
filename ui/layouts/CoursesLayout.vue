@@ -51,7 +51,7 @@ const isCreateCourseActive = computed(() => route.path === '/Learn/Courses/creat
         class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 backdrop-blur-sm"
       >
         <div class="flex flex-col items-center gap-4">
-          <Icon icon="svg-spinners:bars-rotate-fade" class="w-16 h-16 text-white" />
+          <CommonLoadingRing tone="current" class="w-16 h-16 text-white" />
           <span class="text-white font-medium animate-pulse">กำลังเปลี่ยนหน้า...</span>
         </div>
       </div>

@@ -204,7 +204,7 @@ const commit = async () => {
                     :disabled="isDownloading || !selectedTopicId"
                     class="inline-flex w-full sm:w-auto justify-center items-center gap-2 min-h-[44px] px-5 py-2.5 bg-orange-100 text-orange-700 hover:bg-orange-200 dark:bg-orange-900/30 dark:text-orange-400 dark:hover:bg-orange-900/50 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Icon v-if="isDownloading" icon="eos-icons:loading" class="w-5 h-5 animate-spin" />
+                    <CommonLoadingRing v-if="isDownloading" tone="current" class="w-5 h-5" />
                     <Icon v-else icon="fluent:arrow-download-24-filled" class="w-5 h-5" />
                     ดาวน์โหลดแบบฟอร์ม (.xlsx)
                   </button>
@@ -262,7 +262,7 @@ const commit = async () => {
                     :disabled="!file || !selectedTopicId || isUploading"
                     class="w-full sm:w-auto min-h-[44px] px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    <Icon v-if="isUploading" icon="eos-icons:loading" class="w-5 h-5 animate-spin" />
+                    <CommonLoadingRing v-if="isUploading" tone="current" class="w-5 h-5" />
                     ตรวจสอบไฟล์
                   </button>
                 </div>
@@ -387,7 +387,7 @@ const commit = async () => {
                     :disabled="committableRows.length === 0 || isSaving"
                     class="w-full sm:w-auto min-h-[44px] px-6 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    <Icon v-if="isSaving" icon="eos-icons:loading" class="w-5 h-5 animate-spin" />
+                    <CommonLoadingRing v-if="isSaving" tone="current" class="w-5 h-5" />
                     บันทึกคะแนน {{ committableRows.length }} รายการ
                   </button>
                 </div>

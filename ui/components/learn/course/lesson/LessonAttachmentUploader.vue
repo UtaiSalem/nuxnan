@@ -115,7 +115,7 @@ const uploadFiles = async () => {
             :disabled="isUploading"
             class="flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] sm:min-h-0 bg-primary-600 text-white rounded-lg text-sm sm:text-base font-medium hover:bg-primary-700 disabled:opacity-50 transition-colors"
           >
-            <Icon v-if="isUploading" icon="heroicons:arrow-path" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isUploading" tone="current" class="w-5 h-5" />
             {{ isUploading ? 'กำลังอัปโหลด...' : 'อัปโหลดไฟล์' }}
           </button>
         </div>

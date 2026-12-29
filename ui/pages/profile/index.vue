@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Icon } from '@iconify/vue'
 
 // Redirect to own profile page
 definePageMeta({
@@ -22,6 +21,6 @@ onMounted(() => {
 
 <template>
   <div class="flex items-center justify-center min-h-[400px] px-4 sm:px-0">
-    <Icon icon="fluent:spinner-ios-20-regular" class="w-12 h-12 animate-spin text-vikinger-purple" aria-hidden="true" />
+    <CommonLoadingRing class="w-12 h-12" />
   </div>
 </template>

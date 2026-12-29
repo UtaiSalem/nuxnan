@@ -157,7 +157,7 @@ const handleLogin = async () => {
             :disabled="isLoading"
             class="w-full py-3 bg-hopeui-primary-500 hover:bg-hopeui-primary-600 text-white font-semibold rounded-xl shadow-hopeui transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            <Icon v-if="isLoading" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="isLoading" tone="current" class="w-5 h-5" />
             <span>{{ isLoading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ' }}</span>
           </button>
         </form>

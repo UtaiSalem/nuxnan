@@ -141,7 +141,7 @@ const cancel = () => {
         :disabled="!canSubmit || isSubmitting"
         class="min-h-[44px] sm:min-h-0 px-6 py-2 bg-blue-500 text-white rounded-lg font-medium hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
       >
-        <Icon v-if="isSubmitting" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+        <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-4 h-4" />
         <Icon v-else icon="fluent:send-24-regular" class="w-4 h-4" />
         {{ isEditing ? 'อัปเดตรีวิว' : 'ส่งรีวิว' }}
       </button>

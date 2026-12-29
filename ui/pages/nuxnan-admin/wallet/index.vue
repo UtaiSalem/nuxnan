@@ -314,7 +314,7 @@ watch(selectedType, () => {
     <!-- Transactions Table -->
     <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-hopeui border border-slate-100 dark:border-slate-700 overflow-hidden">
       <div v-if="isLoading" class="p-8 text-center">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 text-hopeui-primary-600 animate-spin mx-auto" />
+        <CommonLoadingRing class="w-8 h-8 mx-auto" />
         <p class="text-slate-500 mt-2">กำลังโหลดข้อมูล...</p>
       </div>
 
@@ -363,11 +363,7 @@ watch(selectedType, () => {
                     :disabled="reversingId === tx.id"
                     class="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 px-3 py-2 sm:py-1.5 text-xs font-medium bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-lg transition-colors whitespace-nowrap"
                   >
-                    <Icon
-                      :icon="reversingId === tx.id ? 'fluent:spinner-ios-20-regular' : 'fluent:arrow-undo-24-regular'"
-                      class="w-4 h-4"
-                      :class="reversingId === tx.id ? 'animate-spin' : ''"
-                    />
+                    <CommonLoadingRing :loading="reversingId === tx.id" icon="fluent:arrow-undo-24-regular" tone="current" class="w-4 h-4" />
                     {{ tx.reversal_kind === 'conversion' ? 'ยกเลิกการแปลง' : 'ยกเลิก/ดึงคืน' }}
                   </button>
                   <span
@@ -492,7 +488,7 @@ watch(selectedType, () => {
               @click="downloadProof(selectedTransaction.id)"
               class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-hopeui-primary-500 hover:bg-hopeui-primary-600 disabled:bg-slate-300 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
-              <Icon v-if="isDownloadingProof" icon="svg-spinners:ring-resize" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-if="isDownloadingProof" tone="current" class="w-4 h-4" />
               <Icon v-else icon="fluent:document-pdf-24-regular" class="w-4 h-4" />
               <span>ดูหลักฐานการโอน</span>
             </button>

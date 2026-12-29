@@ -130,7 +130,7 @@ onMounted(() => {
     <!-- Loading -->
     <div v-if="isLoading" class="max-w-4xl mx-auto px-4 py-12">
       <div class="flex justify-center">
-        <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-blue-600" />
+        <CommonLoadingRing class="w-8 h-8" />
       </div>
     </div>
 
@@ -250,7 +250,7 @@ onMounted(() => {
               :disabled="isSaving"
               class="w-full py-3 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              <Icon v-if="isSaving" icon="svg-spinners:ring-resize" class="w-5 h-5" />
+              <CommonLoadingRing v-if="isSaving" tone="current" class="w-5 h-5" />
               <Icon v-else icon="fluent:save-24-regular" class="w-5 h-5" />
               {{ isSaving ? 'กำลังบันทึก...' : 'บันทึกการตั้งค่า' }}
             </button>
@@ -280,7 +280,7 @@ onMounted(() => {
               :disabled="isLeavingAcademy"
               class="min-h-[44px] sm:min-h-0 px-6 py-2.5 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 whitespace-nowrap"
             >
-              <Icon v-if="isLeavingAcademy" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+              <CommonLoadingRing v-if="isLeavingAcademy" tone="current" class="w-4 h-4" />
               <Icon v-else icon="fluent:person-subtract-24-regular" class="w-4 h-4" />
               {{ isLeavingAcademy ? 'กำลังดำเนินการ...' : 'ออกจากโรงเรียน' }}
             </button>

@@ -1217,7 +1217,7 @@ watch(() => academy.value?.id, (id) => {
     <!-- Loading State -->
     <div v-if="isLoading" class="flex items-center justify-center min-h-screen">
       <div class="text-center">
-        <Icon icon="svg-spinners:ring-resize" class="w-12 h-12 text-vikinger-purple mx-auto mb-4" />
+        <CommonLoadingRing class="w-12 h-12 mx-auto mb-4" />
         <p class="text-gray-600 dark:text-gray-400">กำลังโหลดข้อมูลโรงเรียน...</p>
       </div>
     </div>
@@ -1373,7 +1373,7 @@ watch(() => academy.value?.id, (id) => {
                 :disabled="isMemberActionLoading"
                 class="min-h-[44px] sm:min-h-0 px-5 py-2.5 bg-vikinger-purple text-white rounded-lg font-medium hover:bg-vikinger-purple/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
-                <Icon v-if="isMemberActionLoading" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isMemberActionLoading" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:person-add-24-regular" class="w-4 h-4" />
                 เข้าร่วมโรงเรียน
               </button>
@@ -1473,7 +1473,7 @@ watch(() => academy.value?.id, (id) => {
           :disabled="isMemberActionLoading"
           @click="requestMembership"
         >
-          <Icon v-if="isMemberActionLoading" icon="svg-spinners:ring-resize" class="h-4 w-4" />
+          <CommonLoadingRing v-if="isMemberActionLoading" tone="current" class="h-4 w-4" />
           <Icon v-else icon="fluent:person-add-24-regular" class="h-4 w-4" />
           ขอเข้าร่วมโรงเรียน
         </button>
@@ -1531,7 +1531,7 @@ watch(() => academy.value?.id, (id) => {
             </template>
             <template v-else>
               <div class="bg-white dark:bg-vikinger-dark-200 rounded-xl p-4 sm:p-8 text-center">
-                <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-vikinger-purple mx-auto" />
+                <CommonLoadingRing class="w-8 h-8 mx-auto" />
               </div>
             </template>
           </div>
@@ -1576,7 +1576,7 @@ watch(() => academy.value?.id, (id) => {
                 :disabled="isLoadingMoreActivities"
                 class="min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2.5 bg-white dark:bg-vikinger-dark-200 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-vikinger-dark-100 transition-colors shadow-sm border border-gray-200 dark:border-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 mx-auto"
               >
-                <Icon v-if="isLoadingMoreActivities" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isLoadingMoreActivities" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:arrow-download-24-regular" class="w-4 h-4" />
                 {{ isLoadingMoreActivities ? 'กำลังโหลด...' : 'โหลดเพิ่มเติม' }}
               </button>
@@ -1952,7 +1952,7 @@ watch(() => academy.value?.id, (id) => {
                 :disabled="isLoadingMoreMembers"
                 class="text-vikinger-purple hover:text-vikinger-purple/80 font-medium text-sm flex items-center justify-center gap-2 mx-auto disabled:opacity-50"
               >
-                <Icon v-if="isLoadingMoreMembers" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isLoadingMoreMembers" tone="current" class="w-4 h-4" />
                 <span>{{ isLoadingMoreMembers ? 'กำลังโหลด...' : 'โหลดเพิ่มเติม' }}</span>
               </button>
             </div>
@@ -2039,7 +2039,7 @@ watch(() => academy.value?.id, (id) => {
                 </div>
 
                 <div v-if="isLoadingClassroomDetail" class="p-8 text-center">
-                  <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-vikinger-purple mx-auto" />
+                  <CommonLoadingRing class="w-8 h-8 mx-auto" />
                   <p class="text-sm text-gray-500 mt-2">กำลังโหลดรายชื่อ...</p>
                 </div>
 
@@ -2478,7 +2478,7 @@ watch(() => academy.value?.id, (id) => {
                 :disabled="isLoadingMoreEvents"
                 class="min-h-[44px] sm:min-h-0 px-4 sm:px-6 py-2.5 bg-white dark:bg-vikinger-dark-200 text-gray-700 dark:text-gray-300 rounded-lg font-medium hover:bg-gray-50 dark:hover:bg-vikinger-dark-100 transition-colors shadow-sm border border-gray-200 dark:border-gray-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 mx-auto"
               >
-                <Icon v-if="isLoadingMoreEvents" icon="svg-spinners:ring-resize" class="w-4 h-4" />
+                <CommonLoadingRing v-if="isLoadingMoreEvents" tone="current" class="w-4 h-4" />
                 <Icon v-else icon="fluent:arrow-download-24-regular" class="w-4 h-4" />
                 {{ isLoadingMoreEvents ? 'กำลังโหลด...' : 'โหลดเพิ่มเติม' }}
               </button>

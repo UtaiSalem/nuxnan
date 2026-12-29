@@ -159,7 +159,7 @@ const handleSubmit = async () => {
                     </button>
                     <button @click="handleSubmit" :disabled="isSubmitting"
                         class="min-h-[44px] sm:min-h-0 px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-xl hover:bg-blue-700 transition-all disabled:opacity-50 flex items-center gap-1.5">
-                        <Icon v-if="isSubmitting" icon="eos-icons:bubble-loading" class="w-4 h-4" />
+                        <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-4 h-4" />
                         <span>{{ isSubmitting ? 'กำลังส่ง...' : 'ส่งคำร้อง' }}</span>
                     </button>
                 </div>

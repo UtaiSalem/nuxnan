@@ -328,7 +328,7 @@ const updatePost = async () => {
                 :disabled="isSubmitting || !postContent.trim()" 
                 class="flex-1 py-3 px-4 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                <Icon v-if="isSubmitting" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+                <CommonLoadingRing v-if="isSubmitting" tone="current" class="w-5 h-5" />
                 <span>{{ isSubmitting ? 'กำลังบันทึก...' : 'บันทึก' }}</span>
               </button>
             </div>

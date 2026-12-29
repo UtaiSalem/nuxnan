@@ -159,7 +159,7 @@ const colors = [
 
       <!-- Zones List -->
       <div v-if="isLoading" class="flex items-center justify-center py-12">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-8 h-8 animate-spin text-primary-600" />
+        <CommonLoadingRing class="w-8 h-8" />
       </div>
 
       <div v-else-if="zones.length === 0" class="text-center py-12 bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700">
@@ -287,7 +287,7 @@ const colors = [
               :disabled="!form.name.trim() || isSaving"
               class="min-h-[44px] sm:min-h-0 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 flex items-center gap-2"
             >
-              <Icon v-if="isSaving" icon="fluent:spinner-ios-20-regular" class="w-4 h-4 animate-spin" />
+              <CommonLoadingRing v-if="isSaving" tone="current" class="w-4 h-4" />
               <span>{{ isSaving ? 'กำลังบันทึก...' : 'บันทึก' }}</span>
             </button>
           </div>

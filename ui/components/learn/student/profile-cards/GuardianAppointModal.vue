@@ -39,7 +39,7 @@
                 ต้องกรอกเลขบัตรและชื่อ-สกุลให้ตรงกับที่โรงเรียนมีอยู่ จึงจะค้นเจอ
               </p>
               <button @click="doMatch" :disabled="!canMatch || isSearching" class="w-full min-h-[44px] sm:min-h-0 sm:py-2 rounded-xl bg-purple-600 px-4 text-sm font-semibold text-white disabled:opacity-50">
-                <Icon v-if="isSearching" icon="mdi:loading" class="w-4 h-4 mr-2 animate-spin inline" />
+                <CommonLoadingRing v-if="isSearching" tone="current" class="w-4 h-4 mr-2 inline-block align-middle" />
                 ค้นหา
               </button>
             </div>
@@ -60,7 +60,7 @@
             <h4 class="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3 border-b border-gray-100 dark:border-gray-700 pb-2">ผลการค้นหา</h4>
             
             <div v-if="(isSearching || isDebouncing) && mode === 'search'" class="py-4 text-center text-gray-500 dark:text-gray-400">
-              <Icon icon="mdi:loading" class="w-6 h-6 animate-spin mx-auto" />
+              <CommonLoadingRing class="w-6 h-6 mx-auto" />
             </div>
             <div v-else-if="searchError" class="py-4 px-3 text-center text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900 rounded-lg break-words">
               {{ searchError }}

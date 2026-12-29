@@ -334,7 +334,7 @@ onUnmounted(() => {
             v-if="isLoadingMore" 
             class="flex items-center gap-2 px-4 sm:px-6 py-3 bg-white dark:bg-vikinger-dark-200 text-vikinger-purple rounded-full shadow-sm"
           >
-            <Icon icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing class="w-5 h-5" />
             กำลังโหลด...
           </div>
           <div v-else class="h-4 w-full"></div>

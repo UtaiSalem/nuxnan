@@ -75,7 +75,7 @@ onMounted(() => load(1))
 
     <!-- Loading -->
     <div v-if="isLoading" class="py-10 text-center">
-      <Icon icon="svg-spinners:ring-resize" class="w-8 h-8 text-vikinger-purple mx-auto" />
+      <CommonLoadingRing class="w-8 h-8 mx-auto" />
     </div>
 
     <!-- Empty -->

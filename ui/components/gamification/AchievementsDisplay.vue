@@ -123,7 +123,7 @@
     
     <!-- Loading State -->
     <div v-if="isLoading" class="loading-state">
-      <i class="lni lni-spinner lni-spin"></i>
+      <CommonLoadingRing class="w-8 h-8 mx-auto mb-3" />
       <p>กำลังโหลด...</p>
     </div>
   </div>
@@ -466,27 +466,8 @@ const formatCriteria = (key: string, value: any): string => {
   color: #6b7280;
 }
 
-.loading-state i {
-  font-size: 32px;
-  margin-bottom: 12px;
-  display: block;
-}
-
 .loading-state p {
   margin: 0;
   font-size: 16px;
-}
-
-.lni-spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
 }
 </style>

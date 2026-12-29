@@ -3,7 +3,7 @@
     <div class="w-full max-w-md">
       <!-- Loading -->
       <div v-if="loading" class="bg-white rounded-2xl shadow-xl p-4 sm:p-8 text-center">
-        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600 mx-auto mb-4"></div>
+        <CommonLoadingRing class="h-12 w-12 mx-auto mb-4" />
         <p class="text-gray-500">กำลังตรวจสอบลิงก์เชิญ...</p>
       </div>
 
@@ -99,7 +99,7 @@
               :disabled="joining"
               class="w-full flex items-center justify-center px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Icon v-if="joining" icon="mdi:loading" class="w-5 h-5 mr-2 animate-spin" />
+              <CommonLoadingRing v-if="joining" tone="current" class="w-5 h-5 mr-2" />
               <Icon v-else icon="mdi:check" class="w-5 h-5 mr-2" />
               {{ joining ? 'กำลังดำเนินการ...' : 'เข้าร่วมเลย' }}
             </button>

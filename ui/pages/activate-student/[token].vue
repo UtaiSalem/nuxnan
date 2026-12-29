@@ -74,7 +74,7 @@ onMounted(() => fetchInfo())
     <div class="w-full max-w-md">
       <!-- Loading -->
       <div v-if="state === 'loading'" class="text-center py-12">
-        <Icon icon="fluent:spinner-ios-20-regular" class="w-10 h-10 mx-auto text-primary-600 animate-spin" />
+        <CommonLoadingRing class="w-10 h-10 mx-auto" />
         <p class="mt-4 text-gray-500">กำลังตรวจสอบลิงก์...</p>
       </div>
 
@@ -170,7 +170,7 @@ onMounted(() => fetchInfo())
             :disabled="state === 'submitting'"
             class="w-full py-3 bg-primary-600 hover:bg-primary-700 disabled:bg-primary-400 text-white font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
           >
-            <Icon v-if="state === 'submitting'" icon="fluent:spinner-ios-20-regular" class="w-5 h-5 animate-spin" />
+            <CommonLoadingRing v-if="state === 'submitting'" tone="current" class="w-5 h-5" />
             <Icon v-else icon="fluent:checkmark-24-regular" class="w-5 h-5" />
             เปิดบัญชี
           </button>

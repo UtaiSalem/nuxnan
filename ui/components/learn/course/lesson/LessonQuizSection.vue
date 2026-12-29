@@ -559,7 +559,7 @@ onUnmounted(() => {
                 :disabled="isExporting || questions.length === 0"
                 class="w-full sm:w-auto flex items-center justify-center gap-2 min-h-[44px] px-3 sm:px-4 py-2 border border-orange-300 text-orange-600 rounded-lg hover:bg-orange-50 dark:border-orange-800 dark:text-orange-400 dark:hover:bg-orange-900/30 disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm font-medium"
             >
-                <Icon :icon="isExporting ? 'svg-spinners:180-ring-with-bg' : 'fluent:arrow-download-24-regular'" class="w-4 h-4 flex-shrink-0" />
+                <CommonLoadingRing :loading="isExporting" icon="fluent:arrow-download-24-regular" tone="current" class="w-4 h-4 flex-shrink-0" />
                 <span class="whitespace-nowrap">{{ isExporting ? 'กำลังดาวน์โหลด...' : 'ดาวน์โหลดข้อสอบ' }}</span>
             </button>
             <button
@@ -812,7 +812,7 @@ onUnmounted(() => {
                                     :disabled="!selectedAnswers[question.id] || submitting[question.id]"
                                     class="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-6 sm:px-8 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm sm:text-base font-medium rounded-full shadow-lg shadow-orange-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 transform active:scale-95 whitespace-nowrap"
                                 >
-                                    <span v-if="submitting[question.id]" class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin flex-shrink-0"></span>
+                                    <CommonLoadingRing v-if="submitting[question.id]" tone="current" class="w-4 h-4 flex-shrink-0 text-white" />
                                     <Icon v-else icon="fluent:checkmark-24-filled" class="w-5 h-5 flex-shrink-0" />
                                     <span>
                                         {{ submitting[question.id]

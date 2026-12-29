@@ -21,11 +21,7 @@ const isLoginTransitioning = computed(() => authStore.isLoginTransitioning)
         class="fixed inset-0 bg-black/60 backdrop-blur-md z-[9999] flex items-center justify-center"
       >
         <div class="bg-white/95 dark:bg-vikinger-dark-100 rounded-3xl p-10 shadow-2xl flex flex-col items-center space-y-6">
-          <div class="relative w-20 h-20">
-            <div class="absolute inset-0 border-4 border-vikinger-purple/30 rounded-full"></div>
-            <div class="absolute inset-0 border-4 border-transparent border-t-vikinger-purple border-r-vikinger-cyan rounded-full animate-spin"></div>
-            <div class="absolute inset-2 border-4 border-transparent border-b-vikinger-cyan rounded-full animate-spin" style="animation-direction: reverse; animation-duration: 1s;"></div>
-          </div>
+          <CommonLoadingRing class="w-20 h-20" />
           <div class="text-center">
             <p class="text-gray-800 dark:text-white font-bold text-xl">กำลังเข้าสู่ระบบ...</p>
             <p class="text-gray-500 dark:text-gray-400 text-sm mt-1">โปรดรอสักครู่</p>

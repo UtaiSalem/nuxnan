@@ -438,7 +438,7 @@ const onSubmit = async () => {
                   @click="onSubmit"
                   :disabled="isLoading"
                 >
-                  <Icon v-if="isLoading" icon="eos-icons:loading" class="w-4 h-4 animate-spin" />
+                  <CommonLoadingRing v-if="isLoading" tone="current" class="w-4 h-4" />
                   <span>บันทึก</span>
                 </button>
               </div>

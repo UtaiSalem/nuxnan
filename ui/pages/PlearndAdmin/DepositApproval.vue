@@ -315,7 +315,7 @@ onMounted(async () => {
       <BaseCard>
         <div class="overflow-x-auto">
           <div v-if="isLoading" class="py-12 text-center">
-            <Icon icon="mdi:loading" class="w-8 h-8 text-primary-500 animate-spin mx-auto" />
+            <CommonLoadingRing class="w-8 h-8 mx-auto" />
             <p class="text-gray-500 mt-2">กำลังโหลด...</p>
           </div>
           
@@ -492,7 +492,7 @@ onMounted(async () => {
                   :disabled="isProcessing"
                   @click="handleApprove"
                 >
-                  <Icon v-if="isProcessing" icon="mdi:loading" class="w-5 h-5 animate-spin inline mr-2" />
+                  <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5 inline-block mr-2 align-middle" />
                   ยืนยันอนุมัติ
                 </button>
               </div>
@@ -556,7 +556,7 @@ onMounted(async () => {
                   :disabled="isProcessing || !rejectForm.rejection_reason.trim()"
                   @click="handleReject"
                 >
-                  <Icon v-if="isProcessing" icon="mdi:loading" class="w-5 h-5 animate-spin inline mr-2" />
+                  <CommonLoadingRing v-if="isProcessing" tone="current" class="w-5 h-5 inline-block mr-2 align-middle" />
                   ยืนยันปฏิเสธ
                 </button>
               </div>

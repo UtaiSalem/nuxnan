@@ -191,7 +191,7 @@ function closeModal() {
                 </label>
                 
                 <div v-if="loadingRoles" class="flex justify-center py-4">
-                  <div class="w-6 h-6 border-4 border-primary-500 border-t-transparent rounded-full animate-spin"></div>
+                  <CommonLoadingRing class="w-6 h-6" />
                 </div>
                 
                 <div v-else class="space-y-2 max-h-64 overflow-y-auto">
@@ -249,7 +249,7 @@ function closeModal() {
                 :disabled="loading || !selectedRoleId"
                 class="min-h-[44px] sm:min-h-0 flex items-center gap-2 px-5 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <div v-if="loading" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                <CommonLoadingRing v-if="loading" tone="current" class="w-4 h-4 text-white" />
                 <Icon v-else icon="fluent:checkmark-24-filled" class="w-4 h-4" />
                 <span>{{ loading ? 'กำลังบันทึก...' : 'บันทึก' }}</span>
               </button>

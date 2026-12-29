@@ -81,7 +81,7 @@ onMounted(() => {
           โรงเรียนของฉัน
         </p>
         <p class="text-[10px] md:text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">
-          <span v-if="isLoading">กำลังโหลด...</span>
+          <span v-if="isLoading" class="inline-flex items-center gap-1.5"><CommonLoadingRing class="w-4 h-4" />กำลังโหลด...</span>
           <span v-else-if="approved.length === 1">{{ approved[0].name }}</span>
           <span v-else-if="approved.length > 1">{{ approved.length }} โรงเรียน</span>
           <span v-else>ค้นหาหรือสมัครเข้าโรงเรียน</span>

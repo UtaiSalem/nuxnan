@@ -86,11 +86,7 @@ const showSyncSpinner = computed(() => props.isLoading)
             </p>
 
             <!-- sync indicator (small only; no card pulse) -->
-            <div
-              v-if="showSyncSpinner"
-              class="w-4 h-4 rounded-full border-2 border-white/40 border-t-white/90 animate-spin flex-none"
-              aria-label="sync"
-            />
+            <CommonLoadingRing v-if="showSyncSpinner" aria-label="sync" tone="current" class="w-4 h-4 flex-none text-white" />
           </div>
 
           <!-- Quick Actions -->
