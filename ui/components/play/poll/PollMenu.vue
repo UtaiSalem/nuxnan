@@ -90,7 +90,7 @@ const handleDelete = () => {
 }
 
 const confirmDelete = async () => {
-  const confirmed = await swal.confirmDelete('โพลนี้', 'การลบโพลจะลบโหวตและความคิดเห็นทั้งหมดด้วย')
+  const confirmed = await swal.confirmDelete('โพลนี้', 'การลบโพลจะลบโพสต์ที่แนบโพลนี้ โหวต และความคิดเห็นทั้งหมดด้วย')
   
   if (!confirmed) {
     return
@@ -248,6 +248,10 @@ const confirmDelete = async () => {
             </p>
             <p class="text-sm text-red-700 dark:text-red-300 font-medium">เมื่อลบโพลแล้ว:</p>
             <ul class="text-sm text-red-700 dark:text-red-300 space-y-1 mt-2">
+              <li class="flex items-start gap-2">
+                <Icon icon="fluent:checkmark-24-regular" class="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span>โพสต์ที่แนบโพลนี้จะหายไปด้วย</span>
+              </li>
               <li class="flex items-start gap-2">
                 <Icon icon="fluent:checkmark-24-regular" class="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span>โหวตทั้งหมดจะหายไป</span>

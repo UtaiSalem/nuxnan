@@ -508,14 +508,14 @@ const handleDeleteComment = async (commentId: number) => {
           <div class="flex-1">
             <div class="bg-gray-50 dark:bg-vikinger-dark-100 p-3 rounded-2xl rounded-tl-none relative">
               <div class="flex items-center justify-between mb-1">
-                <span class="text-sm font-bold text-vikinger-dark-50 dark:text-white">{{ comment.user.name }}</span>
+                <span class="text-sm font-bold text-vikinger-dark-50 dark:text-white">{{ comment.user?.name || 'ไม่ทราบชื่อ' }}</span>
                 <span class="text-[10px] text-gray-500">{{ comment.diff_humans_created_at }}</span>
               </div>
               <p class="text-sm text-gray-700 dark:text-gray-300">{{ comment.content }}</p>
               
               <!-- Delete Comment Button -->
               <button 
-                v-if="comment.user.id === authStore.user?.id || isOwner"
+                v-if="isOwner || (comment.user && comment.user.id === authStore.user?.id)"
                 @click="handleDeleteComment(comment.id)"
                 class="absolute -right-2 -top-2 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
               >

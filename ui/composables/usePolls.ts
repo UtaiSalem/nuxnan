@@ -18,11 +18,12 @@ export interface PollComment {
   content: string
   created_at: string
   diff_humans_created_at: string
+  /** null เมื่อบัญชีของคนเขียนถูกลบไปแล้ว */
   user: {
     id: number
     name: string
     avatar: string
-  }
+  } | null
 }
 
 // Type definitions for poll
