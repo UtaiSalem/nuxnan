@@ -251,6 +251,9 @@
     "support_button": "Support this school",
     "not_available": "This school is not accepting support at the moment.",
     "back_to_list": "Back to schools",
+    "load_failed": "Couldn't load school information",
+    "load_failed_hint": "The site is busy or the connection failed. Please try again.",
+    "retry": "Try again",
     "stat": {
       "donated_points": "Total donated points",
       "donors": "Donors",

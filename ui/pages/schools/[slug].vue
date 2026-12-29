@@ -1,12 +1,11 @@
 <template>
   <div class="max-w-4xl mx-auto px-0 py-6 sm:px-6">
-    <div v-if="pending" class="text-center py-16 text-gray-400">{{ $t('discoverySchools.loading') }}</div>
-    <div v-else-if="!school" class="text-center py-16">
+    <div v-if="isNotFound" class="text-center py-16">
       <div class="text-6xl mb-3">😕</div>
       <div class="text-gray-500">{{ $t('discoverySchools.not_available') }}</div>
       <NuxtLink to="/schools" class="text-primary-500 mt-4 inline-block">{{ $t('discoverySchools.back_to_list') }}</NuxtLink>
     </div>
-    <div v-else>
+    <div v-else-if="school">
       <div class="relative rounded-2xl overflow-hidden h-56 bg-gradient-to-br from-primary-500/20 to-primary-500/40 mb-6">
         <img v-if="school.cover" :src="school.cover" class="w-full h-full object-cover" />
       </div>
@@ -40,6 +39,17 @@
         </div>
       </div>
     </div>
+    <div v-else-if="autoRetryPending" class="text-center py-16 text-gray-400">{{ $t('discoverySchools.loading') }}</div>
+    <PublicLoadError
+      v-else
+      heading="h1"
+      :title="$t('discoverySchools.load_failed')"
+      :message="$t('discoverySchools.load_failed_hint')"
+      :retry-label="$t('discoverySchools.retry')"
+      :loading-label="$t('discoverySchools.loading')"
+      :pending="pending"
+      @retry="refresh()"
+    />
 
     <AcademyDonationModal
       v-if="school && donationVisible"
@@ -53,8 +63,10 @@
 
 <script setup lang="ts">
 import { authLink } from '~/utils/authReturn'
-import { ref } from 'vue'
-import { usePublicSchools } from '~/composables/usePublicSchools'
+import { computed, ref } from 'vue'
+import { usePublicSchools, type PublicSchool } from '~/composables/usePublicSchools'
+import { usePublicLoadRecovery } from '~/composables/usePublicLoadRecovery'
+import PublicLoadError from '~/components/discovery/PublicLoadError.vue'
 import AcademyDonationModal from '~/components/donation/AcademyDonationModal.vue'
 import Button from 'primevue/button'
 
@@ -63,20 +75,14 @@ const auth = useAuthStore()
 const { t } = useI18n()
 const { detail } = usePublicSchools()
 
-const school = ref<any>(null)
-const pending = ref(true)
+const slug = computed(() => String(route.params.slug || ''))
+const { data, pending, error, refresh } = await useAsyncData<{ data: PublicSchool }>(
+  () => `public-school-${slug.value}`,
+  () => detail(slug.value),
+)
+const school = computed<PublicSchool | null>(() => data.value?.data ?? null)
+const { isNotFound, autoRetryPending } = usePublicLoadRecovery(error, refresh)
 const donationVisible = ref(false)
-
-async function load () {
-  try {
-    const res: any = await detail(route.params.slug as string)
-    school.value = res?.data || null
-  } catch (e: any) {
-    school.value = null
-  } finally {
-    pending.value = false
-  }
-}
 
 function onSupport () {
   if (!auth.isAuthenticated) {
@@ -86,5 +92,4 @@ function onSupport () {
 }
 
 useHead(() => ({ title: school.value?.name || t('discoverySchools.title') }))
-await load()
 </script>
