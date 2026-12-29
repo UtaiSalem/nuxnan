@@ -23,7 +23,6 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   'edit': [post: any]
   'delete': [postId: number]
-  'post-updated': [post: any]
 }>()
 
 const authStore = useAuthStore()
@@ -661,13 +660,6 @@ const openLightbox = (index: number) => {
 }
 
 // Poll event handlers
-const handlePollUpdate = (updatedPoll: any) => {
-  if (props.post.poll) {
-    Object.assign(props.post.poll, updatedPoll)
-  }
-  emit('post-updated', props.post)
-}
-
 const handlePollDelete = () => {
   emit('delete', props.post.id)
 }
@@ -816,7 +808,6 @@ const handlePollDelete = () => {
         :poll="pollData"
         :show-actions="isAuthor"
         :is-nested="true"
-        @update="handlePollUpdate"
         @delete="handlePollDelete"
       />
     </div>

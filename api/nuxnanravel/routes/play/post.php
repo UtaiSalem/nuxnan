@@ -83,6 +83,7 @@ Route::middleware(['auth:api'])->group(function () {
     // Polls
     Route::post('/polls', [PollController::class, 'store'])->name('polls.store');
     Route::post('/polls/vote', [PollVoteController::class, 'store'])->name('polls.vote');
+    Route::post('/polls/{poll}/close', [PollController::class, 'close'])->name('polls.close');
     Route::post('/polls/{poll}/like', [PollReactionController::class, 'toggleLikePoll'])->name('polls.like');
     Route::post('/polls/{poll}/dislike', [PollReactionController::class, 'toggleDislikePoll'])->name('polls.dislike');
     Route::post('/polls/{poll}/comment', [PollReactionController::class, 'storeComment'])->name('polls.comment');

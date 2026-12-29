@@ -29,7 +29,6 @@ const currentUserAvatar = computed(() => getAvatarUrl(authStore.user))
 // Form state
 const pollQuestion = ref('')
 const pollOptions = ref(['', ''])
-const allowMultiple = ref(false)
 const pollDuration = ref(24) // hours
 const selectedPrivacy = ref(3) // Public
 const pollPointsPool = ref(12000) // Default 12000 points
@@ -152,7 +151,6 @@ const createNewPoll = async () => {
       question: pollQuestion.value.trim(),
       options: validOptions,
       duration: pollDuration.value,
-      is_multiple: allowMultiple.value,
       points_pool: pollPointsPool.value,
       max_votes: maxVotes.value,
       privacy_settings: selectedPrivacy.value,
@@ -186,7 +184,6 @@ const createNewPoll = async () => {
 const resetForm = () => {
   pollQuestion.value = ''
   pollOptions.value = ['', '']
-  allowMultiple.value = false
   pollDuration.value = 24
   selectedPrivacy.value = 3
   pollPointsPool.value = 12000
@@ -434,20 +431,6 @@ watch(() => props.show, (newVal) => {
                   </p>
                 </div>
               </div>
-            </div>
-            
-            <!-- Multiple Choice Toggle -->
-            <div class="mb-4">
-              <label class="flex items-center gap-3 cursor-pointer">
-                <input
-                  v-model="allowMultiple"
-                  type="checkbox"
-                  class="w-5 h-5 rounded text-vikinger-purple focus:ring-vikinger-purple"
-                />
-                <span class="text-sm text-gray-700 dark:text-gray-300">
-                  อนุญาตให้ผู้ใช้เลือกหลายคำตอบ
-                </span>
-              </label>
             </div>
           </div>
           

@@ -12,6 +12,8 @@ use App\Models\CoursePost;
 use App\Models\CoursePostImage;
 use App\Models\Poll;
 use App\Models\User;
+use App\Rules\PollPrizeCoversVoters;
+use App\Services\CoursePostService;
 use App\Services\Feed\CourseBoardAccess;
 use App\Services\PointsService;
 use Illuminate\Http\Request;
@@ -95,24 +97,25 @@ class CoursePostController extends Controller
     public function store(Course $course, Request $request)
     {
         try {
+            $creatingPoll = $request->filled('poll_question') && is_array($request->poll_options) && count($request->poll_options) >= 2;
             $validatedData = $request->validate([
                 'content' => 'nullable|string|max:5000',
                 'images.*' => 'image|mimes:jpeg,png,jpg,gif|max:4048|nullable',
                 'group_id' => ['nullable', 'integer', Rule::exists('course_groups', 'id')->where('course_id', $course->id)],
                 'post_type' => 'nullable|in:discussions,questions,materials,announcements',
-                'poll_points_pool' => 'nullable|integer|min:0',
+                'poll_points_pool' => ['nullable', 'integer', 'min:0', Rule::when($creatingPoll, [new PollPrizeCoversVoters('poll_max_votes')])],
+                'poll_max_votes' => 'nullable|integer|min:1',
             ]);
 
             if (! CourseBoardAccess::canPostToGroup($request->user(), $course, $validatedData['group_id'] ?? null)) {
                 return response()->json(['success' => false, 'message' => 'คุณไม่ได้อยู่ในกลุ่มนี้'], 403);
             }
-            $creatingPoll = $request->filled('poll_question') && is_array($request->poll_options) && count($request->poll_options) >= 2;
             if (! $creatingPoll && ($validatedData['post_type'] ?? null) === 'announcements' && ! CourseBoardAccess::isAdmin($request->user(), $course)) {
                 return response()->json(['success' => false, 'message' => 'เฉพาะผู้สอนเท่านั้นที่ประกาศได้'], 403);
             }
 
             // Calculate total points needed BEFORE any creation logic
-            $pollPointsPool = max(0, (int) ($validatedData['poll_points_pool'] ?? 0));
+            $pollPointsPool = $creatingPoll ? (int) ($validatedData['poll_points_pool'] ?? 0) : 0;
             $totalPointsNeeded = 180 + $pollPointsPool;
 
             // Check if user has enough points (applies to ALL course posts)
@@ -127,7 +130,7 @@ class CoursePostController extends Controller
             $content = $validatedData['content'] ?? '';
             $hashtags = $this->extractHashtags($content);
 
-            $created = DB::transaction(function () use ($request, $course, $validatedData, $hashtags, $pollPointsPool, $totalPointsNeeded) {
+            $created = DB::transaction(function () use ($request, $course, $validatedData, $hashtags, $creatingPoll, $pollPointsPool, $totalPointsNeeded) {
                 // ล็อกบัญชีแล้วเช็กยอดล่าสุดอีกครั้ง แต้มจึงพอหักแน่นอนตอนท้าย
                 $payer = User::whereKey(auth()->id())->lockForUpdate()->firstOrFail();
                 if ($payer->pp < $totalPointsNeeded) {
@@ -146,41 +149,37 @@ class CoursePostController extends Controller
                 $post->post_type = $validatedData['post_type'] ?? null;
 
                 // Handle Poll Creation
-                if ($request->has('poll_question') && $request->has('poll_options')) {
-                    $pollTitle = $request->poll_question;
-                    $pollOptions = $request->poll_options;
+                if ($creatingPoll) {
                     $pollDuration = $request->poll_duration ?? 24; // Hours
 
-                    if (! empty($pollTitle) && is_array($pollOptions) && count($pollOptions) >= 2) {
-                        // Calculate points per vote
-                        $maxVotes = (int) $request->input('poll_max_votes', 100);
-                        $pointsPerVote = $pollPointsPool > 0 ? floor($pollPointsPool / $maxVotes) : 0;
+                    // Calculate points per vote
+                    $maxVotes = (int) ($validatedData['poll_max_votes'] ?? Poll::DEFAULT_MAX_VOTES);
+                    $pointsPerVote = $pollPointsPool > 0 ? floor($pollPointsPool / $maxVotes) : 0;
 
-                        $poll = Poll::create([
-                            'user_id' => auth()->id(),
-                            'title' => $pollTitle,
-                            'start_date' => now(),
-                            'end_date' => now()->addHours((int) $pollDuration),
-                            'is_active' => true,
-                            'is_public' => true,
-                            'points_pool' => $pollPointsPool,
-                            'points_per_vote' => $pointsPerVote,
-                            'points_distributed' => 0,
-                            'max_votes' => $maxVotes,
-                        ]);
+                    $poll = Poll::create([
+                        'user_id' => auth()->id(),
+                        'title' => $request->poll_question,
+                        'start_date' => now(),
+                        'end_date' => now()->addHours((int) $pollDuration),
+                        'is_active' => true,
+                        'is_public' => true,
+                        'points_pool' => $pollPointsPool,
+                        'points_per_vote' => $pointsPerVote,
+                        'points_distributed' => 0,
+                        'max_votes' => $maxVotes,
+                    ]);
 
-                        foreach ($pollOptions as $index => $optionText) {
-                            if (trim($optionText)) {
-                                $poll->options()->create([
-                                    'text' => trim($optionText),
-                                    'position' => $index,
-                                ]);
-                            }
+                    foreach ($request->poll_options as $index => $optionText) {
+                        if (trim($optionText)) {
+                            $poll->options()->create([
+                                'text' => trim($optionText),
+                                'position' => $index,
+                            ]);
                         }
-
-                        $post->poll_id = $poll->id;
-                        $post->post_type = 'poll';
                     }
+
+                    $post->poll_id = $poll->id;
+                    $post->post_type = 'poll';
                 }
 
                 $post->save();
@@ -368,7 +367,7 @@ class CoursePostController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Course $course, CoursePost $course_post)
+    public function destroy(Course $course, CoursePost $course_post, CoursePostService $posts)
     {
         // Authorization check: only post owner or course admin can delete
         $user = auth()->user();
@@ -383,48 +382,7 @@ class CoursePostController extends Controller
         }
 
         try {
-
-            // Delete post images
-            foreach ($course_post->post_images as $cp_image) {
-
-                $cp_image->image_comments->each(function ($img_comment) {
-                    $img_comment->liked()->detach();
-                    $img_comment->disliked()->detach();
-
-                    $img_comment->delete();
-                });
-
-                $cp_image->postImageLikes()->detach();
-                $cp_image->postImageDislikes()->detach();
-
-                Storage::disk('public')->delete('images/courses/posts/'.$cp_image->filename);
-                $cp_image->delete();
-            }
-
-            // Delete post likes and dislikes
-            $course_post->post_likes()->delete();
-            $course_post->post_dislikes()->delete();
-            // $course_post->likedPosts()->detach();
-            // $course_post->dislikedPosts()->detach();
-
-            // Delete post comments
-            foreach ($course_post->post_comments as $comment) {
-                // Delete comment images if any
-                foreach ($comment->postCommentImages as $commentImage) {
-                    Storage::disk('public')->delete('images/courses/posts/comments/'.$commentImage->filename);
-                    $commentImage->delete();
-                }
-
-                $comment->comment_likes()->detach();
-                $comment->comment_dislikes()->detach();
-
-                $comment->delete();
-            }
-
-            // Delete the activity associated with the post
-            $course_post->activity()->delete();
-            // Finally, delete the post itself
-            $course_post->delete();
+            $posts->deletePost($course_post);
 
             return response()->json([
                 'success' => true,

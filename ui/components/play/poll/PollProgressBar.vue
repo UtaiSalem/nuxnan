@@ -14,10 +14,6 @@ const props = withDefaults(defineProps<Props>(), {
   color: 'purple'
 })
 
-const emit = defineEmits<{
-  click: []
-}>()
-
 const barColor = computed(() => {
   const colors = {
     purple: 'from-vikinger-purple to-vikinger-cyan',
@@ -59,7 +55,6 @@ const barGlow = computed(() => {
       :aria-valuemin="0"
       :aria-valuemax="100"
       :aria-label="`${percentage}% of votes`"
-      @click="emit('click')"
     ></div>
     
     <!-- Content Slot -->

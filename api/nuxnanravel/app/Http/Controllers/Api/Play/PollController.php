@@ -12,7 +12,10 @@ use App\Models\CoursePost;
 use App\Models\Poll;
 use App\Models\Post;
 use App\Models\User;
+use App\Rules\PollPrizeCoversVoters;
+use App\Services\CoursePostService;
 use App\Services\PointsService;
+use App\Services\PostService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -47,8 +50,7 @@ class PollController extends Controller
             'options' => 'required|array|min:2|max:6',
             'options.*' => 'required|string|max:100',
             'duration' => 'required|integer|min:1|max:720',
-            'is_multiple' => 'boolean',
-            'points_pool' => 'integer|min:0',
+            'points_pool' => ['integer', 'min:0', new PollPrizeCoversVoters('max_votes')],
             'max_votes' => 'integer|min:1',
             'privacy_settings' => 'integer|in:1,2,3',
         ]);
@@ -75,7 +77,7 @@ class PollController extends Controller
                 return $insufficient();
             }
 
-            $maxVotes = (int) $request->input('max_votes', 100);
+            $maxVotes = (int) $request->input('max_votes', Poll::DEFAULT_MAX_VOTES);
             $pointsPerVote = $pollPointsPool > 0 ? floor($pollPointsPool / $maxVotes) : 0;
             $duration = (int) $request->input('duration', 24);
 
@@ -87,7 +89,6 @@ class PollController extends Controller
                 'end_date' => now()->addHours($duration),
                 'is_active' => true,
                 'is_public' => $request->input('privacy_settings', 3) == 3,
-                'is_multiple_choice' => $request->boolean('is_multiple', false),
                 'max_votes' => $maxVotes,
                 'points_pool' => $pollPointsPool,
                 'points_per_vote' => $pointsPerVote,
@@ -169,9 +170,31 @@ class PollController extends Controller
     }
 
     /**
+     * เจ้าของปิดโพลก่อนเวลา แต้มรางวัลที่แจกไม่หมดไม่คืน เหมือนโพลที่หมดเวลาเอง
+     */
+    public function close(Poll $poll)
+    {
+        if ($poll->user_id !== auth()->id()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'เฉพาะเจ้าของโพลเท่านั้นที่ปิดโพลได้',
+            ], 403);
+        }
+
+        // เงื่อนไขอยู่ในคำสั่งเดียวกับการเขียน โพลที่จบไปแล้วจึงไม่ถูกเลื่อนเวลาปิด
+        Poll::whereKey($poll->id)->where('end_date', '>', now())->update(['end_date' => now()]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'ปิดโพลสำเร็จ!',
+            'poll' => new PollResource($poll->fresh()),
+        ]);
+    }
+
+    /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Poll $poll)
+    public function destroy(Poll $poll, PostService $posts, CoursePostService $coursePosts)
     {
         // Check if user owns this poll
         if ($poll->user_id !== auth()->id()) {
@@ -183,6 +206,9 @@ class PollController extends Controller
 
         try {
             DB::beginTransaction();
+
+            // ล็อกโพลก่อนลบแถวลูก ลำดับเดียวกับการโหวต ไม่งั้นลบพร้อมกับคนโหวตแล้ว deadlock
+            Poll::whereKey($poll->id)->lockForUpdate()->first();
 
             // Delete poll votes
             $poll->votes()->delete();
@@ -199,15 +225,25 @@ class PollController extends Controller
             // Delete poll comments
             $poll->comments()->delete();
 
-            // Update any posts that reference this poll
-            Post::where('poll_id', $poll->id)->update(['poll_id' => null]);
-            CoursePost::where('poll_id', $poll->id)->update(['poll_id' => null]);
-
             // Delete activities associated with this poll
             $poll->activities()->delete();
 
             // Delete the poll itself
             $poll->delete();
+
+            // ฟีดแสดงโพสต์แบบโพลเป็นการ์ดโพลใบเดียว ถ้าไม่ลบโพสต์ด้วย โพสต์ที่ไม่มีโพลจะกลับมาเมื่อโหลดใหม่
+            // ทำท้ายสุดเพราะลบไฟล์รูปด้วย ไฟล์กู้คืนพร้อม transaction ไม่ได้
+            $carriesPoll = ['poll_id' => $poll->id, 'user_id' => $poll->user_id];
+            foreach (Post::where($carriesPoll)->get() as $post) {
+                $posts->deletePost($post);
+            }
+            foreach (CoursePost::where($carriesPoll)->get() as $post) {
+                $coursePosts->deletePost($post);
+            }
+
+            // โพสต์ของคนอื่นที่อ้างโพลนี้ไม่ใช่ของเจ้าของโพล จึงแค่ถอดโพลออก
+            Post::where('poll_id', $poll->id)->update(['poll_id' => null]);
+            CoursePost::where('poll_id', $poll->id)->update(['poll_id' => null]);
 
             DB::commit();
 

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Wallet;
 
+use App\Http\Resources\Play\PollResource;
 use App\Models\Academy;
 use App\Models\AcademyPost;
 use App\Models\Course;
@@ -10,8 +11,10 @@ use App\Models\CoursePost;
 use App\Models\CoursePostComment;
 use App\Models\CoursePostImage;
 use App\Models\CoursePostImageComment;
+use App\Models\DislikedPoll;
 use App\Models\Lesson;
 use App\Models\LessonComment;
+use App\Models\LikedPoll;
 use App\Models\PointsTransaction;
 use App\Models\Poll;
 use App\Models\Post;
@@ -68,17 +71,6 @@ class ReactionPointsLedgerTest extends TestCase
         $this->payer = $this->member(1000);
         $this->course = Course::factory()->create(['user_id' => $this->owner->id]);
         CourseMember::create(['course_id' => $this->course->id, 'user_id' => $this->payer->id, 'course_member_status' => 1, 'role' => 1, 'status' => 1]);
-        $this->pretendPollsHaveCounters();
-    }
-
-    /**
-     * ตาราง polls ไม่มีคอลัมน์ likes/dislikes ปุ่มโพลจึงตอบ 500 ตอนเพิ่มตัวนับ (เป็นมาก่อนแล้ว)
-     * ข้ามการเขียนตัวนับ เพื่อให้ตรวจส่วนแต้มได้ · แก้ปุ่มโพลแล้วลบเมธอดนี้
-     */
-    private function pretendPollsHaveCounters(): void
-    {
-        Poll::retrieved(fn (Poll $poll) => $poll->setRawAttributes($poll->getAttributes() + ['likes' => 0, 'dislikes' => 0], true));
-        Poll::updating(fn () => false);
     }
 
     public static function subjects(): array
@@ -136,10 +128,12 @@ class ReactionPointsLedgerTest extends TestCase
         [$likes, $dislikes] = self::SUBJECTS[$subject];
         $target = $target->fresh();
         $rows = [DB::table($likes)->count(), DB::table($dislikes)->count()];
-        if ($subject === 'poll') {
-            return $rows;
-        }
-        $counters = $subject === 'lesson' ? [$target->like_count, $target->dislike_count] : [$target->likes, $target->dislikes];
+        $counters = match ($subject) {
+            'lesson' => [$target->like_count, $target->dislike_count],
+            // โพลไม่มีคอลัมน์ตัวนับ หน้าเว็บได้จำนวนจาก PollResource
+            'poll' => array_slice(array_values((new PollResource($target))->resolve()['reaction_counts']), 0, 2),
+            default => [$target->likes, $target->dislikes],
+        };
         $this->assertSame($rows, array_map('intval', $counters));
 
         return $rows;
@@ -266,6 +260,30 @@ class ReactionPointsLedgerTest extends TestCase
 
         $this->assertSame([$strict ? 0 : 1, 0], $this->counts($subject, $target));
         $this->assertPoints($this->payer, $strict ? 24 : 0);
+    }
+
+    public function test_poll_buttons_return_the_numbers_to_show(): void
+    {
+        [$target, $url] = $this->target('poll');
+        // ปุ่มของโพลอื่นต้องไม่ถูกนับรวม
+        LikedPoll::create(['poll_id' => $this->target('poll')[0]->id, 'user_id' => $this->payer->id]);
+
+        // คนกด, ปุ่ม, ถูกใจ, ไม่ถูกใจ, แต้มคงเหลือของคนกด
+        foreach ([
+            [$this->owner, 'like', 1, 0, 1000 - 24 + 12],
+            [$this->payer, 'like', 2, 0, 1000 - 24],
+            [$this->payer, 'dislike', 1, 1, 976 - 12],
+            [$this->payer, 'dislike', 1, 0, 964 - 12],
+        ] as [$user, $button, $likes, $dislikes, $balance]) {
+            $this->press($url, $button, $user->fresh())->assertOk()
+                ->assertJsonPath('poll.id', $target->id)
+                ->assertJsonPath('poll.reaction_counts', ['likes' => $likes, 'dislikes' => $dislikes, 'comments' => 0])
+                ->assertJsonPath('poll.user_reactions', ['is_liked' => $button === 'like', 'is_disliked' => $button === 'dislike' && $dislikes === 1])
+                ->assertJsonPath('user_pp', $balance);
+            $this->assertPoints($user, $balance);
+            $this->assertSame($likes, LikedPoll::where('poll_id', $target->id)->count());
+            $this->assertSame($dislikes, DislikedPoll::where('poll_id', $target->id)->count());
+        }
     }
 
     public function test_switching_on_an_image_comment_needs_the_switch_fee_too(): void

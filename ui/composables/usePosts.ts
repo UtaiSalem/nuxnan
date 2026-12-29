@@ -55,6 +55,7 @@ export interface CreatePostOptions {
   poll_title?: string
   poll_options?: string[]
   poll_points_pool?: number
+  poll_max_votes?: number
   poll_duration?: number
 }
 
@@ -272,6 +273,7 @@ export const usePosts = () => {
       if (options.is_poll) {
         formData.append('is_poll', '1')
         if (options.poll_points_pool !== undefined) formData.append('poll_points_pool', String(options.poll_points_pool))
+        if (options.poll_max_votes !== undefined) formData.append('poll_max_votes', String(options.poll_max_votes))
         if (options.poll_title) formData.append('poll_title', options.poll_title)
         if (options.poll_duration) formData.append('poll_duration', String(options.poll_duration))
         if (options.poll_options && options.poll_options.length > 0) {

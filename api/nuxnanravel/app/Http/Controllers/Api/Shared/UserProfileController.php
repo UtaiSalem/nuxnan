@@ -12,6 +12,7 @@ use App\Models\Activity;
 use App\Models\Course;
 use App\Models\CourseCertificate;
 use App\Models\CourseMember;
+use App\Models\CoursePost;
 use App\Models\LevelDefinition;
 use App\Models\Post;
 use App\Models\PostImage;
@@ -493,8 +494,14 @@ class UserProfileController extends Controller
             ->latest()
             ->paginate(10);
 
+        // หน้านี้แสดงโพสต์ของวิชาให้คนนอกวิชาเห็นด้วย ความเห็นใต้โพลจึงส่งเฉพาะโพสต์ที่ผู้ชมเปิดในกระดานวิชาได้
+        $boardPolls = $activities->getCollection()->pluck('activityable')->filter(fn ($post) => $post instanceof CoursePost && $post->poll_id);
+        $openBoardPolls = $authUser && $boardPolls->isNotEmpty()
+            ? CoursePost::whereKey($boardPolls->pluck('id'))->visibleTo($authUser)->pluck('id')
+            : collect();
+
         // Eager load specific relationships based on activityable type
-        $activities->getCollection()->each(function ($activity) {
+        $activities->getCollection()->each(function ($activity) use ($openBoardPolls) {
             $activityable = $activity->activityable;
             if ($activityable) {
                 // Load postImages if the relationship exists
@@ -513,6 +520,10 @@ class UserProfileController extends Controller
                 // Load Polls for Post and CoursePost
                 if (in_array($activity->activityable_type, ['App\Models\Post', 'App\Models\CoursePost'])) {
                     $activityable->load(['poll.options', 'poll.user']);
+
+                    if ($activityable instanceof Post || $openBoardPolls->contains($activityable->id)) {
+                        $activityable->load('poll.comments.user');
+                    }
                 }
             }
 
