@@ -7,6 +7,7 @@ import { useAuthStore } from '~/stores/auth'
 import { useApi } from '~/composables/useApi'
 import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
+import GuestTransferAccountCard from '~/components/campaign/guest/GuestTransferAccountCard.vue'
 
 const authStore = useAuthStore()
 const api = useApi()
@@ -54,11 +55,43 @@ const customBudget = ref(100) // min: 1
 
 // Payment Fields
 const payWithWallet = ref(false)
+const transferAccount = ref(null)
+const transferAccountStatus = ref('loading') // 'loading' | 'ready' | 'unavailable' | 'error'
+const isTransferAccountReady = computed(
+  () => transferAccountStatus.value === 'ready' && !!transferAccount.value
+)
+let transferAccountReqId = 0
 const transferDate = ref(new Date())
 const transferTime = ref({ hours: new Date().getHours(), minutes: new Date().getMinutes() })
 const inputSlip = ref(null)
 const slipImage = ref(null)
 const dragingSlip = ref(false)
+
+async function loadTransferAccount() {
+  const reqId = ++transferAccountReqId
+  transferAccountStatus.value = 'loading'
+  try {
+    const res = await api.get('/api/campaigns/transfer-account')
+    if (reqId !== transferAccountReqId) return
+    if (res?.success === false) {
+      transferAccount.value = null
+      transferAccountStatus.value = 'error'
+      return
+    }
+    const acct = res?.transfer_account
+    if (acct && acct.bank_name && acct.account_number && acct.account_name) {
+      transferAccount.value = acct
+      transferAccountStatus.value = 'ready'
+    } else {
+      transferAccount.value = null
+      transferAccountStatus.value = 'unavailable'
+    }
+  } catch {
+    if (reqId !== transferAccountReqId) return
+    transferAccount.value = null
+    transferAccountStatus.value = 'error'
+  }
+}
 
 // Static Options
 const viewsOptions = [100, 500, 1000, 2000, 5000, 10000]
@@ -230,6 +263,16 @@ async function submitForm() {
     return
   }
 
+  if (!payWithWallet.value && !isTransferAccountReady.value) {
+    const message = transferAccountStatus.value === 'loading'
+      ? 'กำลังโหลดข้อมูลบัญชีธนาคาร กรุณารอสักครู่แล้วลองใหม่อีกครั้ง'
+      : transferAccountStatus.value === 'error'
+        ? 'ไม่สามารถโหลดข้อมูลบัญชีธนาคารได้ กรุณากดลองใหม่หรือชำระผ่าน Wallet'
+        : 'ขณะนี้ยังไม่เปิดรับชำระด้วยการโอนเงินธนาคาร กรุณาชำระผ่าน Wallet'
+    Swal.fire('แจ้งเตือน', message, 'warning')
+    return
+  }
+
   if (!payWithWallet.value && !slipImage.value) {
     Swal.fire('แจ้งเตือน', 'กรุณาอัปโหลดสลิปการโอนเงิน หรือชำระผ่าน Wallet', 'warning')
     return
@@ -351,6 +394,7 @@ async function applyQueryPrefill() {
 
 watch(() => authStore.user?.id, async (id) => {
   if (!id) return
+  loadTransferAccount()
   await loadUserData()
   await applyQueryPrefill()
 }, { immediate: true })
@@ -664,62 +708,109 @@ watch(() => authStore.user?.id, async (id) => {
               <Icon icon="solar:wallet-bold-duotone" class="w-12 h-12 text-teal-600 dark:text-teal-400 mx-auto mb-3" />
               <h3 class="font-bold text-teal-950 dark:text-teal-100 mb-1">ยอดเงินคงเหลือในกระเป๋า</h3>
               <p class="text-3xl font-extrabold text-teal-600 dark:text-teal-400 mb-3">{{ walletBalance.toLocaleString(undefined, {minimumFractionDigits: 2}) }} ฿</p>
-              <p v-if="walletBalance < budgetAmount" class="text-red-500 text-sm">ยอดเงินสะสมของคุณไม่พอชำระเงิน กรุณาเลือกโอนธนาคารแทน</p>
+              <p v-if="walletBalance < budgetAmount" class="text-red-500 text-sm">
+                {{ isTransferAccountReady ? 'ยอดเงินสะสมของคุณไม่พอชำระเงิน กรุณาเลือกโอนธนาคารแทน' : 'ยอดเงินสะสมของคุณไม่พอชำระเงิน กรุณาเติมเงินเข้า Wallet ก่อน' }}
+              </p>
               <p v-else class="text-xs text-teal-600 dark:text-teal-400">ระบบจะตัดเงินจากกระเป๋าและเปิดใช้งานโฆษณาทันทีหลังผ่านการรีวิว</p>
             </div>
 
             <!-- Slip Method -->
             <div v-else class="space-y-6">
-              <div class="bg-gray-50 dark:bg-gray-700/30 p-5 rounded-2xl border border-gray-200 dark:border-gray-600">
-                <p class="font-bold text-gray-900 dark:text-white mb-2">บัญชีสถาบันการชำระเงิน</p>
-                <div class="text-sm space-y-1.5 text-gray-600 dark:text-gray-300">
-                  <p>ธนาคาร: <span class="font-bold text-gray-800 dark:text-white">ธนาคารกสิกรไทย (K-Bank)</span></p>
-                  <p>เลขที่บัญชี: <span class="font-mono font-bold text-lg select-all text-blue-600 dark:text-blue-400">123-4-56789-0</span></p>
-                  <p>ชื่อบัญชี: <span class="font-semibold text-gray-800 dark:text-white">บจก. นุกแนน เลิร์นนิ่ง คอมมูนิตี้</span></p>
-                </div>
+              <div
+                v-if="transferAccountStatus === 'loading'"
+                class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-6 text-center text-gray-500 dark:border-gray-700 dark:bg-gray-700/30 dark:text-gray-400"
+              >
+                <Icon icon="svg-spinners:ring-resize" class="h-7 w-7 text-blue-600 dark:text-blue-400" />
+                <p class="text-sm font-medium">กำลังโหลดข้อมูลบัญชีสำหรับโอนเงิน...</p>
               </div>
 
-              <div class="grid md:grid-cols-2 gap-6">
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">วันที่โอนเงิน</label>
-                  <ClientOnly>
-                    <VueDatePicker v-model="transferDate" :format="'dd/MM/yyyy'" :enable-time-picker="false" auto-apply />
-                  </ClientOnly>
-                </div>
-                <div>
-                  <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">เวลาที่โอนเงิน</label>
-                  <ClientOnly>
-                    <VueDatePicker v-model="transferTime" time-picker :format="'HH:mm'" auto-apply>
-                      <template #input-icon>
-                        <Icon icon="solar:clock-circle-bold-duotone" class="w-5 h-5 text-gray-400 ml-2" />
-                      </template>
-                    </VueDatePicker>
-                  </ClientOnly>
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">อัปโหลดรูปภาพสลิปโอนเงิน <span class="text-red-500">*</span></label>
-                <div v-if="!slipImage" 
-                     @click="browseInputSlip"
-                     @dragover.prevent="dragingSlip = true"
-                     @dragleave.prevent="dragingSlip = false"
-                     @drop.prevent="onDropSlipFile"
-                     :class="{'border-teal-500 bg-teal-50 dark:bg-teal-950/20': dragingSlip}"
-                     class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-4 sm:p-6 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer text-center group"
+              <div
+                v-else-if="transferAccountStatus === 'unavailable'"
+                class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center sm:p-6 dark:border-amber-800/60 dark:bg-amber-950/20"
+              >
+                <Icon icon="solar:banknote-2-bold-duotone" class="mx-auto mb-3 h-10 w-10 text-amber-600 dark:text-amber-400" />
+                <p class="text-sm font-bold text-amber-900 dark:text-amber-200">
+                  ขณะนี้ยังไม่เปิดรับชำระด้วยการโอนเงินธนาคาร
+                </p>
+                <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                  คุณสามารถดำเนินการต่อได้ด้วยการชำระผ่านกระเป๋าเงิน (Wallet)
+                </p>
+                <button
+                  type="button"
+                  @click="payWithWallet = true"
+                  class="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 sm:w-auto"
                 >
-                  <Icon icon="solar:camera-add-bold-duotone" class="w-8 h-8 text-gray-400 group-hover:text-teal-500 mx-auto mb-2" />
-                  <p class="text-sm font-medium text-gray-700 dark:text-gray-300">คลิกเพื่ออัปโหลดรูปภาพสลิป</p>
-                  <input type="file" ref="inputSlip" class="hidden" accept="image/*" @change="onInputSlipChange">
-                </div>
-                
-                <div v-else class="relative rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 inline-block group">
-                  <button @click.stop="deleteSlipImage" class="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full shadow-md z-10 transition-all hover:scale-105">
-                    <Icon icon="solar:close-circle-bold" />
-                  </button>
-                  <img :src="slipImage.url" class="h-40 w-auto object-contain bg-gray-100 dark:bg-gray-900" />
-                </div>
+                  <Icon icon="solar:wallet-money-bold-duotone" class="h-5 w-5" />
+                  <span>ชำระผ่าน Wallet แทน</span>
+                </button>
               </div>
+
+              <div
+                v-else-if="transferAccountStatus === 'error'"
+                class="rounded-2xl border border-red-200 bg-red-50 p-4 text-center sm:p-6 dark:border-red-800/60 dark:bg-red-950/20"
+              >
+                <Icon icon="solar:danger-triangle-bold-duotone" class="mx-auto mb-3 h-10 w-10 text-red-500 dark:text-red-400" />
+                <p class="text-sm font-bold text-red-800 dark:text-red-200">
+                  ไม่สามารถโหลดข้อมูลบัญชีธนาคารได้
+                </p>
+                <p class="mt-1 text-xs text-red-600 dark:text-red-300">
+                  กรุณาลองใหม่อีกครั้ง หรือเลือกชำระผ่าน Wallet
+                </p>
+                <button
+                  type="button"
+                  @click="loadTransferAccount"
+                  class="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-300 bg-white px-5 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition-colors hover:bg-red-50 sm:w-auto dark:border-red-700 dark:bg-gray-800 dark:text-red-300 dark:hover:bg-red-950/40"
+                >
+                  <Icon icon="solar:refresh-bold" class="h-4 w-4" />
+                  <span>ลองใหม่</span>
+                </button>
+              </div>
+
+              <template v-else-if="isTransferAccountReady">
+                <GuestTransferAccountCard :account="transferAccount" :amount="budgetAmount" />
+
+                <div class="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">วันที่โอนเงิน</label>
+                    <ClientOnly>
+                      <VueDatePicker v-model="transferDate" :format="'dd/MM/yyyy'" :enable-time-picker="false" auto-apply />
+                    </ClientOnly>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">เวลาที่โอนเงิน</label>
+                    <ClientOnly>
+                      <VueDatePicker v-model="transferTime" time-picker :format="'HH:mm'" auto-apply>
+                        <template #input-icon>
+                          <Icon icon="solar:clock-circle-bold-duotone" class="w-5 h-5 text-gray-400 ml-2" />
+                        </template>
+                      </VueDatePicker>
+                    </ClientOnly>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">อัปโหลดรูปภาพสลิปโอนเงิน <span class="text-red-500">*</span></label>
+                  <div v-if="!slipImage"
+                       @click="browseInputSlip"
+                       @dragover.prevent="dragingSlip = true"
+                       @dragleave.prevent="dragingSlip = false"
+                       @drop.prevent="onDropSlipFile"
+                       :class="{'border-teal-500 bg-teal-50 dark:bg-teal-950/20': dragingSlip}"
+                       class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-2xl p-4 sm:p-6 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors cursor-pointer text-center group"
+                  >
+                    <Icon icon="solar:camera-add-bold-duotone" class="w-8 h-8 text-gray-400 group-hover:text-teal-500 mx-auto mb-2" />
+                    <p class="text-sm font-medium text-gray-700 dark:text-gray-300">คลิกเพื่ออัปโหลดรูปภาพสลิป</p>
+                    <input type="file" ref="inputSlip" class="hidden" accept="image/*" @change="onInputSlipChange">
+                  </div>
+
+                  <div v-else class="relative rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700 inline-block group">
+                    <button @click.stop="deleteSlipImage" class="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-full shadow-md z-10 transition-all hover:scale-105">
+                      <Icon icon="solar:close-circle-bold" />
+                    </button>
+                    <img :src="slipImage.url" class="h-40 w-auto object-contain bg-gray-100 dark:bg-gray-900" />
+                  </div>
+                </div>
+              </template>
             </div>
           </section>
 

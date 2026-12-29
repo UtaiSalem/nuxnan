@@ -26,6 +26,7 @@ Route::get('/campaigns', [CampaignController::class, 'index'])->name('campaigns.
 Route::post('/campaigns/{campaign}/impression', [CampaignController::class, 'impression'])->name('campaigns.impression');
 
 Route::middleware(['auth:api', config('jetstream.auth_session')])->group(function () {
+    Route::get('/campaigns/transfer-account', [CampaignController::class, 'transferAccount'])->name('campaigns.transfer-account');
     Route::get('/campaigns/targets/academies', [CampaignController::class, 'targetAcademies'])->name('campaigns.targets.academies');
     Route::get('/campaigns/targets/courses', [CampaignController::class, 'targetCourses'])->name('campaigns.targets.courses');
 });

@@ -19,6 +19,7 @@ use App\Models\Course;
 use App\Services\Campaign\CampaignDeliveryService;
 use App\Services\Campaign\CampaignRefundService;
 use App\Services\Campaign\CampaignViewService;
+use App\Services\Campaign\GuestTransferAccount;
 use App\Services\Campaign\SupportPaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,14 @@ use Illuminate\Validation\Rule;
 class CampaignController extends Controller
 {
     public function __construct(private CampaignDeliveryService $delivery) {}
+
+    public function transferAccount(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'transfer_account' => GuestTransferAccount::get(),
+        ])->header('Cache-Control', 'no-store');
+    }
 
     public function widget(Request $request): JsonResponse
     {
