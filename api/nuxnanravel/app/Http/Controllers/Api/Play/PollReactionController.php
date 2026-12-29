@@ -11,62 +11,49 @@ use App\Models\Poll;
 use App\Models\PollComment;
 use App\Models\User;
 use App\Services\FeedPointsService;
+use App\Services\ReactionPointsService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class PollReactionController extends Controller
 {
+    public function __construct(private ReactionPointsService $reactionPoints) {}
+
     public function toggleLikePoll(Poll $poll)
     {
         $user = auth()->user();
         $userId = $user->id;
-        $hasLiked = LikedPoll::where('poll_id', $poll->id)->where('user_id', $userId)->exists();
-        $hasDisliked = DislikedPoll::where('poll_id', $poll->id)->where('user_id', $userId)->exists();
-
-        $requiredPoints = $hasLiked ? 12 : 24;
-
-        if ($user->pp < $requiredPoints) {
-            return response()->json([
-                'success' => false,
-                'message' => $hasLiked
-                    ? 'คุณไม่มีพ้อยท์เพียงพอในการยกเลิกไลค์ (ต้องการ 12 แต้ม)'
-                    : 'คุณไม่มีพ้อยท์เพียงพอในการกดถูกใจ (ต้องการ 24 แต้ม)',
-            ], 422);
-        }
+        $own = fn () => LikedPoll::where('poll_id', $poll->id)->where('user_id', $userId);
+        $opposite = fn () => DislikedPoll::where('poll_id', $poll->id)->where('user_id', $userId);
 
         try {
-            return DB::transaction(function () use ($poll, $user, $userId, $hasLiked, $hasDisliked) {
-                $superAdmin = User::find(1);
-
-                if ($hasDisliked) {
-                    DislikedPoll::where('poll_id', $poll->id)->where('user_id', $userId)->delete();
-                    $poll->decrement('dislikes');
-                }
-
-                if ($hasLiked) {
-                    LikedPoll::where('poll_id', $poll->id)->where('user_id', $userId)->delete();
-                    $poll->decrement('likes');
-                    $user->decrement('pp', 12);
-                    if ($superAdmin) {
-                        $superAdmin->increment('pp', 12);
+            $result = $this->reactionPoints->toggle(
+                'like', $user, $poll->user, 'poll', $poll->id,
+                isReacted: fn () => $own()->exists(),
+                apply: function (bool $undo) use ($poll, $userId, $own, $opposite) {
+                    if ($opposite()->delete()) {
+                        $poll->decrement('dislikes');
                     }
-                } else {
-                    LikedPoll::create([
-                        'poll_id' => $poll->id,
-                        'user_id' => $userId,
-                    ]);
-                    $poll->increment('likes');
-                    $user->decrement('pp', 24);
-                    if ($poll->user) {
-                        $poll->user->increment('pp', 12);
-                    }
-                    if ($superAdmin) {
-                        $superAdmin->increment('pp', 12);
-                    }
-                }
 
-                return response()->json(['success' => true]);
-            });
+                    if ($undo) {
+                        $own()->delete();
+                        $poll->decrement('likes');
+                    } else {
+                        LikedPoll::create(['poll_id' => $poll->id, 'user_id' => $userId]);
+                        $poll->increment('likes');
+                    }
+                },
+            );
+
+            if (! $result['ok']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['undo']
+                        ? 'คุณไม่มีพ้อยท์เพียงพอในการยกเลิกไลค์ (ต้องการ 12 แต้ม)'
+                        : 'คุณไม่มีพ้อยท์เพียงพอในการกดถูกใจ (ต้องการ 24 แต้ม)',
+                ], 422);
+            }
+
+            return response()->json(['success' => true]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
@@ -76,51 +63,38 @@ class PollReactionController extends Controller
     {
         $user = auth()->user();
         $userId = $user->id;
-        $hasLiked = LikedPoll::where('poll_id', $poll->id)->where('user_id', $userId)->exists();
-        $hasDisliked = DislikedPoll::where('poll_id', $poll->id)->where('user_id', $userId)->exists();
-
-        if ($user->pp < 12) {
-            return response()->json([
-                'success' => false,
-                'message' => $hasDisliked
-                    ? 'คุณไม่มีพ้อยท์เพียงพอในการยกเลิกดิสไลค์ (ต้องการ 12 แต้ม)'
-                    : 'คุณไม่มีพ้อยท์เพียงพอในการกดไม่ถูกใจ (ต้องการ 12 แต้ม)',
-            ], 422);
-        }
+        $own = fn () => DislikedPoll::where('poll_id', $poll->id)->where('user_id', $userId);
+        $opposite = fn () => LikedPoll::where('poll_id', $poll->id)->where('user_id', $userId);
 
         try {
-            return DB::transaction(function () use ($poll, $user, $userId, $hasLiked, $hasDisliked) {
-                $superAdmin = User::find(1);
-
-                if ($hasLiked) {
-                    LikedPoll::where('poll_id', $poll->id)->where('user_id', $userId)->delete();
-                    $poll->decrement('likes');
-                }
-
-                if ($hasDisliked) {
-                    DislikedPoll::where('poll_id', $poll->id)->where('user_id', $userId)->delete();
-                    $poll->decrement('dislikes');
-                    $user->decrement('pp', 12);
-                    if ($superAdmin) {
-                        $superAdmin->increment('pp', 12);
+            $result = $this->reactionPoints->toggle(
+                'dislike', $user, $poll->user, 'poll', $poll->id,
+                isReacted: fn () => $own()->exists(),
+                apply: function (bool $undo) use ($poll, $userId, $own, $opposite) {
+                    if ($opposite()->delete()) {
+                        $poll->decrement('likes');
                     }
-                } else {
-                    DislikedPoll::create([
-                        'poll_id' => $poll->id,
-                        'user_id' => $userId,
-                    ]);
-                    $poll->increment('dislikes');
-                    $user->decrement('pp', 12);
-                    if ($poll->user) {
-                        $poll->user->decrement('pp', 12);
-                    }
-                    if ($superAdmin) {
-                        $superAdmin->increment('pp', 24);
-                    }
-                }
 
-                return response()->json(['success' => true]);
-            });
+                    if ($undo) {
+                        $own()->delete();
+                        $poll->decrement('dislikes');
+                    } else {
+                        DislikedPoll::create(['poll_id' => $poll->id, 'user_id' => $userId]);
+                        $poll->increment('dislikes');
+                    }
+                },
+            );
+
+            if (! $result['ok']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['undo']
+                        ? 'คุณไม่มีพ้อยท์เพียงพอในการยกเลิกดิสไลค์ (ต้องการ 12 แต้ม)'
+                        : 'คุณไม่มีพ้อยท์เพียงพอในการกดไม่ถูกใจ (ต้องการ 12 แต้ม)',
+                ], 422);
+            }
+
+            return response()->json(['success' => true]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }

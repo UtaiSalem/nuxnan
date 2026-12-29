@@ -5,11 +5,13 @@ namespace App\Services\Campaign;
 use App\Enums\CampaignPaymentStatus;
 use App\Models\Advert;
 use App\Models\User;
+use App\Services\WalletService;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Support\Str;
 
 class CampaignRefundService
 {
-    public function __construct(private DatabaseManager $db) {}
+    public function __construct(private DatabaseManager $db, private WalletService $wallet) {}
 
     public function refundWallet(Advert $campaign): Advert
     {
@@ -26,7 +28,15 @@ class CampaignRefundService
 
             $amount = (float) ($locked->budget_amount ?? $locked->amounts ?? 0);
             $owner = User::whereKey($locked->user_id)->lockForUpdate()->firstOrFail();
-            $owner->increment('wallet', $amount);
+            if ($amount > 0) {
+                $this->wallet->refundPurchase(
+                    $owner,
+                    number_format($amount, 2, '.', ''),
+                    'campaign_refund',
+                    'คืนค่าโฆษณา: '.Str::limit((string) $locked->title, 200),
+                    ['campaign_id' => $locked->id],
+                );
+            }
             $locked->forceFill([
                 'payment_status' => CampaignPaymentStatus::REFUNDED,
                 'refunded_at' => now(),

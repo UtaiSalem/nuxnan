@@ -5,12 +5,15 @@ namespace App\Services\Campaign;
 use App\Exceptions\DailyViewLimitException;
 use App\Models\Advert;
 use App\Models\User;
+use App\Services\PointsService;
+use App\Services\WalletService;
 use Illuminate\Database\DatabaseManager;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Str;
 
 class CampaignViewService
 {
-    public function __construct(private DatabaseManager $db) {}
+    public function __construct(private DatabaseManager $db, private WalletService $wallet, private PointsService $points) {}
 
     public function impression(Advert $campaign, ?User $viewer, ?string $placement = null, ?string $ipHash = null, ?string $userAgent = null, ?string $idempotencyKey = null): void
     {
@@ -58,10 +61,17 @@ class CampaignViewService
 
             $pointsRequired = $locked->duration * 20;
             $viewer = User::whereKey($viewer->id)->lockForUpdate()->firstOrFail();
-            if ($viewer->pp < $pointsRequired) {
+            // spend() คืน null เมื่อแต้มไม่พอ · แคมเปญที่ไม่คิดแต้ม (duration 0) ไม่ต้องมีแถวยอด 0
+            if ($pointsRequired > 0 && ! $this->points->spend(
+                $viewer,
+                $pointsRequired,
+                'campaign_view',
+                $locked->id,
+                'ใช้แต้มดูโฆษณา: '.Str::limit((string) $locked->title, 200),
+                allowSuspended: true,
+            )) {
                 throw new \RuntimeException('แต้มสะสมไม่เพียงพอ');
             }
-            $viewer->decrement('pp', $pointsRequired);
 
             // Viewer reward = base per-second rate + a points-derived bonus (config-driven).
             // Round to 2 decimals (the wallet is DECIMAL(15,2)) so the credit is explicit
@@ -70,18 +80,26 @@ class CampaignViewService
             $pointsPerBaht = (float) config('campaign.points_per_reward_baht', 1200);
             $viewerReward = round($locked->duration * (float) config('campaign.viewer_reward_per_second')
                 + ($pointsPerBaht > 0 ? $pointsRequired / $pointsPerBaht : 0), 2);
-            $viewer->increment('wallet', $viewerReward);
+            if ($viewerReward > 0) {
+                $this->wallet->creditReward(
+                    $viewer,
+                    number_format($viewerReward, 2, '.', ''),
+                    'campaign_view_reward',
+                    'รางวัลดูโฆษณา: '.Str::limit((string) $locked->title, 200),
+                    ['campaign_id' => $locked->id],
+                );
+            }
 
             // Reward the referrer who introduced the viewer (falls back to the platform account).
-            $this->rewardReferrer($viewer, $locked->duration);
+            $this->rewardReferrer($viewer, $locked);
 
             return $locked->refresh();
         });
     }
 
-    private function rewardReferrer(User $viewer, int $duration): void
+    private function rewardReferrer(User $viewer, Advert $campaign): void
     {
-        $referrerReward = round($duration * (float) config('campaign.referrer_reward_per_second'), 2);
+        $referrerReward = round($campaign->duration * (float) config('campaign.referrer_reward_per_second'), 2);
         if ($referrerReward <= 0) {
             return;
         }
@@ -92,7 +110,13 @@ class CampaignViewService
             ?? User::where('personal_code', $platformCode)->first();
 
         if ($referrer && $referrer->id !== $viewer->id) {
-            $referrer->increment('wallet', $referrerReward);
+            $this->wallet->creditReward(
+                $referrer,
+                number_format($referrerReward, 2, '.', ''),
+                'campaign_referral_reward',
+                'รางวัลผู้แนะนำจากการดูโฆษณา: '.Str::limit((string) $campaign->title, 200),
+                ['campaign_id' => $campaign->id],
+            );
         }
     }
 }

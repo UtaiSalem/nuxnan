@@ -6,17 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CoursePost;
 use App\Models\CoursePostImage;
-use App\Models\User;
+use App\Services\ReactionPointsService;
 use Illuminate\Http\Request;
 
 class CoursePostImageController extends Controller
 {
-    public $plearndAdmin = null;
+    /** หน้านี้บังคับให้มีมากกว่า 24 แต้มทุกปุ่ม */
+    private const MINIMUM_BALANCE = 25;
 
-    public function __construct()
-    {
-        $this->plearndAdmin = User::find(1);
-    }
+    public function __construct(private ReactionPointsService $reactionPoints) {}
 
     /**
      * Display a listing of the resource.
@@ -77,32 +75,29 @@ class CoursePostImageController extends Controller
     // toggle like image
     public function toggleLike(Course $course, CoursePost $course_post, CoursePostImage $image)
     {
+        $userId = auth()->id();
 
         try {
+            $result = $this->reactionPoints->toggle(
+                'like', auth()->user(), $course_post->user, 'course_post_image', $image->id,
+                isReacted: fn () => $image->postImageLikes()->where('user_id', $userId)->exists(),
+                apply: function (bool $undo) use ($image, $userId) {
+                    $image->postImageLikes()->toggle($userId);
+                    $undo ? $image->decrement('likes') : $image->increment('likes');
+                },
+                minimumBalance: self::MINIMUM_BALANCE,
+            );
 
-            if (auth()->user()->pp > 24) {
-                $image->postImageLikes()->toggle(auth()->id());
-                if ($image->postImageLikes()->where('user_id', auth()->id())->exists()) {
-                    $image->increment('likes');
-                    auth()->user()->decrement('pp', 24);
-                    $course_post->user()->increment('pp', 12);
-                    $this->plearndAdmin->increment('pp', 12);
-                } else {
-                    $image->decrement('likes');
-                    auth()->user()->decrement('pp', 12);
-                    $this->plearndAdmin->increment('pp', 12);
-                }
-
-                return response()->json([
-                    'success' => true,
-                ]);
-            } else {
+            if (! $result['ok']) {
                 return response()->json([
                     'success' => false,
                     'message' => 'You do not have enough points to like this post. / คุณไม่มีพ้อยท์เพียงพอในการกดถูกใจโพสต์นี้ กรุณาสะสมแต้มเพิ่มเติม',
                 ]);
             }
 
+            return response()->json([
+                'success' => true,
+            ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
@@ -114,29 +109,29 @@ class CoursePostImageController extends Controller
     // toggle dislike image
     public function toggleDislike(Course $course, CoursePost $course_post, CoursePostImage $image)
     {
-        try {
-            if (auth()->user()->pp > 24) {
-                $image->postImageDislikes()->toggle(auth()->id());
-                if ($image->postImageDislikes()->where('user_id', auth()->id())->exists()) {
-                    $image->increment('dislikes');
-                    auth()->user()->decrement('pp', 12);
-                    $course_post->user()->decrement('pp', 12);
-                    $this->plearndAdmin->increment('pp', 24);
-                } else {
-                    $image->decrement('dislikes');
-                    auth()->user()->decrement('pp', 12);
-                    $this->plearndAdmin->increment('pp', 12);
-                }
+        $userId = auth()->id();
 
-                return response()->json([
-                    'success' => true,
-                ]);
-            } else {
+        try {
+            $result = $this->reactionPoints->toggle(
+                'dislike', auth()->user(), $course_post->user, 'course_post_image', $image->id,
+                isReacted: fn () => $image->postImageDislikes()->where('user_id', $userId)->exists(),
+                apply: function (bool $undo) use ($image, $userId) {
+                    $image->postImageDislikes()->toggle($userId);
+                    $undo ? $image->decrement('dislikes') : $image->increment('dislikes');
+                },
+                minimumBalance: self::MINIMUM_BALANCE,
+            );
+
+            if (! $result['ok']) {
                 return response()->json([
                     'success' => false,
                     'message' => 'You do not have enough points to dislike this post. / คุณไม่มีพ้อยท์เพียงพอในการกดไม่ถูกใจโพสต์นี้ กรุณาสะสมแต้มเพิ่มเติม',
                 ]);
             }
+
+            return response()->json([
+                'success' => true,
+            ]);
         } catch (\Exception $e) {
             return response()->json([
                 'success' => false,
