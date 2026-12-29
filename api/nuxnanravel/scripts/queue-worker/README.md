@@ -1,5 +1,8 @@
 # nuxnan queue worker เป็น Windows service (NSSM)
 
+> เครื่อง dev (WAMP/Windows) ใช้ NSSM ตามไฟล์นี้ · **production (Plesk/Linux) ใช้ Supervisor**
+> → ข้ามไปหัวข้อ [Production (Plesk / Linux)](#production-plesk--linux) ท้ายไฟล์
+
 โปรเจคนี้ใช้ `QUEUE_CONNECTION=database` และมีหลายฟีเจอร์โยนงานเข้าคิว —
 แต้ม/gamification (`ProcessUsageEvent`, `UpdateActivitySummary`), นำเข้านักเรียน
 (`ValidateStudentImportBatchJob`, `ProcessStudentImportBatchJob`), โคลนคอร์สหลังซื้อ
@@ -98,3 +101,111 @@ php artisan tinker --execute="\App\Jobs\UpdateActivitySummary::dispatch(\App\Mod
 ซึ่ง **โยนเข้าคิว** ⇒ ต้องมีทั้ง scheduler และ queue worker ถึงจะทำงาน
 ถ้าต้องการ ให้ทำ service อีกตัวแบบเดียวกันโดยเปลี่ยน `AppParameters` เป็น
 `artisan schedule:work` (หรือใช้ Task Scheduler เรียก `artisan schedule:run` ทุกนาที)
+
+---
+
+## Production (Plesk / Linux)
+
+ใช้ไฟล์ [`supervisor-nuxnan-queue.conf`](supervisor-nuxnan-queue.conf) ทุกคำสั่งข้างล่างรันผ่าน SSH บนเซิร์ฟเวอร์
+(path อิงจาก `PLESK_DEPLOYMENT_GUIDE.md` — ถ้าเครื่องจริงต่างไป ให้แก้ใน `command=` `directory=` `stdout_logfile=`)
+
+### 0. หยุดตัวที่รันมือค้างไว้ก่อน
+
+กด `Ctrl+C` ในหน้าต่างเดิม หรือถ้าหาหน้าต่างไม่เจอ:
+
+```bash
+cd /var/www/vhosts/nuxnan.com/httpdocs/api/nuxnanravel
+/opt/plesk/php/8.4/bin/php artisan queue:restart
+ps aux | grep "queue:work" | grep -v grep     # ต้องไม่เหลือแล้ว
+```
+
+### 1. ตรวจของเดิม — อาจมี supervisor อยู่แล้ว
+
+```bash
+sudo supervisorctl status
+ls /etc/supervisor/conf.d/ /etc/supervisord.d/ 2>/dev/null
+```
+
+ถ้ามีไฟล์ `nuxnan-worker.conf` ตามตัวอย่างเก่าใน `PLESK_DEPLOYMENT_GUIDE.md` §9.2 อยู่แล้ว
+**ให้ถอนออก** เพราะตัวนั้นไม่ระบุ `--queue=default` และตั้ง `stopwaitsecs=3600`:
+
+```bash
+sudo supervisorctl stop "nuxnan-worker:*"
+sudo rm /etc/supervisor/conf.d/nuxnan-worker.conf     # หรือ /etc/supervisord.d/nuxnan-worker.ini
+```
+
+ถ้ายังไม่มี supervisor ให้ติดตั้ง:
+
+```bash
+sudo apt install supervisor                 # Debian/Ubuntu
+# sudo dnf install supervisor && sudo systemctl enable --now supervisord   # AlmaLinux/CentOS
+```
+
+### 2. ตรวจ PHP ก่อน
+
+```bash
+/opt/plesk/php/8.4/bin/php -m | grep -E "pcntl|posix"
+```
+
+ต้องเห็น `pcntl` — ถ้าไม่มี `--timeout=60` จะไม่มีผล job ที่ค้างจะไม่ถูกตัด
+(เปิดได้ใน Plesk → Tools & Settings → PHP Settings → 8.4 → extensions)
+
+### 3. หา user ที่จะรัน worker
+
+```bash
+stat -c '%U' /var/www/vhosts/nuxnan.com/httpdocs/api/nuxnanravel/artisan
+```
+
+เอาชื่อที่ได้ไปแทน `CHANGE_ME_PLESK_USER` ในไฟล์ conf — **ห้ามใช้ root**
+
+### 4. วางไฟล์แล้วเปิด
+
+```bash
+sudo nano /etc/supervisor/conf.d/nuxnan-queue.conf     # วางเนื้อหาไฟล์ conf แล้วแก้ user=
+sudo supervisorctl reread
+sudo supervisorctl update
+sudo supervisorctl status "nuxnan-queue:*"             # ต้องขึ้น RUNNING
+```
+
+### 5. ทดสอบว่ากินงานจริง
+
+```bash
+cd /var/www/vhosts/nuxnan.com/httpdocs/api/nuxnanravel
+/opt/plesk/php/8.4/bin/php artisan tinker --execute="\App\Jobs\UpdateActivitySummary::dispatch(\App\Models\User::first(), now()->toDateString());"
+tail -n 20 storage/logs/queue-worker.log                # ต้องมีบรรทัด DONE
+```
+
+### ทุกครั้งที่ deploy โค้ด backend ใหม่
+
+worker แคชโค้ดไว้ตอนบูต ต้องสั่งให้โหลดใหม่:
+
+```bash
+/opt/plesk/php/8.4/bin/php artisan queue:restart     # worker จบตัวเองหลังงานปัจจุบัน แล้ว supervisor เปิดใหม่
+# หรือ  sudo supervisorctl restart "nuxnan-queue:*"
+```
+
+### คำสั่งประจำ
+
+```bash
+sudo supervisorctl status "nuxnan-queue:*"
+sudo supervisorctl stop "nuxnan-queue:*"      # หยุด (รอได้สูงสุด 90 วิ ให้งานที่ทำอยู่จบ)
+sudo supervisorctl start "nuxnan-queue:*"
+tail -f /var/www/vhosts/nuxnan.com/httpdocs/api/nuxnanravel/storage/logs/queue-worker.log
+```
+
+### Scheduler ยังต้องมี cron แยก
+
+Supervisor คุมแค่ worker งานตามเวลาใน `routes/console.php` (`queue:health-check`, `risk:scan`,
+`wallet:reconcile`, leaderboard, daily quests ฯลฯ) ต้องมี cron ทุกนาทีตาม `PLESK_DEPLOYMENT_GUIDE.md` §9.1:
+
+```bash
+crontab -l -u CHANGE_ME_PLESK_USER | grep schedule:run      # ต้องเจอ 1 บรรทัด
+```
+
+ถ้าไม่เจอ ให้เพิ่มใน Plesk → Scheduled Tasks (Run as = user เดียวกับข้อ 3):
+
+```
+* * * * * cd /var/www/vhosts/nuxnan.com/httpdocs/api/nuxnanravel && /opt/plesk/php/8.4/bin/php artisan schedule:run >> /dev/null 2>&1
+```
+
+**อย่าใช้ "วิธีที่ 2" ใน §9.2** (`queue:work --stop-when-empty` ทุกนาทีผ่าน cron) คู่กับ supervisor — จะได้ worker ซ้อนกันสองชุด
