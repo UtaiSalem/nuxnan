@@ -606,6 +606,10 @@ const isPositiveTransaction = (tx: any) => {
     return tx.amount > 0
   }
   
+  // amount เป็นบวกเสมอ ทิศทางจริงดูจากยอดก่อน/หลัง (เช่น refund ที่ดึงรายได้คืนจากผู้ขาย)
+  if (tx.balance_before != null && tx.balance_after != null) {
+    return Number(tx.balance_after) >= Number(tx.balance_before)
+  }
   return tx.amount > 0
 }
 
