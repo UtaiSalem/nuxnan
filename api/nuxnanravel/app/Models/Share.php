@@ -38,8 +38,6 @@ class Share extends Model
 
     protected $guarded = [];
 
-    protected $appends = ['share_url'];
-
     /**
      * Get the user that created the share
      */
@@ -99,14 +97,6 @@ class Share extends Model
         }
 
         return $this->shareComments()->latest()->limit(3)->get();
-    }
-
-    /**
-     * Get the share URL
-     */
-    public function getShareUrlAttribute(): string
-    {
-        return route('shares.show', $this->id);
     }
 
     /**

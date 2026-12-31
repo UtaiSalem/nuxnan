@@ -34,6 +34,16 @@ class PostShareController extends Controller
                 ], 404);
             }
 
+            // โพสต์ที่ผู้ยิงไม่มีสิทธิ์เห็น = ตอบเหมือนไม่มีโพสต์นั้น ไม่ใช่ 403
+            // 403 จะยืนยันว่า id นี้มีอยู่จริง เปิดทางให้ไล่เดา id ว่าโพสต์ไหนมี/ไม่มี
+            // และ response ของเมธอดนี้พ่วงเนื้อโพสต์ออกไปด้วย (ActivityResource → ShareResource → PostResource)
+            if (! $this->canViewPost($post, $user)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ไม่พบโพสต์',
+                ], 404);
+            }
+
             // Prevent sharing own post
             if ($post->user_id === $user->id) {
                 return response()->json([
@@ -260,7 +270,7 @@ class PostShareController extends Controller
     {
         try {
             $post = Post::find($id);
-            if (! $post) {
+            if (! $post || ! $this->canViewPost($post, $request->user())) {
                 return response()->json([
                     'success' => false,
                     'message' => 'ไม่พบโพสต์',
@@ -297,5 +307,17 @@ class PostShareController extends Controller
                 'message' => 'เกิดข้อผิดพลาดในการโหลดรายการผู้แชร์',
             ], 500);
         }
+    }
+
+    /**
+     * ผู้ชมเห็นโพสต์นี้ได้ไหม — ด่านเดียวที่ share() กับ shares() ใช้ร่วมกัน
+     *
+     * ใช้สโคป `Post::visibleTo()` ตัวเดียวกับฟีดและหน้าโปรไฟล์ ซึ่งคุม privacy (1/2/3)
+     * และการเผยแพร่ (รวมโพสต์ตั้งเวลาที่ยังไม่ถึงกำหนด) ไว้ในตัวแล้ว
+     * ห้ามประกอบเงื่อนไข privacy เองที่นี่
+     */
+    private function canViewPost(Post $post, ?User $user): bool
+    {
+        return $user !== null && Post::whereKey($post->id)->visibleTo($user)->exists();
     }
 }
