@@ -403,7 +403,8 @@ class Post extends Model
 
         return $this->postComments()->latest()->limit(3)
             ->with([
-                'user' => fn ($q) => $q->withCardCounts(),
+                // PostCommentResource ใช้ PublicUserResource — ไม่ต้องนับการ์ด (ดู ActivityController::feedUserCounts)
+                'user',
                 'postCommentImages',
                 'likedPostComment' => fn ($q) => $q->where('user_id', $authId),
                 'dislikedPostComment' => fn ($q) => $q->where('user_id', $authId),

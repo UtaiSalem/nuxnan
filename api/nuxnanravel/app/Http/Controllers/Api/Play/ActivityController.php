@@ -11,14 +11,20 @@ use Illuminate\Support\Facades\Auth;
 class ActivityController extends Controller
 {
     /**
-     * closure สำหรับ eager-load ตัวนับของผู้ใช้ + roles ครั้งเดียว
-     * UserResource อ่าน posts_count/followers_count/following_count จาก withCount ถ้ามี (ไม่งั้น query รายคน)
-     * และ isSuperAdmin (hasRole) ใช้ roles ที่โหลดไว้ ⇒ เลี่ยง N+1 รายผู้ใช้ในฟีด
+     * closure สำหรับ eager-load ผู้ใช้ในฟีด — ตอนนี้ไม่ต้องนับอะไรเพิ่ม
+     *
+     * ฟีดทั้งเส้น (action_by, author ของโพสต์, user ของคอมเมนต์) serialize ด้วย PublicUserResource
+     * ซึ่งส่งออกแค่ id/name/avatar/level — ไม่มี posts_count, friends_count, followers_count,
+     * following_count สักตัว การเรียก withCardCounts() จึงเป็นการคำนวณ correlated subquery 4 ตัว
+     * ต่อผู้ใช้ 1 คนแล้วทิ้งทั้งหมด บน production คิดเป็น ~1 วินาที/ผู้ใช้ ทำให้ฟีด 15 รายการ
+     * ใช้เวลา 44 วินาที เกิน timeout 30 วิ ของ useApi (วัดจริง 2026-12-31)
+     *
+     * ถ้าวันหลังฟีดเปลี่ยนไปใช้ UserResource (ซึ่งอ่านตัวเลขพวกนี้) ต้องเอา withCardCounts() กลับมา
+     * พร้อมแก้ต้นเหตุของ subquery ก่อน ไม่งั้นช้าเหมือนเดิม
      */
     protected function feedUserCounts(): \Closure
     {
-        // friends เป็น morphMany จริง (friendships as sender) ⇒ withCount แทน friends()->count() ได้ตรง
-        return fn ($q) => $q->withCardCounts();
+        return fn ($q) => $q;
     }
 
     /**

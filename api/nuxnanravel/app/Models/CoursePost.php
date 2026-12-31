@@ -134,7 +134,8 @@ class CoursePost extends Model
 
         return $this->post_comments()->orderByDesc('id')->limit(3)
             ->with([
-                'user' => fn ($q) => $q->withCardCounts(),
+                // CoursePostCommentResource ใช้ PublicUserResource — ไม่ต้องนับการ์ด
+                'user',
                 'postCommentImages',
                 'comment_likes' => fn ($q) => $q->where('user_id', $authId),
                 'comment_dislikes' => fn ($q) => $q->where('user_id', $authId),
