@@ -115,13 +115,13 @@ class AcademyRevenueController extends Controller
         $donationsQuery = $academy->donations()->whereNull('deleted_at');
 
         $pendingDonations = (clone $donationsQuery)->where('status', 'pending')->get();
-        $approvedDonations = (clone $donationsQuery)->where('status', 'approved')->get();
+        $approvedDonations = (clone $donationsQuery)->whereIn('status', ['approved', 'completed'])->get();
         $rejectedDonations = (clone $donationsQuery)->where('status', 'rejected')->get();
 
         $pendingPoints = (int) $pendingDonations->where('donation_type', 'point')->sum('points_amount');
         $pendingCash = (int) $pendingDonations->where('donation_type', 'cash')->sum('cash_amount');
         $approvedPoints = (int) $approvedDonations->where('donation_type', 'point')->sum('points_amount');
-        $approvedCash = (int) $approvedDonations->where('donation_type', 'cash')->sum('cash_amount');
+        $approvedCash = (float) $approvedDonations->filter(fn ($donation) => $donation->donation_type === 'cash' || $donation->payment_method === 'wallet')->sum('cash_amount');
 
         $adRevenuePoints = (int) AcademyPointTransaction::where('academy_id', $academy->id)
             ->where('type', AcademyPointTransaction::TYPE_AD_REVENUE)
