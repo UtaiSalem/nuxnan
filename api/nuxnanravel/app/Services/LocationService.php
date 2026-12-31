@@ -143,8 +143,10 @@ class LocationService
             ->pluck('post_id')
             ->toArray();
 
+        // `published()` คือนิยามเดียวของ "เผยแพร่แล้วจริง ณ เวลานี้" — `is_published` ดิบ ๆ
+        // ปล่อยโพสต์ตั้งเวลาที่ยังไม่ถึงกำหนดหลุดออกไป
         return Post::whereIn('id', $postIds)
-            ->where('is_published', true)
+            ->published()
             ->where('privacy_settings', 3) // Public only
             ->with(['user', 'postLocation', 'postImages'])
             ->get()
