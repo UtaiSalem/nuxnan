@@ -316,4 +316,164 @@ class AcademyRevenueTest extends TestCase
             'title' => 'Hacked',
         ])->assertStatus(403);
     }
+
+    public function test_support_summary_counts_wallet_donations_as_cash(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => 'wallet',
+            'status' => 'completed',
+            'cash_amount' => 100,
+            'points_amount' => 108000,
+            'remaining_points' => 108000,
+        ]);
+
+        $user = User::factory()->create();
+        $response = $this->actingAs($user, 'api')->getJson("/api/academies/{$academy->id}/revenue/support-summary");
+
+        $response->assertOk()
+            ->assertJsonPath('data.approved_points_total', 108000);
+        $this->assertEquals(100.0, $response->json('data.approved_cash_total'));
+    }
+
+    public function test_support_summary_keeps_satang_on_wallet_donations(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => 'wallet',
+            'status' => 'completed',
+            'cash_amount' => 10.50,
+            'points_amount' => 108000,
+            'remaining_points' => 108000,
+        ]);
+
+        $user = User::factory()->create();
+        $response = $this->actingAs($user, 'api')->getJson("/api/academies/{$academy->id}/revenue/support-summary");
+
+        $response->assertOk()
+            ->assertJsonPath('data.approved_cash_total', 10.5);
+    }
+
+    public function test_support_summary_cash_total_adds_slip_and_wallet_together(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'cash',
+            'payment_method' => 'bank_transfer',
+            'status' => 'completed',
+            'cash_amount' => 200,
+        ]);
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => 'wallet',
+            'status' => 'completed',
+            'cash_amount' => 50,
+        ]);
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => null,
+            'status' => 'completed',
+            'points_amount' => 500,
+        ]);
+
+        $user = User::factory()->create();
+        $response = $this->actingAs($user, 'api')->getJson("/api/academies/{$academy->id}/revenue/support-summary");
+
+        $response->assertOk();
+        $this->assertEquals(250.0, $response->json('data.approved_cash_total'));
+    }
+
+    public function test_revenue_dashboard_counts_completed_donations_as_approved(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'status' => 'completed',
+            'points_amount' => 500,
+        ]);
+
+        $response = $this->actingAs($owner, 'api')->getJson("/api/academies/{$academy->id}/revenue/revenue");
+
+        $response->assertOk()
+            ->assertJsonPath('data.donations.approved_count', 1)
+            ->assertJsonPath('data.donations.approved_points', 500);
+    }
+
+    public function test_revenue_dashboard_counts_wallet_donations_in_approved_cash(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => 'wallet',
+            'status' => 'completed',
+            'cash_amount' => 100,
+            'points_amount' => 108000,
+            'remaining_points' => 108000,
+        ]);
+
+        $response = $this->actingAs($owner, 'api')->getJson("/api/academies/{$academy->id}/revenue/revenue");
+
+        $response->assertOk()
+            ->assertJsonPath('data.donations.approved_points', 108000);
+        $this->assertEquals(100.0, $response->json('data.donations.approved_cash'));
+    }
+
+    public function test_revenue_dashboard_still_counts_legacy_approved_status(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'status' => 'approved',
+            'points_amount' => 300,
+        ]);
+
+        $response = $this->actingAs($owner, 'api')->getJson("/api/academies/{$academy->id}/revenue/revenue");
+
+        $response->assertOk()
+            ->assertJsonPath('data.donations.approved_count', 1)
+            ->assertJsonPath('data.donations.approved_points', 300);
+    }
+
+    public function test_revenue_dashboard_keeps_pending_and_rejected_out_of_approved(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'cash',
+            'status' => 'pending',
+            'points_amount' => 0,
+            'cash_amount' => 50,
+        ]);
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'cash',
+            'status' => 'rejected',
+            'points_amount' => 0,
+            'cash_amount' => 70,
+        ]);
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => 'wallet',
+            'status' => 'completed',
+            'cash_amount' => 20,
+            'points_amount' => 21600,
+            'remaining_points' => 21600,
+        ]);
+
+        $response = $this->actingAs($owner, 'api')->getJson("/api/academies/{$academy->id}/revenue/revenue");
+
+        $response->assertOk()
+            ->assertJsonPath('data.donations.pending_count', 1)
+            ->assertJsonPath('data.donations.pending_cash', 50)
+            ->assertJsonPath('data.donations.rejected_count', 1)
+            ->assertJsonPath('data.donations.approved_count', 1);
+        $this->assertEquals(20.0, $response->json('data.donations.approved_cash'));
+    }
 }

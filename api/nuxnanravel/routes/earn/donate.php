@@ -25,6 +25,7 @@ Route::middleware(['auth:api', config('jetstream.auth_session'), 'verified'])->g
     Route::get('/courses/{course}/donations/claims', [CourseClaimController::class, 'claims']);
     Route::post('/courses/{course}/donations/{donation}/claim', [CourseClaimController::class, 'claimFromDonation']);
     Route::post('/academies/{academy}/donations/points', [AcademyDonationController::class, 'storePoint']);
+    Route::post('/academies/{academy}/donations/wallet', [AcademyDonationController::class, 'storeWallet'])->middleware('throttle:20,1')->name('academy.donation.wallet');
     Route::get('/me/academy-donations', [AcademyDonationController::class, 'mine']);
     Route::get('/academies/{academy}/donations', [AcademyDonationController::class, 'showForAcademy']);
     Route::get('/academies/{academy}/donations/claimable', [AcademyClaimController::class, 'claimable']);

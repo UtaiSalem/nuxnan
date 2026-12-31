@@ -69,7 +69,7 @@ const scopeNoun = computed(() => (props.scopeType === 'academy' ? 'โรงเ�
       :scope="scopeType"
       :target-id="Number(targetId)"
       :target-name="targetName || ''"
-      :initial-type="scopeType === 'course' ? 'wallet' : 'cash'"
+      :initial-type="'wallet'"
       @donated="emit('donated', $event)"
     />
   </section>
