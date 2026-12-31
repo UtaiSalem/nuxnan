@@ -21,9 +21,9 @@ class NewsfeedController extends Controller
     {
         $authFriends = auth()->user()->getFriends()->pluck('id')->toArray();
 
+        // ส่งออกด้วย PublicUserResource ซึ่งไม่มีตัวนับการ์ด — withCardCounts() จึงเป็นงานเปล่า
         $peopleMayKnow = User::where('id', '!=', Auth::id())
             ->whereNotIn('id', $authFriends)
-            ->withCardCounts()
             ->inRandomOrder()
             ->limit(15)
             ->get();

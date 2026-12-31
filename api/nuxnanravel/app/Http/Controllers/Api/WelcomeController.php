@@ -45,7 +45,8 @@ class WelcomeController extends Controller
                 'visitorCounter' => $visitorCounter,
 
                 'donates' => DonateResource::collection(Donate::with('donor')->where('status', 1)->orderBy('remaining_points', 'DESC')->latest()->paginate(8)),
-                'donateRecipients' => PublicLeaderboardUserResource::collection(User::whereNotIn('id', [1])->withCardCounts()->orderBy('pp', 'DESC')->latest()->paginate(12)),
+                // PublicLeaderboardUserResource ส่งแค่ id/name/avatar/level/personal_code/points — ไม่มีตัวนับการ์ด
+                'donateRecipients' => PublicLeaderboardUserResource::collection(User::whereNotIn('id', [1])->orderBy('pp', 'DESC')->latest()->paginate(12)),
 
                 'ceo' => $ceo ? new PublicUserResource($ceo) : null,
             ]);
