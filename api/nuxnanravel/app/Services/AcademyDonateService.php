@@ -2,17 +2,21 @@
 
 namespace App\Services;
 
+use App\Exceptions\AccountEconomyRestrictedException;
 use App\Models\Academy;
 use App\Models\AcademyDonate;
 use App\Models\User;
 use DomainException;
 use Illuminate\Database\DatabaseManager;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class AcademyDonateService
 {
-    public function __construct(protected PointLedgerService $ledger, protected AcademyPointAccountService $academyPoints, protected DatabaseManager $database) {}
+    public function __construct(protected PointLedgerService $ledger, protected AcademyPointAccountService $academyPoints, protected DatabaseManager $database, protected WalletService $wallet) {}
 
     public function createPointDonation(User $donor, Academy $academy, int $pointsAmount, array $meta, ?string $idempotencyKey): AcademyDonate
     {
@@ -37,7 +41,78 @@ class AcademyDonateService
             $this->academyPoints->reserveForClaims($academy->id, $pointsAmount, $donor->id, ['donation_id' => $donation->id]);
 
             return $donation->fresh();
-        });
+        }, 3);
+    }
+
+    public function createWalletDonation(User $donor, Academy $academy, string $amount, array $meta, string $key): AcademyDonate
+    {
+        $amount = bcround($amount, 2);
+        $meta = Arr::except($meta, ['amount', 'idempotency_key']);
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            try {
+                return $this->database->transaction(function () use ($donor, $academy, $amount, $meta, $key) {
+                    $donor = User::whereKey($donor->id)->lockForUpdate()->firstOrFail();
+                    // A locking read of a missing key takes a gap lock and can deadlock other donors.
+                    if ($old = AcademyDonate::where('idempotency_key', $key)->first()) {
+                        DonationReplay::assertWalletMatches($old, $donor, $academy->id, $amount, $meta);
+
+                        return $old;
+                    }
+                    if (! $academy->donationEnabled()) {
+                        throw ValidationException::withMessages(['amount' => 'โรงเรียนนี้ยังไม่เปิดรับการสนับสนุน']);
+                    }
+                    if (bccomp($amount, '1', 2) < 0) {
+                        throw ValidationException::withMessages(['amount' => 'จำนวนเงินขั้นต่ำ 1 บาท']);
+                    }
+                    if ($donor->isWalletFrozen() || $donor->walletFrozen()) {
+                        throw AccountEconomyRestrictedException::wallet();
+                    }
+                    $points = (int) bcround(bcmul($amount, (string) config('economy.donation_pp_per_baht'), 4), 0);
+                    if ($points < 1) {
+                        throw new DomainException('Donation must credit at least 1 point.');
+                    }
+                    // Use a donation-specific target key to avoid collisions with purchase metadata.
+                    $walletTx = $this->wallet->deductForPurchase($donor, $amount, 'academy_donation', 'สนับสนุนโรงเรียน: '.Str::limit($academy->name, 200), ['donated_academy_id' => $academy->id, 'academy_donate_key' => $key]);
+                    if ($walletTx === null) {
+                        throw ValidationException::withMessages(['amount' => 'ยอดเงินใน Wallet ไม่เพียงพอ']);
+                    }
+                    $tx = $this->academyPoints->creditFromCashDonation($academy->id, $donor->id, $points, null, ['source' => 'donation_wallet', 'wallet_transaction_id' => $walletTx->id]);
+                    $donation = AcademyDonate::create([
+                        'academy_id' => $academy->id,
+                        'donor_id' => $donor->id,
+                        'donor_display_name' => $meta['donor_display_name'] ?? null,
+                        'donation_type' => AcademyDonate::TYPE_POINT,
+                        'cash_amount' => $amount,
+                        'currency' => 'THB',
+                        'payment_method' => 'wallet',
+                        'points_amount' => $points,
+                        'remaining_points' => $points,
+                        'status' => AcademyDonate::STATUS_COMPLETED,
+                        'purpose' => $meta['purpose'] ?? null,
+                        'anonymous' => $meta['anonymous'] ?? false,
+                        'academy_point_transaction_id' => $tx->id,
+                        'metadata' => $meta,
+                        'idempotency_key' => $key,
+                    ]);
+                    $this->academyPoints->reserveForClaims($academy->id, $points, $donor->id, ['donation_id' => $donation->id]);
+
+                    return $donation->fresh();
+                }, 3);
+            } catch (UniqueConstraintViolationException $e) {
+                $old = AcademyDonate::where('idempotency_key', $key)->first();
+                if (! $old) {
+                    if ($attempt === 0) {
+                        continue;
+                    }
+
+                    throw $e;
+                }
+                DonationReplay::assertWalletMatches($old, $donor, $academy->id, $amount, $meta);
+
+                return $old;
+            }
+        }
     }
 
     public function createCashDonation(?User $donor, Academy $academy, float $cash, array $meta, ?string $idempotencyKey, ?UploadedFile $slip): AcademyDonate
@@ -62,7 +137,7 @@ class AcademyDonateService
             }
 
             return AcademyDonate::create(['academy_id' => $academy->id, 'donor_id' => $donor?->id, 'donor_display_name' => $meta['donor_display_name'] ?? null, 'donation_type' => AcademyDonate::TYPE_CASH, 'cash_amount' => $cash, 'currency' => $meta['currency'] ?? 'THB', 'status' => AcademyDonate::STATUS_PENDING, 'purpose' => $meta['purpose'] ?? null, 'anonymous' => $meta['anonymous'] ?? false, 'slip_path' => $slip?->store('private/academy-donation-slips/'.now()->format('Y/m')), 'payment_method' => $meta['payment_method'] ?? null, 'payment_reference' => $meta['payment_reference'] ?? null, 'metadata' => $meta, 'idempotency_key' => $idempotencyKey]);
-        });
+        }, 3);
     }
 
     public function approve(AcademyDonate $donation, User $admin, ?string $note): AcademyDonate
