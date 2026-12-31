@@ -51,11 +51,17 @@ class CoursePointCampaignController extends Controller
         abort_if($campaign->course_id !== $course->id, 404);
 
         $data = $request->validate([
-            'viewed_donor_id' => 'nullable|integer|exists:users,id',
             'viewed_donation_id' => 'nullable|integer|exists:course_donates,id',
             'viewed_ad_id' => 'nullable|integer|exists:adverts,id',
         ]);
-        $result = $this->service->claimManualCampaign($campaign->id, auth()->user(), $data['viewed_donor_id'] ?? null, $data['viewed_donation_id'] ?? null, $data['viewed_ad_id'] ?? null);
+
+        // ไม่รับ viewed_donor_id จาก client อีกต่อไป — หาเองจากรายการบริจาคที่ดู
+        // ทำให้ view() ปิด donor.id ของผู้บริจาคนิรนามได้สนิท และกัน client อ้างเจ้าของรายการผิดคน
+        $viewedDonation = isset($data['viewed_donation_id'])
+            ? CourseDonate::where('course_id', $course->id)->find($data['viewed_donation_id'])
+            : null;
+
+        $result = $this->service->claimManualCampaign($campaign->id, auth()->user(), $viewedDonation?->donor_id, $viewedDonation?->id, $data['viewed_ad_id'] ?? null);
 
         return response()->json($result, $result['success'] ? 200 : 422);
     }
@@ -67,7 +73,7 @@ class CoursePointCampaignController extends Controller
         abort_unless($course->canClaimPoints(auth()->user()), 403);
         abort_if($campaign->claims()->where('user_id', auth()->id())->exists(), 422);
 
-        $donation = CourseDonate::with('donor.profile')
+        $donation = CourseDonate::with('donor')
             ->where('course_id', $course->id)
             ->where('donation_type', CourseDonate::TYPE_POINT)
             ->whereIn('status', [CourseDonate::STATUS_APPROVED, CourseDonate::STATUS_COMPLETED])
@@ -75,6 +81,14 @@ class CoursePointCampaignController extends Controller
             ->orderBy('created_at')
             ->first();
         $donor = $donation?->donor;
+
+        // ผู้บริจาคที่ขอไม่ประสงค์ออกนามต้องไม่หลุดชื่อจริง / username / รูป / รหัสสมาชิก ออกไป
+        // ระวัง: User::getAvatarAttribute() ไม่เคยคืน null — ถ้าไม่มี profile_photo_path มันคืน URL
+        // ของ ui-avatars.com ที่ฝังชื่อจริงไว้ ฉะนั้นต้องปิดทั้งค่า ไม่ใช่เช็คว่ามีรูปหรือไม่
+        $anonymous = (bool) $donation?->anonymous;
+        $donorDisplayName = $anonymous
+            ? 'ผู้ไม่ประสงค์ออกนาม'
+            : ($donation?->donor_display_name ?: $donor?->name);
 
         if (! $donation) {
             $ad = $this->delivery->query('course', $course->academy_id, $course->id)->orderBy('created_at')->with('advertiser')->first();
@@ -89,8 +103,8 @@ class CoursePointCampaignController extends Controller
 
         return response()->json([
             'mode' => $donation ? 'donor' : 'empty',
-            'donor' => $donor ? ['id' => $donor->id, 'name' => $donor->name, 'username' => $donor->username, 'avatar' => $donor->avatar, 'personal_code' => $donor->personal_code, 'profile' => $donor->profile] : null,
-            'donation' => $donation ? ['id' => $donation->id, 'points_amount' => $donation->points_amount, 'remaining_points' => $donation->remaining_points, 'purpose' => $donation->purpose, 'created_at' => $donation->created_at, 'anonymous' => $donation->anonymous, 'donor_display_name' => $donation->donor_display_name] : null,
+            'donor' => $donor ? ['username' => $anonymous ? null : $donor->username, 'avatar' => $anonymous ? null : $donor->avatar] : null,
+            'donation' => $donation ? ['id' => $donation->id, 'points_amount' => $donation->points_amount, 'remaining_points' => $donation->remaining_points, 'purpose' => $donation->purpose, 'created_at' => $donation->created_at, 'anonymous' => $donation->anonymous, 'donor_display_name' => $donorDisplayName] : null,
             'expected_points' => $campaign->points_per_claim,
             'campaign_title' => $campaign->title,
             'view_duration_seconds' => 10,
