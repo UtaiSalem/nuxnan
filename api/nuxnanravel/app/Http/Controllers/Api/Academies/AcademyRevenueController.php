@@ -34,7 +34,7 @@ class AcademyRevenueController extends Controller
             ->get();
 
         $pointsTotal = (int) $approvedDonations->where('donation_type', 'point')->sum('points_amount');
-        $cashTotal = (int) $approvedDonations->where('donation_type', 'cash')->sum('cash_amount');
+        $cashTotal = (float) $approvedDonations->filter(fn ($donation) => $donation->donation_type === 'cash' || $donation->payment_method === 'wallet')->sum('cash_amount');
         $supporterCount = $approvedDonations->where('donor_id', '!=', null)->unique('donor_id')->count();
 
         $adRevenuePoints = (int) AcademyPointTransaction::where('academy_id', $academy->id)

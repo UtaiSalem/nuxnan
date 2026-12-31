@@ -316,4 +316,75 @@ class AcademyRevenueTest extends TestCase
             'title' => 'Hacked',
         ])->assertStatus(403);
     }
+
+    public function test_support_summary_counts_wallet_donations_as_cash(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => 'wallet',
+            'status' => 'completed',
+            'cash_amount' => 100,
+            'points_amount' => 108000,
+            'remaining_points' => 108000,
+        ]);
+
+        $user = User::factory()->create();
+        $response = $this->actingAs($user, 'api')->getJson("/api/academies/{$academy->id}/revenue/support-summary");
+
+        $response->assertOk()
+            ->assertJsonPath('data.approved_points_total', 108000);
+        $this->assertEquals(100.0, $response->json('data.approved_cash_total'));
+    }
+
+    public function test_support_summary_keeps_satang_on_wallet_donations(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => 'wallet',
+            'status' => 'completed',
+            'cash_amount' => 10.50,
+            'points_amount' => 108000,
+            'remaining_points' => 108000,
+        ]);
+
+        $user = User::factory()->create();
+        $response = $this->actingAs($user, 'api')->getJson("/api/academies/{$academy->id}/revenue/support-summary");
+
+        $response->assertOk()
+            ->assertJsonPath('data.approved_cash_total', 10.5);
+    }
+
+    public function test_support_summary_cash_total_adds_slip_and_wallet_together(): void
+    {
+        [$owner, $academy] = $this->createAcademyWithAdmin();
+        $donor = User::factory()->create();
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'cash',
+            'payment_method' => 'bank_transfer',
+            'status' => 'completed',
+            'cash_amount' => 200,
+        ]);
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => 'wallet',
+            'status' => 'completed',
+            'cash_amount' => 50,
+        ]);
+        $this->createDonation($academy, $donor, [
+            'donation_type' => 'point',
+            'payment_method' => null,
+            'status' => 'completed',
+            'points_amount' => 500,
+        ]);
+
+        $user = User::factory()->create();
+        $response = $this->actingAs($user, 'api')->getJson("/api/academies/{$academy->id}/revenue/support-summary");
+
+        $response->assertOk();
+        $this->assertEquals(250.0, $response->json('data.approved_cash_total'));
+    }
 }
