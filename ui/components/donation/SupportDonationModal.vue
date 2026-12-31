@@ -2,18 +2,9 @@
 import Dialog from 'primevue/dialog'
 import { useAcademyDonations } from '~/composables/useAcademyDonations'
 import { useCourseDonations } from '~/composables/useCourseDonations'
+import { useWalletDonationPending, type PendingWalletDonation } from '~/composables/useWalletDonationPending'
 import { DONATION_PP_PER_BAHT } from '~/constants/economy'
 import { useAuthStore } from '~/stores/auth'
-
-interface PendingWalletDonation {
-  key: string
-  payload: {
-    amount: string
-    purpose?: string
-    anonymous: boolean
-    donor_display_name?: string
-  }
-}
 
 const props = defineProps<{
   visible: boolean
@@ -32,6 +23,11 @@ const emit = defineEmits<{
 const academyApi = useAcademyDonations()
 const courseApi = useCourseDonations()
 const auth = useAuthStore()
+const pendingStore = useWalletDonationPending(() => ({
+  scope: props.scope,
+  targetId: props.targetId,
+  userId: auth.user?.id,
+}))
 
 const step = ref(1)
 const dialogRootRef = ref<HTMLElement | null>(null)
@@ -65,7 +61,7 @@ const restoredPending = ref(false)
 // The /api/me UserResource exposes the spendable balance as `points` (mapped
 // from the users.pp column); keep `pp` as a fallback for any runtime-written value.
 const userBalance = computed(() => props.balance ?? auth.user?.points ?? auth.user?.pp ?? 0)
-const canUseWallet = computed(() => props.scope === 'course' && auth.isAuthenticated)
+const canUseWallet = computed(() => auth.isAuthenticated)
 const walletBalance = computed(() => Number(auth.user?.wallet) || 0)
 const walletPoints = computed(() => Math.round((walletAmount.value || 0) * DONATION_PP_PER_BAHT))
 const isWalletInsufficient = computed(() => (walletAmount.value !== null && walletAmount.value > walletBalance.value) || walletBalance.value < 1)
@@ -84,39 +80,15 @@ function generateIdempotencyKey(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
 }
 
-function pendingStorageKey(): string | null {
-  const userId = auth.user?.id
-  if (!userId) return null
-  return `wallet-donation:${userId}:${props.targetId}`
-}
-
 function readPending(): PendingWalletDonation | null {
   if (!import.meta.client) return null
-  const storageKey = pendingStorageKey()
-  if (!storageKey) return null
-  try {
-    const raw = sessionStorage.getItem(storageKey)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (parsed && typeof parsed.key === 'string' && parsed.payload && typeof parsed.payload.amount === 'string') {
-      return parsed as PendingWalletDonation
-    }
-    return null
-  } catch {
-    return null
-  }
+  return pendingStore.readPending()
 }
 
 function savePending(entry: PendingWalletDonation) {
   pendingWallet.value = entry
   if (!import.meta.client) return
-  const storageKey = pendingStorageKey()
-  if (!storageKey) return
-  try {
-    sessionStorage.setItem(storageKey, JSON.stringify(entry))
-  } catch {
-    // ignore storage errors
-  }
+  pendingStore.savePending(entry)
 }
 
 function clearPending() {
@@ -124,13 +96,7 @@ function clearPending() {
   isPendingRecovery.value = false
   restoredPending.value = false
   if (!import.meta.client) return
-  const storageKey = pendingStorageKey()
-  if (!storageKey) return
-  try {
-    sessionStorage.removeItem(storageKey)
-  } catch {
-    // ignore storage errors
-  }
+  pendingStore.clearPending()
 }
 
 function restorePendingIfAny(): boolean {
@@ -223,6 +189,12 @@ watch(() => props.visible, value => {
     }
   }
 }, { immediate: true })
+
+// An expired token clears the user after fetchUser(), hiding the Wallet option.
+// Fall back to cash so the donor is not left on a hidden, unselectable choice.
+watch(canUseWallet, ok => {
+  if (!ok && type.value === 'wallet' && !pendingWallet.value) type.value = 'cash'
+})
 
 onUnmounted(() => {
   if (slipPreviewUrl.value) {
@@ -358,7 +330,9 @@ async function submit() {
         },
       }
       savePending(entry)
-      response = await courseApi.sendWalletDonation(props.targetId, entry.payload, entry.key)
+      response = props.scope === 'academy'
+        ? await academyApi.sendWalletDonation(props.targetId, entry.payload, entry.key)
+        : await courseApi.sendWalletDonation(props.targetId, entry.payload, entry.key)
       clearPending()
       if (response?.wallet_balance !== undefined && response?.wallet_balance !== null) {
         const nextBalance = Number(response.wallet_balance)
@@ -626,7 +600,7 @@ async function submit() {
               </div>
               <div class="order-2 min-w-0 flex-1 mt-0 space-y-1 sm:order-none sm:mt-4">
                 <h4 class="font-bold text-white text-base">จ่ายด้วย Wallet</h4>
-                <p class="text-xs text-slate-400 leading-relaxed break-words">หักจากกระเป๋าเงินของคุณ เข้ากองทุนรายวิชาทันที ไม่ต้องแนบสลิป</p>
+                <p class="text-xs text-slate-400 leading-relaxed break-words">หักจากกระเป๋าเงินของคุณ เข้ากองทุน{{ scope === 'academy' ? 'โรงเรียน' : 'รายวิชา' }}ทันที ไม่ต้องแนบสลิป</p>
                 <div class="mt-1.5 sm:mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-sky-400 bg-sky-500/10 rounded-lg px-2 py-1 border border-sky-500/20">
                   <span>คงเหลือ:</span>
                   <span class="font-bold text-white whitespace-nowrap">฿{{ formatBaht(walletBalance) }}</span>
@@ -720,7 +694,7 @@ async function submit() {
             </div>
 
             <div class="rounded-xl border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-xs text-sky-300 break-words">
-              เข้ากองทุน <strong class="font-bold text-white">{{ walletPoints.toLocaleString() }}</strong> แต้ม (1 บาท = {{ DONATION_PP_PER_BAHT.toLocaleString() }} แต้ม)
+              <span class="whitespace-nowrap">เข้ากองทุน <strong class="font-bold text-white">{{ walletPoints.toLocaleString() }}</strong> แต้ม</span> (1 บาท = {{ DONATION_PP_PER_BAHT.toLocaleString() }} แต้ม)
             </div>
 
             <!-- Quick Presets for Wallet -->

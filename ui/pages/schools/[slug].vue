@@ -56,7 +56,7 @@
       v-model:visible="donationVisible"
       :academy-id="school.id"
       :academy-name="school.name"
-      @donated="donationVisible = false"
+      @donated="refresh()"
     />
   </div>
 </template>
