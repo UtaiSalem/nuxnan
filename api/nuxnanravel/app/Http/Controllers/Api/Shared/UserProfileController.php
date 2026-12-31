@@ -8,7 +8,6 @@ use App\Http\Resources\Play\ActivityResource;
 use App\Http\Resources\PublicUserResource;
 use App\Http\Resources\UserProfileResource;
 use App\Models\Academy;
-use App\Models\Activity;
 use App\Models\Course;
 use App\Models\CourseCertificate;
 use App\Models\CourseMember;
@@ -61,19 +60,9 @@ class UserProfileController extends Controller
      */
     public function index(User $user)
     {
-        // privacy ของโพสต์ที่ผู้ชมเห็นได้ (ความเป็นเพื่อนจากตาราง friendships)
-        $privacySettings = ProfileAccess::for(auth()->user(), $user)->postPrivacyLevels();
-
-        // ใช้ Eloquent ORM เพื่อดึงโพสต์จากตาราง "กิจกรรม" โดยกำหนดเงื่อนไขตามที่ระบุ
-        $activities = Activity::whereHasMorph('activityable', // ชื่อของ relation ในโมเดล Activity
-            [Post::class], // ระบุโมเดลที่เป็นไปได้ใน relation
-            function ($query) use ($user, $privacySettings) {
-                $query->whereIn('privacy_settings', $privacySettings)
-                    ->where(function ($query) use ($user) {
-                        $query->where('user_id', $user->id); // โพสต์จากผู้ใช้ที่เป็นเจ้าของโปรไฟล์
-                    });
-            }
-        )
+        // ด่านเดียวกับ activities() และฟีด — ห้ามประกอบเงื่อนไข privacy เองซ้ำอีกที่
+        // visiblePosts() คุมทั้ง privacy, การเผยแพร่ และโพสต์กระดานวิชา ในที่เดียว
+        $activities = ProfileAccess::for(auth()->user(), $user)->visiblePosts()
             ->latest()
             ->paginate();
 

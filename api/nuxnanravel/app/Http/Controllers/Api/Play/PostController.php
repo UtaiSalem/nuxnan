@@ -438,9 +438,26 @@ class PostController extends Controller
      */
     public function getPostActivity(Post $post): JsonResponse
     {
-        $post->increment('views');
+        // ด่านเดียวกับ show() — โพสต์ส่วนตัว/ร่าง/ตั้งเวลายังไม่ถึงกำหนด ห้ามหลุดให้คนอื่น
+        if (! $this->canViewPost($post, auth()->user())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You do not have permission to view this post.',
+            ], 403);
+        }
 
         $activity = $post->activity;
+
+        if (! $activity) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Activity not found for this post.',
+            ], 404);
+        }
+
+        // นับวิวหลังผ่านด่านแล้วเท่านั้น ไม่งั้นปั่นยอดวิวโพสต์ที่ตัวเองไม่มีสิทธิ์เห็นได้
+        $post->increment('views');
+
         $activity->load(['user', 'activityable.user', 'activityable.postImages']);
 
         return response()->json([
@@ -546,9 +563,11 @@ class PostController extends Controller
     {
         $userId = $request->get('user_id', auth()->id());
 
+        // ด่านเดียวกับฟีด/โปรไฟล์ — `visibleTo()` คุม privacy + การเผยแพร่ในตัว
+        // และยอมให้เจ้าของเห็นโพสต์ปักหมุดของตัวเองทุกสถานะ (รวมร่าง/ตั้งเวลา) ตามกติกาเดิมของสโคป
         $posts = Post::where('user_id', $userId)
             ->where('is_pinned', true)
-            ->where('is_published', true)
+            ->visibleTo(auth()->user())
             ->with(['user', 'postImages', 'postLocation'])
             ->latest()
             ->get();
