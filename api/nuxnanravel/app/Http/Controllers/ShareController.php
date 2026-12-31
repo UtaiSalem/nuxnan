@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Resources\Play\ShareResource;
+use App\Models\AcademyPost;
 use App\Models\Activity;
+use App\Models\CoursePost;
 use App\Models\Post;
 use App\Models\Share;
+use App\Models\User;
 use App\Services\FeedPointsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +47,15 @@ class ShareController extends Controller
             // Find the shareable item
             $shareable = $shareableType::find($shareableId);
             if (! $shareable) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ไม่พบโพสต์ที่ต้องการแชร์',
+                ], 404);
+            }
+
+            // โพสต์ที่ผู้ยิงไม่มีสิทธิ์เห็น = ตอบเหมือนไม่มีโพสต์นั้น ไม่ใช่ 403
+            // 403 จะยืนยันว่า id นี้มีอยู่จริง เปิดทางให้ไล่เดา id ว่าโพสต์ไหนมี/ไม่มี
+            if (! $this->canViewShareable($shareable, $user)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'ไม่พบโพสต์ที่ต้องการแชร์',
@@ -313,6 +325,16 @@ class ShareController extends Controller
                 ], 400);
             }
 
+            // ด่านเดียวกับ store() — รายการแชร์พ่วงเนื้อโพสต์ออกไปด้วย (`with('shareable')`
+            // + ShareResource ฝัง CoursePostResource) จึงต้องเช็กสิทธิ์ก่อนเสมอ
+            $shareable = $typeMap[$type]::find($id);
+            if (! $shareable || ! $this->canViewShareable($shareable, $request->user())) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'ไม่พบโพสต์',
+                ], 404);
+            }
+
             $shares = Share::where('shareable_type', $typeMap[$type])
                 ->where('shareable_id', $id)
                 ->with(['user', 'shareable'])
@@ -330,5 +352,29 @@ class ShareController extends Controller
                 'message' => 'เกิดข้อผิดพลาด',
             ], 500);
         }
+    }
+
+    /**
+     * ผู้ชมเห็นโพสต์ที่กำลังจะแชร์/กำลังดูรายการแชร์ได้ไหม — ด่านเดียวที่ store() กับ shares() ใช้ร่วมกัน
+     *
+     * ใช้ด่านกลางของแต่ละชนิด ห้ามประกอบเงื่อนไข privacy เองที่นี่:
+     * - Post / CoursePost ใช้สโคป `visibleTo()` ตัวเดียวกับฟีดและหน้าโปรไฟล์
+     * - AcademyPost ไม่มีสโคป จึงใช้ `Academy::canViewContent()` ตัวเดียวกับ middleware
+     *   `academy.visibility:content` (มันกันโรงเรียนที่ถูกเก็บถาวรไว้ในตัวแล้ว)
+     *
+     * ชนิดที่ไม่รู้จัก = ปฏิเสธ (default deny) ห้ามปล่อยผ่าน
+     */
+    private function canViewShareable(mixed $shareable, ?User $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        return match (true) {
+            $shareable instanceof Post => Post::whereKey($shareable->id)->visibleTo($user)->exists(),
+            $shareable instanceof CoursePost => CoursePost::whereKey($shareable->id)->visibleTo($user)->exists(),
+            $shareable instanceof AcademyPost => (bool) $shareable->academy?->canViewContent($user),
+            default => false,
+        };
     }
 }
