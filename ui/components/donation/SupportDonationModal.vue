@@ -417,7 +417,7 @@ async function submit() {
     class="support-donation-dialog border-0 shadow-2xl overflow-hidden rounded-3xl"
     @update:visible="handleVisibleChange"
   >
-    <div ref="dialogRootRef" class="relative overflow-hidden bg-slate-900 text-slate-100 rounded-3xl selection:bg-indigo-500 selection:text-white">
+    <div ref="dialogRootRef" class="relative overflow-clip bg-slate-900 text-slate-100 rounded-3xl selection:bg-indigo-500 selection:text-white">
       <!-- Decorative background glow -->
       <div class="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-gradient-to-br from-indigo-500/20 via-purple-500/20 to-pink-500/0 blur-3xl" />
       <div class="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-gradient-to-tr from-amber-500/15 via-emerald-500/15 to-transparent blur-3xl" />
