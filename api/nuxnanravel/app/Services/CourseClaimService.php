@@ -32,7 +32,7 @@ class CourseClaimService
             return [
                 'id' => $donation->id,
                 'donor_display_name' => $donation->anonymous ? 'ผู้ไม่ประสงค์ออกนาม' : $donation->donor_display_name,
-                'donor_avatar' => $donation->donor?->avatar,
+                'donor_avatar' => $donation->anonymous ? null : $donation->donor?->avatar,
                 'donor_personal_code' => $donation->anonymous ? null : $donation->donor?->personal_code,
                 'purpose' => $donation->purpose,
                 'points_amount' => (int) $donation->points_amount,

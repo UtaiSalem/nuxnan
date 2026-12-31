@@ -27,7 +27,7 @@ class AcademyClaimService
         $items = $donations->map(function (AcademyDonate $donation) use ($user, $today, $maxCost, $ratioClaimer) {
             $cost = min((int) $donation->remaining_points, $maxCost);
 
-            return ['id' => $donation->id, 'donor_display_name' => $donation->anonymous ? 'ผู้ไม่ประสงค์ออกนาม' : $donation->donor_display_name, 'donor_avatar' => $donation->donor?->avatar, 'donor_personal_code' => $donation->anonymous ? null : $donation->donor?->personal_code, 'purpose' => $donation->purpose, 'points_amount' => (int) $donation->points_amount, 'remaining_points' => (int) $donation->remaining_points, 'created_at' => $donation->created_at, 'my_claims_today' => AcademyDonateClaim::where('academy_donate_id', $donation->id)->where('claimer_id', $user->id)->where('claimed_at', '>=', $today)->count(), 'claim_amount_preview' => $cost, 'claimer_reward_preview' => (int) round($cost * $ratioClaimer)];
+            return ['id' => $donation->id, 'donor_display_name' => $donation->anonymous ? 'ผู้ไม่ประสงค์ออกนาม' : $donation->donor_display_name, 'donor_avatar' => $donation->anonymous ? null : $donation->donor?->avatar, 'donor_personal_code' => $donation->anonymous ? null : $donation->donor?->personal_code, 'purpose' => $donation->purpose, 'points_amount' => (int) $donation->points_amount, 'remaining_points' => (int) $donation->remaining_points, 'created_at' => $donation->created_at, 'my_claims_today' => AcademyDonateClaim::where('academy_donate_id', $donation->id)->where('claimer_id', $user->id)->where('claimed_at', '>=', $today)->count(), 'claim_amount_preview' => $cost, 'claimer_reward_preview' => (int) round($cost * $ratioClaimer)];
         })->values();
         $allCount = DailyClaimCounter::since($user->id, $today);
 
