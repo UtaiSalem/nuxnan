@@ -43,6 +43,7 @@ const postData = computed(() => {
 // Activity context - what action was performed
 const activityAction = computed(() => props.post.action || null)
 const actionTo = computed(() => props.post.action_to || null)
+const isAcademyPost = computed(() => actionTo.value === 'AcademyPost')
 
 // Get share comment from activity_details (if it's a share activity)
 const shareComment = computed(() => {
@@ -192,7 +193,7 @@ const contextInfo = computed(() => {
       name: data.course.name || data.course.title,
       link: `/Learn/Courses/${data.course_id || data.course.id}`,
       academy: data.academy?.name || null,
-      academyLink: data.academy ? `/academies/${data.academy.id}` : null,
+      academyLink: data.academy?.name ? `/academies/${encodeURIComponent(data.academy.name)}` : null,
       color: 'text-blue-500'
     }
   }
@@ -203,7 +204,7 @@ const contextInfo = computed(() => {
       type: 'academy',
       icon: 'fluent:building-24-regular',
       name: data.academy.name,
-      link: `/academies/${data.academy.id}`,
+      link: data.academy?.name ? `/academies/${encodeURIComponent(data.academy.name)}` : null,
       color: 'text-purple-500'
     }
   }
@@ -325,6 +326,7 @@ const progressData = computed(() => {
 
 const academyName = computed(() => {
   if (route.params.name) return String(route.params.name)
+  if (postData.value?.academy?.name) return postData.value.academy.name
   if (props.post.academy?.name) return props.post.academy.name
   if (props.post.activityable?.academy?.name) return props.post.activityable.academy.name
   return ''
@@ -334,9 +336,9 @@ const groupLink = computed(() => {
   if (!groupAuthor.value) return ''
   const name = academyName.value
   if (name) {
-    return `/academies/${name}/groups/${groupAuthor.value.id}`
+    return `/academies/${encodeURIComponent(name)}/groups/${groupAuthor.value.id}`
   }
-  return `/groups/${groupAuthor.value.id}`
+  return ''
 })
 
 // Action by (for activities, this is the person who performed the action)
@@ -364,7 +366,7 @@ const createdTime = computed(() => {
 // Additional data fields
 const hashtags = computed(() => postData.value.hashtags || [])
 const location = computed(() => postData.value.location)
-const privacySetting = computed(() => postData.value.privacy_settings || postData.value.privacy_setting || 'public')
+const privacySetting = computed(() => postData.value.privacy_settings ?? postData.value.privacy_setting ?? 'public')
 const postType = computed(() => postData.value.post_type || 'text')
 const isLiked = computed(() => postData.value.isLikedByAuth || false)
 const isDisliked = computed(() => postData.value.isDislikedByAuth || false)
@@ -471,11 +473,13 @@ const images = computed(() => {
 
 // Privacy icon
 const privacyIcon = computed(() => {
-  switch (privacySetting.value) {
-    case 'friends':
-      return 'fluent:people-24-regular'
+  switch (String(privacySetting.value)) {
+    case '1':
     case 'private':
       return 'fluent:lock-closed-24-regular'
+    case '2':
+    case 'friends':
+      return 'fluent:people-24-regular'
     default:
       return 'fluent:globe-24-regular'
   }
@@ -485,6 +489,7 @@ const privacyIcon = computed(() => {
 const postTypeBadge = computed(() => {
   const configs = {
     'CoursePost': { icon: 'fluent:book-24-regular', color: 'bg-blue-500', label: 'รายวิชา' },
+    'AcademyPost': { icon: 'fluent:building-24-regular', color: 'bg-indigo-500', label: 'โรงเรียน' },
     'Donate': { icon: 'fluent:heart-24-regular', color: 'bg-pink-500', label: 'บริจาค' },
     'DonateRecipient': { icon: 'fluent:gift-24-regular', color: 'bg-green-500', label: 'รับบริจาค' },
     'Poll': { icon: 'fluent:poll-24-regular', color: 'bg-yellow-500', label: 'โพล' },
@@ -1015,6 +1020,8 @@ const handleDislike = async () => {
 }
 
 const handleCommentLike = async (comment) => {
+  if (isAcademyPost.value) return
+
   // Check if user is comment owner
   const commentAuthor = comment.user || comment.author
   if (authStore.user?.id === commentAuthor?.id) {
@@ -1101,6 +1108,8 @@ const handleCommentLike = async (comment) => {
 }
 
 const handleCommentDislike = async (comment) => {
+  if (isAcademyPost.value) return
+
   // Check if user is comment owner
   const commentAuthor = comment.user || comment.author
   if (authStore.user?.id === commentAuthor?.id) {
@@ -1179,6 +1188,7 @@ const handleCommentDislike = async (comment) => {
 
 // Start replying to a comment
 const startReply = (comment) => {
+  if (isAcademyPost.value) return
   replyingTo.value = comment
   replyContent.value = ''
   // Focus on reply input after DOM update
@@ -1196,7 +1206,7 @@ const cancelReply = () => {
 
 // Submit reply
 const submitReply = async (comment) => {
-  if (!replyContent.value.trim() || isSubmittingReply.value) return
+  if (isAcademyPost.value || !replyContent.value.trim() || isSubmittingReply.value) return
   
   // Check points: regular feed posts cost FEED_COSTS.reply, course/academy posts keep 12
   const isFeedPost = !(actionTo.value === 'CoursePost' && postData.value?.course_id)
@@ -1256,6 +1266,7 @@ const submitReply = async (comment) => {
 
 // Toggle replies visibility
 const toggleReplies = async (comment) => {
+  if (isAcademyPost.value) return
   const commentId = comment.id
   
   if (expandedReplies.value[commentId]) {
@@ -1273,6 +1284,7 @@ const toggleReplies = async (comment) => {
 
 // Load replies for a comment
 const loadReplies = async (comment, page = 1) => {
+  if (isAcademyPost.value) return
   const commentId = comment.id
   
   if (loadingReplies.value[commentId]) return
@@ -1332,7 +1344,7 @@ const closeImageModal = () => {
 
 // Quick Share (without dialog)
 const handleQuickShare = async () => {
-  if (isSharing.value || !postData.value?.id) return
+  if (isAcademyPost.value || isSharing.value || !postData.value?.id) return
   
   // Prevent sharing own post
   if (isOwnPost.value) {
@@ -1416,6 +1428,7 @@ const handleQuickShare = async () => {
 
 // Share with Options (with dialog)
 const handleShareWithOptions = () => {
+  if (isAcademyPost.value) return
   if (isOwnPost.value) {
     swal.warning('คุณไม่สามารถแชร์โพสต์ของตัวเองได้')
     return
@@ -1426,7 +1439,7 @@ const handleShareWithOptions = () => {
 
 // Handle share from modal
 const handleShareSubmit = async (shareData) => {
-  if (isSharing.value || !postData.value?.id) return
+  if (isAcademyPost.value || isSharing.value || !postData.value?.id) return
   
   const pointsRequired = 36
   const currentPoints = authStore.points || 0
@@ -2104,7 +2117,11 @@ const openEditModal = () => {
 // Handle Post Updated
 const handlePostUpdated = (updatedPost) => {
   showEditModal.value = false
-  emit('post-updated', updatedPost)
+  emit('post-updated', updatedPost, {
+    activityId: props.post.id,
+    actionTo: actionTo.value,
+    activityableType: props.post.activityable_type || null,
+  })
 }
 
 // Poll event handlers
@@ -2419,7 +2436,13 @@ const handlePollDelete = () => {
          Shows: Author with inline action badge
          ======================================== -->
     <template v-else>
-      <div v-if="isDirector" class="h-1 bg-gradient-to-r from-vikinger-purple via-vikinger-cyan to-vikinger-purple -mx-4 -mt-4 mb-3 md:-mx-5 md:-mt-5"></div>
+      <div
+        v-if="isDirector"
+        :class="[
+          'h-1 bg-gradient-to-r from-vikinger-purple via-vikinger-cyan to-vikinger-purple mb-3 rounded-t-lg',
+          isNested ? '-mx-2 -mt-2' : '-mx-2 -mt-2 sm:-mx-3 sm:-mt-3 md:-mx-4 md:-mt-4 sm:rounded-t-xl'
+        ]"
+      ></div>
       <!-- Post Header -->
       <div class="flex items-start justify-between mb-3 sm:mb-4">
         <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
@@ -2427,7 +2450,7 @@ const handlePollDelete = () => {
           <div class="relative flex-shrink-0">
             <!-- Group Post Avatar -->
             <NuxtLink
-              v-if="isGroupPost"
+              v-if="isGroupPost && groupLink"
               :to="groupLink"
               :class="[
                 'w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br flex items-center justify-center shadow-md border border-white/10 flex-shrink-0 ring-2 ring-vikinger-purple/20 hover:ring-vikinger-purple transition-all duration-300',
@@ -2439,6 +2462,18 @@ const handlePollDelete = () => {
                 class="w-5 h-5 sm:w-6 sm:h-6 text-white"
               />
             </NuxtLink>
+            <div
+              v-else-if="isGroupPost"
+              :class="[
+                'w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br flex items-center justify-center shadow-md border border-white/10 flex-shrink-0 ring-2 ring-vikinger-purple/20',
+                GROUP_TYPE_COLOR_CLASSES[getAcademyGroupTypeMeta(groupAuthor.type).color].gradient
+              ]"
+            >
+              <Icon
+                :icon="getAcademyGroupTypeMeta(groupAuthor.type).icon"
+                class="w-5 h-5 sm:w-6 sm:h-6 text-white"
+              />
+            </div>
             <!-- Regular User Avatar -->
             <img v-else
                  :src="postAuthorAvatar"
@@ -2456,19 +2491,31 @@ const handlePollDelete = () => {
             <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <!-- Group Post Header Name -->
               <template v-if="isGroupPost">
-                <NuxtLink :to="groupLink" class="font-bold text-sm sm:text-base text-gray-800 dark:text-white hover:text-vikinger-purple cursor-pointer transition-colors truncate max-w-[120px] sm:max-w-none flex items-center gap-1.5">
-                  {{ groupAuthor.name }}
+                <div class="flex items-center gap-1.5 min-w-0 max-w-full">
+                  <NuxtLink
+                    v-if="groupLink"
+                    :to="groupLink"
+                    class="font-bold text-sm sm:text-base text-gray-800 dark:text-white hover:text-vikinger-purple cursor-pointer transition-colors truncate min-w-0"
+                  >
+                    {{ groupAuthor.name }}
+                  </NuxtLink>
+                  <span
+                    v-else
+                    class="font-bold text-sm sm:text-base text-gray-800 dark:text-white truncate min-w-0"
+                  >
+                    {{ groupAuthor.name }}
+                  </span>
                   <Icon icon="heroicons:check-badge-solid" class="w-4 h-4 text-vikinger-cyan flex-shrink-0" />
                   <span
                     v-if="groupAuthor.typeMeta"
                     :class="[
-                      'text-[10px] px-1.5 py-0.5 rounded-full font-bold',
+                      'text-[10px] px-1.5 py-0.5 rounded-full font-bold flex-shrink-0 whitespace-nowrap',
                       GROUP_TYPE_COLOR_CLASSES[groupAuthor.typeMeta.color].badge,
                     ]"
                   >
                     {{ groupAuthor.typeMeta.label }}
                   </span>
-                </NuxtLink>
+                </div>
               </template>
               <!-- Regular User Name -->
               <NuxtLink v-else :to="`/profile/${postAuthor?.id}`" class="font-bold text-sm sm:text-base text-gray-800 dark:text-white hover:text-vikinger-purple cursor-pointer transition-colors truncate max-w-[120px] sm:max-w-none">
@@ -2491,27 +2538,32 @@ const handlePollDelete = () => {
                 <span v-if="modelTypeText" class="text-xs sm:text-sm text-vikinger-cyan font-medium truncate max-w-[100px] sm:max-w-none">{{ modelTypeText }}</span>
               </template>
               
-              <!-- Context Badge (Course/Academy) with Links - Responsive -->
-              <div v-if="contextInfo" class="hidden sm:flex items-center gap-1 px-2 py-0.5 rounded-full bg-gray-100 dark:bg-vikinger-dark-200 text-xs">
-                <Icon :icon="contextInfo.icon" :class="['w-3 h-3 sm:w-3.5 sm:h-3.5', contextInfo.color]" />
-                <NuxtLink 
-                  v-if="contextInfo.link" 
-                  :to="contextInfo.link" 
-                  :class="['hover:underline font-medium transition-colors truncate max-w-[80px]', contextInfo.color]"
-                >
-                  {{ contextInfo.name }}
-                </NuxtLink>
-                <span v-else class="text-gray-600 dark:text-gray-300 truncate max-w-[80px]">{{ contextInfo.name }}</span>
-                <template v-if="contextInfo.academy">
-                  <span class="text-gray-400 hidden md:inline">•</span>
+              <!-- Context Badge (Course/Academy) with Links - Mobile-first: own row on mobile, inline on sm+ -->
+              <div v-if="contextInfo" class="basis-full sm:basis-auto min-w-0 max-w-full">
+                <div class="inline-flex items-center gap-1 max-w-full px-2 py-1 sm:py-0.5 rounded-full bg-gray-100 dark:bg-vikinger-dark-200 text-xs">
+                  <Icon :icon="contextInfo.icon" :class="['w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0', contextInfo.color]" />
                   <NuxtLink 
-                    v-if="contextInfo.academyLink" 
-                    :to="contextInfo.academyLink" 
-                    class="hidden md:inline text-purple-500 hover:underline font-medium transition-colors truncate max-w-[80px]"
+                    v-if="contextInfo.link" 
+                    :to="contextInfo.link" 
+                    :class="['hover:underline font-medium transition-colors min-w-0 truncate sm:max-w-[160px]', contextInfo.color]"
                   >
-                    {{ contextInfo.academy }}
+                    {{ contextInfo.name }}
                   </NuxtLink>
-                </template>
+                  <span v-else class="text-gray-600 dark:text-gray-300 min-w-0 truncate sm:max-w-[160px]">{{ contextInfo.name }}</span>
+                  <template v-if="contextInfo.academy">
+                    <span class="text-gray-400 flex-shrink-0">•</span>
+                    <NuxtLink 
+                      v-if="contextInfo.academyLink" 
+                      :to="contextInfo.academyLink" 
+                      class="text-purple-500 hover:underline font-medium transition-colors min-w-0 truncate max-w-[120px]"
+                    >
+                      {{ contextInfo.academy }}
+                    </NuxtLink>
+                    <span v-else class="text-purple-500 font-medium min-w-0 truncate max-w-[120px]">
+                      {{ contextInfo.academy }}
+                    </span>
+                  </template>
+                </div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
@@ -2554,14 +2606,14 @@ const handlePollDelete = () => {
                 <button
                   @click="deletePost"
                   :disabled="isDeletingPost"
-                  class="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left text-red-500"
+                  class="min-h-[44px] sm:min-h-0 w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left text-red-500"
                 >
                   <Icon
                     v-if="!isDeletingPost"
                     icon="fluent:delete-24-regular"
-                    class="w-5 h-5"
+                    class="w-5 h-5 flex-shrink-0"
                   />
-                  <CommonLoadingRing v-else tone="current" class="w-5 h-5" />
+                  <CommonLoadingRing v-else tone="current" class="w-5 h-5 flex-shrink-0" />
                   <span class="text-sm font-medium">ลบโพล</span>
                 </button>
               </template>
@@ -2572,11 +2624,11 @@ const handlePollDelete = () => {
                 <button
                   v-if="isOwnPost"
                   @click="openEditModal"
-                  class="w-full flex items-center gap-3 px-4 py-3 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-left text-blue-600"
+                  class="min-h-[44px] sm:min-h-0 w-full flex items-center gap-3 px-4 py-3 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors text-left text-blue-600"
                 >
                   <Icon
                     icon="fluent:edit-24-regular"
-                    class="w-5 h-5"
+                    class="w-5 h-5 flex-shrink-0"
                   />
                   <span class="text-sm font-medium">แก้ไขโพสต์</span>
                 </button>
@@ -2586,23 +2638,23 @@ const handlePollDelete = () => {
                   v-if="isOwnPost"
                   @click="deletePost"
                   :disabled="isDeletingPost"
-                  class="w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left text-red-500"
+                  class="min-h-[44px] sm:min-h-0 w-full flex items-center gap-3 px-4 py-3 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors text-left text-red-500"
                 >
                   <Icon
                     v-if="!isDeletingPost"
                     icon="fluent:delete-24-regular"
-                    class="w-5 h-5"
+                    class="w-5 h-5 flex-shrink-0"
                   />
-                  <CommonLoadingRing v-else tone="current" class="w-5 h-5" />
+                  <CommonLoadingRing v-else tone="current" class="w-5 h-5 flex-shrink-0" />
                   <span class="text-sm font-medium">ลบโพสต์</span>
                 </button>
               </template>
               
               <!-- Report option (always available) -->
               <button
-                class="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-vikinger-dark-200 transition-colors text-left"
+                class="min-h-[44px] sm:min-h-0 w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-vikinger-dark-200 transition-colors text-left"
               >
-                <Icon icon="fluent:flag-24-regular" class="w-5 h-5 text-gray-500" />
+                <Icon icon="fluent:flag-24-regular" class="w-5 h-5 text-gray-500 flex-shrink-0" />
                 <span class="text-sm text-gray-700 dark:text-gray-300">รายงาน</span>
               </button>
             </div>
@@ -2630,8 +2682,8 @@ const handlePollDelete = () => {
 
       <!-- Post Content -->
       <div :class="isNested ? 'mb-2' : 'mb-4'">
-        <h4 v-if="postData.title" class="text-lg font-bold mb-2 text-gray-800 dark:text-white">{{ postData.title }}</h4>
-        <p class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap leading-relaxed">{{ displayContent }}</p>
+        <h4 v-if="postData.title" class="text-base sm:text-lg font-bold mb-2 text-gray-800 dark:text-white break-words">{{ postData.title }}</h4>
+        <p class="text-sm sm:text-base text-gray-700 dark:text-gray-300 whitespace-pre-wrap break-words leading-relaxed">{{ displayContent }}</p>
         <button 
           v-if="shouldTruncate" 
           @click="isContentExpanded = !isContentExpanded"
@@ -2728,7 +2780,7 @@ const handlePollDelete = () => {
         <!-- Event Variant Detail Card -->
         <div
           v-if="isEvent && eventData"
-          class="mt-4 flex items-center gap-4 p-4 rounded-xl bg-gray-50 dark:bg-vikinger-dark-200 border border-gray-200 dark:border-gray-700/60 shadow-sm"
+          class="mt-4 flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-xl bg-gray-50 dark:bg-vikinger-dark-200 border border-gray-200 dark:border-gray-700/60 shadow-sm"
         >
           <!-- Date Chip -->
           <div class="w-14 text-center rounded-lg overflow-hidden shadow-sm flex-shrink-0 border border-vikinger-purple/20">
@@ -2739,13 +2791,13 @@ const handlePollDelete = () => {
           <div class="flex-1 min-w-0">
             <!-- Time & Location info row -->
             <div class="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-gray-600 dark:text-gray-400 mb-2.5">
-              <span class="inline-flex items-center gap-1">
-                <Icon icon="heroicons:clock" class="w-4 h-4 text-vikinger-purple" />
+              <span class="inline-flex items-center gap-1 flex-shrink-0 whitespace-nowrap">
+                <Icon icon="heroicons:clock" class="w-4 h-4 text-vikinger-purple flex-shrink-0" />
                 {{ eventData.timeRange }}
               </span>
-              <span v-if="eventData.location" class="inline-flex items-center gap-1">
-                <Icon icon="heroicons:map-pin" class="w-4 h-4 text-vikinger-cyan" />
-                {{ eventData.location }}
+              <span v-if="eventData.location" class="inline-flex items-start gap-1 min-w-0 max-w-full">
+                <Icon icon="heroicons:map-pin" class="w-4 h-4 text-vikinger-cyan flex-shrink-0 mt-0.5" />
+                <span class="min-w-0 break-words">{{ eventData.location }}</span>
               </span>
             </div>
 
@@ -2774,13 +2826,13 @@ const handlePollDelete = () => {
         <!-- Attendance Progress Variant Card -->
         <div
           v-if="progressData"
-          class="mt-4 p-4 rounded-xl bg-gray-50 dark:bg-vikinger-dark-200 border border-gray-200 dark:border-gray-700/60 shadow-sm"
+          class="mt-4 p-3 sm:p-4 rounded-xl bg-gray-50 dark:bg-vikinger-dark-200 border border-gray-200 dark:border-gray-700/60 shadow-sm"
         >
-          <div class="flex justify-between items-baseline mb-2.5">
-            <span class="text-xs font-bold text-gray-600 dark:text-gray-400">
+          <div class="flex justify-between items-baseline gap-2 mb-2.5">
+            <span class="min-w-0 flex-1 break-words text-xs font-bold text-gray-600 dark:text-gray-400">
               {{ progressData.label || 'การเข้าร่วม' }}
             </span>
-            <span class="text-sm font-extrabold text-gray-900 dark:text-white">
+            <span class="flex-shrink-0 whitespace-nowrap text-sm font-extrabold text-gray-900 dark:text-white">
               {{ progressData.current.toLocaleString() }}
               <span class="text-xs font-medium text-gray-400">/ {{ progressData.total.toLocaleString() }} คน</span>
             </span>
@@ -2797,36 +2849,36 @@ const handlePollDelete = () => {
 
       <!-- Modern Post Stats & Actions Combined (Inline Style) -->
       <div :class="[
-        'flex items-center justify-between mt-3 pt-3 border-t border-gray-100 dark:border-vikinger-dark-50/20',
+        'flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-gray-100 dark:border-vikinger-dark-50/20',
         isNested ? 'text-xs' : 'text-sm'
       ]">
         <!-- Left Side: Stats -->
-        <div class="flex items-center gap-3 sm:gap-4 text-gray-500 dark:text-gray-400">
-          <span v-if="!isNested && views > 0" class="flex items-center gap-1 opacity-70">
-            <Icon icon="fluent:eye-16-regular" class="w-4 h-4" />
+        <div class="flex items-center gap-3 sm:gap-4 text-gray-500 dark:text-gray-400 flex-shrink-0">
+          <span v-if="!isNested && views > 0" class="flex items-center gap-1 opacity-70 whitespace-nowrap">
+            <Icon icon="fluent:eye-16-regular" class="w-4 h-4 flex-shrink-0" />
             <span>{{ views }}</span>
           </span>
-          <span v-if="localCommentsCount > 0" class="flex items-center gap-1">
-            <Icon icon="fluent:comment-16-regular" :class="isNested ? 'w-3.5 h-3.5' : 'w-4 h-4'" />
+          <span v-if="localCommentsCount > 0" class="flex items-center gap-1 whitespace-nowrap">
+            <Icon icon="fluent:comment-16-regular" :class="['flex-shrink-0', isNested ? 'w-3.5 h-3.5' : 'w-4 h-4']" />
             <span>{{ localCommentsCount }}</span>
           </span>
         </div>
         
         <!-- Right Side: Action Buttons (Modern Inline Style) -->
-        <div v-if="!isNested" class="flex items-center gap-1">
+        <div v-if="!isNested" class="flex flex-wrap items-center justify-end gap-1 ml-auto">
           <!-- Reward Chip -->
           <span
             v-if="postData?.reward_points && postData.reward_points > 0"
-            class="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 mr-2"
+            class="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 mr-1 sm:mr-2 flex-shrink-0 whitespace-nowrap"
           >
-            <Icon icon="heroicons:sparkles-solid" class="w-3.5 h-3.5" />
+            <Icon icon="heroicons:sparkles-solid" class="w-3.5 h-3.5 flex-shrink-0" />
             +{{ postData.reward_points }} แต้ม
           </span>
           <!-- Like -->
           <button 
             @click="handleLike"
             :disabled="isLiking || isOwnPost"
-            class="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200"
+            class="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200 flex-shrink-0 whitespace-nowrap"
             :class="localIsLiked 
               ? 'bg-vikinger-purple/15 text-vikinger-purple' 
               : isOwnPost 
@@ -2836,9 +2888,9 @@ const handlePollDelete = () => {
             <Icon 
               v-if="!isLiking"
               :icon="localIsLiked ? 'fluent:thumb-like-20-filled' : 'fluent:thumb-like-20-regular'" 
-              class="w-[18px] h-[18px] sm:w-5 sm:h-5"
+              class="w-[18px] h-[18px] sm:w-5 sm:h-5 flex-shrink-0"
             />
-            <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
+            <CommonLoadingRing v-else tone="current" class="w-4 h-4 flex-shrink-0" />
             <span v-if="localLikes > 0" class="text-xs sm:text-sm font-medium">{{ localLikes }}</span>
           </button>
           
@@ -2846,7 +2898,7 @@ const handlePollDelete = () => {
           <button 
             @click="handleDislike"
             :disabled="isDisliking || isOwnPost"
-            class="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200"
+            class="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200 flex-shrink-0 whitespace-nowrap"
             :class="localIsDisliked 
               ? 'bg-red-500/15 text-red-500' 
               : isOwnPost
@@ -2856,27 +2908,27 @@ const handlePollDelete = () => {
             <Icon 
               v-if="!isDisliking"
               :icon="localIsDisliked ? 'fluent:thumb-dislike-20-filled' : 'fluent:thumb-dislike-20-regular'" 
-              class="w-[18px] h-[18px] sm:w-5 sm:h-5"
+              class="w-[18px] h-[18px] sm:w-5 sm:h-5 flex-shrink-0"
             />
-            <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
+            <CommonLoadingRing v-else tone="current" class="w-4 h-4 flex-shrink-0" />
             <span v-if="localDislikes > 0" class="text-xs sm:text-sm font-medium">{{ localDislikes }}</span>
           </button>
           
           <!-- Comment -->
           <button 
             @click="toggleComments" 
-            class="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-vikinger-dark-200 transition-all duration-200 text-gray-600 dark:text-gray-300"
+            class="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-vikinger-dark-200 transition-all duration-200 text-gray-600 dark:text-gray-300 flex-shrink-0 whitespace-nowrap"
           >
-            <Icon icon="fluent:comment-20-regular" class="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+            <Icon icon="fluent:comment-20-regular" class="w-[18px] h-[18px] sm:w-5 sm:h-5 flex-shrink-0" />
             <span class="text-xs sm:text-sm font-medium hidden sm:inline">ตอบ</span>
           </button>
           
-          <!-- Share -->
-          <div class="relative">
+          <!-- Share (hidden for AcademyPost until phase 2 supports newsfeed sharing) -->
+          <div v-if="!isAcademyPost" class="relative flex-shrink-0">
             <button 
               @click="showShareMenu = !showShareMenu"
               :disabled="isSharing || isOwnPost"
-              class="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200"
+              class="min-h-[44px] sm:min-h-0 flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200 whitespace-nowrap"
               :class="isOwnPost 
                 ? 'opacity-40 cursor-not-allowed text-gray-400'
                 : 'hover:bg-gray-100 dark:hover:bg-vikinger-dark-200 text-gray-600 dark:text-gray-300'"
@@ -2884,33 +2936,33 @@ const handlePollDelete = () => {
               <Icon 
                 v-if="!isSharing"
                 icon="fluent:share-20-regular" 
-                class="w-[18px] h-[18px] sm:w-5 sm:h-5" 
+                class="w-[18px] h-[18px] sm:w-5 sm:h-5 flex-shrink-0" 
               />
-              <CommonLoadingRing v-else tone="current" class="w-4 h-4" />
+              <CommonLoadingRing v-else tone="current" class="w-4 h-4 flex-shrink-0" />
               <span v-if="localShares > 0" class="text-xs sm:text-sm font-medium">{{ localShares }}</span>
             </button>
           
           <!-- Share Menu -->
           <Transition name="dropdown">
-            <div v-if="showShareMenu && !isOwnPost" class="absolute bottom-full left-0 right-0 mb-2 bg-white dark:bg-vikinger-dark-100 rounded-xl shadow-lg border border-gray-200 dark:border-vikinger-dark-50/30 overflow-hidden z-20">
+            <div v-if="showShareMenu && !isOwnPost" class="absolute bottom-full right-0 w-56 mb-2 bg-white dark:bg-vikinger-dark-100 rounded-xl shadow-lg border border-gray-200 dark:border-vikinger-dark-50/30 overflow-hidden z-20">
               <button
                 @click="handleQuickShare"
-                class="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-vikinger-dark-200 transition-colors text-left"
+                class="min-h-[44px] sm:min-h-0 w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-vikinger-dark-200 transition-colors text-left"
               >
-                <Icon icon="fluent:flash-24-regular" class="w-5 h-5 text-vikinger-green" />
-                <div>
-                  <p class="text-sm font-medium text-gray-800 dark:text-white">แชร์เลย</p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">แชร์ทันที - 36 แต้ม</p>
+                <Icon icon="fluent:flash-24-regular" class="w-5 h-5 text-vikinger-green flex-shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-gray-800 dark:text-white break-words">แชร์เลย</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400 break-words">แชร์ทันที - 36 แต้ม</p>
                 </div>
               </button>
               <button
                 @click="handleShareWithOptions"
-                class="w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-vikinger-dark-200 transition-colors text-left"
+                class="min-h-[44px] sm:min-h-0 w-full flex items-center gap-3 px-4 py-3 hover:bg-gray-50 dark:hover:bg-vikinger-dark-200 transition-colors text-left"
               >
-                <Icon icon="fluent:edit-24-regular" class="w-5 h-5 text-vikinger-purple" />
-                <div>
-                  <p class="text-sm font-medium text-gray-800 dark:text-white">แชร์พร้อมความคิดเห็น</p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">เพิ่มข้อความและตั้งค่า</p>
+                <Icon icon="fluent:edit-24-regular" class="w-5 h-5 text-vikinger-purple flex-shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-medium text-gray-800 dark:text-white break-words">แชร์พร้อมความคิดเห็น</p>
+                  <p class="text-xs text-gray-500 dark:text-gray-400 break-words">เพิ่มข้อความและตั้งค่า</p>
                 </div>
               </button>
             </div>
@@ -2970,7 +3022,7 @@ const handlePollDelete = () => {
               </div>
               
               <!-- Comment Stats -->
-              <div v-if="comment.likes || comment.dislikes" class="flex items-center gap-3 mt-1 px-2 text-[11px] text-gray-500 dark:text-gray-400">
+              <div v-if="!isAcademyPost && (comment.likes || comment.dislikes)" class="flex items-center gap-3 mt-1 px-2 text-[11px] text-gray-500 dark:text-gray-400">
                 <span v-if="comment.likes" class="flex items-center gap-1">
                   <Icon icon="fluent:thumb-like-16-filled" class="w-3 h-3 text-vikinger-purple" />
                   <span class="font-medium">{{ comment.likes }}</span>
@@ -2984,38 +3036,43 @@ const handlePollDelete = () => {
               <!-- Comment Actions -->
               <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-xs text-gray-500 dark:text-gray-400 px-2">
                 <span class="text-[11px]">{{ comment.create_at || comment.diff_humans_created_at || comment.createdAt || 'เมื่อสักครู่' }}</span>
-                <span class="text-gray-300 dark:text-gray-600">•</span>
-                <button class="min-h-[44px] sm:min-h-0" 
-                  @click="handleCommentLike(comment)"
-                  :disabled="comment.isLiking || authStore.user?.id === (comment.user?.id || comment.author?.id)"
-                  :class="[
-                    'flex items-center gap-1 font-medium transition-colors px-1.5 py-0.5 rounded-md hover:bg-gray-100 dark:hover:bg-vikinger-dark-300',
-                    comment.isLikedByAuth ? 'text-vikinger-purple bg-vikinger-purple/10' : 'hover:text-vikinger-purple',
-                    (authStore.user?.id === (comment.user?.id || comment.author?.id)) ? 'opacity-50 cursor-not-allowed' : ''
-                  ]"
-                >
-                  <Icon :icon="comment.isLikedByAuth ? 'fluent:thumb-like-20-filled' : 'fluent:thumb-like-20-regular'" class="w-3.5 h-3.5" />
-                  <span class="hidden sm:inline">{{ comment.isLikedByAuth ? 'ถูกใจแล้ว' : 'ถูกใจ' }}</span>
-                </button>
-                <button class="min-h-[44px] sm:min-h-0" 
-                  @click="handleCommentDislike(comment)"
-                  :disabled="comment.isDisliking || authStore.user?.id === (comment.user?.id || comment.author?.id)"
-                  :class="[
-                    'flex items-center gap-1 font-medium transition-colors px-1.5 py-0.5 rounded-md hover:bg-gray-100 dark:hover:bg-vikinger-dark-300',
-                    comment.isDislikedByAuth ? 'text-red-500 bg-red-500/10' : 'hover:text-red-500',
-                    (authStore.user?.id === (comment.user?.id || comment.author?.id)) ? 'opacity-50 cursor-not-allowed' : ''
-                  ]"
-                >
-                  <Icon :icon="comment.isDislikedByAuth ? 'fluent:thumb-dislike-20-filled' : 'fluent:thumb-dislike-20-regular'" class="w-3.5 h-3.5" />
-                  <span class="hidden sm:inline">{{ comment.isDislikedByAuth ? 'ไม่ถูกใจ' : 'ไม่ถูกใจ' }}</span>
-                </button>
-                <button 
-                  @click="startReply(comment)"
-                  class="min-h-[44px] sm:min-h-0 flex items-center gap-1 font-medium transition-colors px-1.5 py-0.5 rounded-md hover:bg-gray-100 dark:hover:bg-vikinger-dark-300 hover:text-vikinger-purple"
-                >
-                  <Icon icon="fluent:arrow-reply-20-regular" class="w-3.5 h-3.5" />
-                  <span class="hidden sm:inline">ตอบกลับ</span>
-                </button>
+                <span
+                  v-if="!isAcademyPost || isOwnPost || authStore.user?.id === (comment.user?.id || comment.author?.id)"
+                  class="text-gray-300 dark:text-gray-600"
+                >•</span>
+                <template v-if="!isAcademyPost">
+                  <button class="min-h-[44px] sm:min-h-0" 
+                    @click="handleCommentLike(comment)"
+                    :disabled="comment.isLiking || authStore.user?.id === (comment.user?.id || comment.author?.id)"
+                    :class="[
+                      'flex items-center gap-1 font-medium transition-colors px-1.5 py-0.5 rounded-md hover:bg-gray-100 dark:hover:bg-vikinger-dark-300',
+                      comment.isLikedByAuth ? 'text-vikinger-purple bg-vikinger-purple/10' : 'hover:text-vikinger-purple',
+                      (authStore.user?.id === (comment.user?.id || comment.author?.id)) ? 'opacity-50 cursor-not-allowed' : ''
+                    ]"
+                  >
+                    <Icon :icon="comment.isLikedByAuth ? 'fluent:thumb-like-20-filled' : 'fluent:thumb-like-20-regular'" class="w-3.5 h-3.5" />
+                    <span class="hidden sm:inline">{{ comment.isLikedByAuth ? 'ถูกใจแล้ว' : 'ถูกใจ' }}</span>
+                  </button>
+                  <button class="min-h-[44px] sm:min-h-0" 
+                    @click="handleCommentDislike(comment)"
+                    :disabled="comment.isDisliking || authStore.user?.id === (comment.user?.id || comment.author?.id)"
+                    :class="[
+                      'flex items-center gap-1 font-medium transition-colors px-1.5 py-0.5 rounded-md hover:bg-gray-100 dark:hover:bg-vikinger-dark-300',
+                      comment.isDislikedByAuth ? 'text-red-500 bg-red-500/10' : 'hover:text-red-500',
+                      (authStore.user?.id === (comment.user?.id || comment.author?.id)) ? 'opacity-50 cursor-not-allowed' : ''
+                    ]"
+                  >
+                    <Icon :icon="comment.isDislikedByAuth ? 'fluent:thumb-dislike-20-filled' : 'fluent:thumb-dislike-20-regular'" class="w-3.5 h-3.5" />
+                    <span class="hidden sm:inline">{{ comment.isDislikedByAuth ? 'ไม่ถูกใจ' : 'ไม่ถูกใจ' }}</span>
+                  </button>
+                  <button 
+                    @click="startReply(comment)"
+                    class="min-h-[44px] sm:min-h-0 flex items-center gap-1 font-medium transition-colors px-1.5 py-0.5 rounded-md hover:bg-gray-100 dark:hover:bg-vikinger-dark-300 hover:text-vikinger-purple"
+                  >
+                    <Icon icon="fluent:arrow-reply-20-regular" class="w-3.5 h-3.5" />
+                    <span class="hidden sm:inline">ตอบกลับ</span>
+                  </button>
+                </template>
                 <button 
                   v-if="isOwnPost || authStore.user?.id === (comment.user?.id || comment.author?.id)"
                   @click="deleteComment(comment.id)"
@@ -3026,7 +3083,7 @@ const handlePollDelete = () => {
                 </button>
                 <!-- View Replies Toggle -->
                 <button 
-                  v-if="comment.replies_count > 0"
+                  v-if="!isAcademyPost && comment.replies_count > 0"
                   @click="toggleReplies(comment)"
                   class="min-h-[44px] sm:min-h-0 flex items-center gap-1 font-medium transition-colors px-1.5 py-0.5 rounded-md hover:bg-vikinger-cyan/10 text-vikinger-cyan"
                 >
@@ -3042,7 +3099,7 @@ const handlePollDelete = () => {
 
               <!-- Reply Input Form (shown when replying to this comment) -->
               <div 
-                v-if="replyingTo?.id === comment.id" 
+                v-if="!isAcademyPost && replyingTo?.id === comment.id" 
                 class="mt-2 ml-2 flex gap-2"
               >
                 <img 
@@ -3086,7 +3143,7 @@ const handlePollDelete = () => {
 
               <!-- Replies Section -->
               <div 
-                v-if="expandedReplies[comment.id]" 
+                v-if="!isAcademyPost && expandedReplies[comment.id]" 
                 class="mt-3 ml-4 pl-4 border-l-2 border-gray-200 dark:border-vikinger-dark-300 space-y-3"
               >
                 <!-- Loading Replies -->
@@ -3198,7 +3255,7 @@ const handlePollDelete = () => {
 
     <!-- Share Modal -->
     <ShareModal 
-      v-if="!isNested"
+      v-if="!isNested && !isAcademyPost"
       :show="showShareModal" 
       :post="postData" 
       @close="showShareModal = false" 
@@ -3222,6 +3279,7 @@ const handlePollDelete = () => {
       :images="images"
       :initial-index="selectedImageIndex || 0"
       :post-id="postData?.id"
+      :post-type="actionTo"
       @close="closeImageModal"
     />
 

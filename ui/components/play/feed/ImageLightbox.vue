@@ -19,6 +19,10 @@ const props = defineProps({
   postId: {
     type: [Number, String],
     default: null
+  },
+  postType: {
+    type: String,
+    default: 'Post'
   }
 })
 
@@ -27,6 +31,8 @@ const emit = defineEmits(['close', 'image-updated'])
 const api = useApi()
 const authStore = useAuthStore()
 const swal = useSweetAlert()
+
+const isAcademyPost = computed(() => props.postType === 'AcademyPost')
 
 // Current image index
 const currentIndex = ref(0)
@@ -146,7 +152,7 @@ if (typeof window !== 'undefined') {
 
 // Toggle Like
 const toggleLike = async () => {
-  if (!currentImage.value?.id || isLiking.value) return
+  if (isAcademyPost.value || !currentImage.value?.id || isLiking.value) return
   
   isLiking.value = true
   const wasLiked = localIsLiked.value
@@ -200,7 +206,7 @@ const toggleLike = async () => {
 
 // Toggle Dislike
 const toggleDislike = async () => {
-  if (!currentImage.value?.id || isDisliking.value) return
+  if (isAcademyPost.value || !currentImage.value?.id || isDisliking.value) return
   
   isDisliking.value = true
   const wasLiked = localIsLiked.value
@@ -249,6 +255,7 @@ const toggleDislike = async () => {
 
 // Toggle Comments Panel
 const toggleComments = () => {
+  if (isAcademyPost.value) return
   showComments.value = !showComments.value
   if (showComments.value && comments.value.length === 0) {
     loadComments()
@@ -257,7 +264,7 @@ const toggleComments = () => {
 
 // Load Comments
 const loadComments = async () => {
-  if (!currentImage.value?.id || isLoadingComments.value) return
+  if (isAcademyPost.value || !currentImage.value?.id || isLoadingComments.value) return
   
   isLoadingComments.value = true
   
@@ -288,7 +295,7 @@ const loadMoreComments = () => {
 
 // Submit Comment
 const submitComment = async () => {
-  if (!newComment.value.trim() || !currentImage.value?.id || isSubmittingComment.value) return
+  if (isAcademyPost.value || !newComment.value.trim() || !currentImage.value?.id || isSubmittingComment.value) return
   
   isSubmittingComment.value = true
   
@@ -319,6 +326,7 @@ const submitComment = async () => {
 
 // Delete Comment
 const deleteComment = async (commentId) => {
+  if (isAcademyPost.value) return
   const confirmed = await swal.confirmDelete('ความคิดเห็นนี้')
   if (!confirmed) return
   
@@ -340,6 +348,7 @@ const deleteComment = async (commentId) => {
 
 // Like Comment
 const likeComment = async (comment) => {
+  if (isAcademyPost.value) return
   try {
     const response = await api.post(`/api/post_image_comments/${comment.id}/like`, {})
     
@@ -402,7 +411,7 @@ const formatTime = (dateString) => {
         <!-- Main Content Area -->
         <div class="flex flex-1 h-full">
           <!-- Image Section -->
-          <div class="flex-1 flex items-center justify-center relative" :class="showComments ? 'w-2/3' : 'w-full'">
+          <div class="flex-1 flex items-center justify-center relative" :class="!isAcademyPost && showComments ? 'w-2/3' : 'w-full'">
             <!-- Navigation: Previous -->
             <button 
               v-if="currentIndex > 0"
@@ -429,7 +438,7 @@ const formatTime = (dateString) => {
             </button>
             
             <!-- Bottom Action Bar -->
-            <div class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
+            <div v-if="!isAcademyPost" class="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent">
               <div class="flex items-center justify-between">
                 <!-- Stats -->
                 <div class="flex items-center gap-4 text-white/80 text-sm">
@@ -492,7 +501,7 @@ const formatTime = (dateString) => {
           <!-- Comments Sidebar -->
           <Transition name="slide-left">
             <div 
-              v-if="showComments" 
+              v-if="showComments && !isAcademyPost" 
               class="w-full max-w-full sm:w-96 sm:max-w-[24rem] shrink-0 bg-white dark:bg-vikinger-dark-300 h-full flex flex-col border-l border-gray-200 dark:border-vikinger-dark-50/30"
               @click.stop
             >

@@ -182,11 +182,37 @@ const handleDeleteActivity = (activityId) => {
 }
 
 // Handle post updated
-const handlePostUpdated = (updatedPost) => {
+const handlePostUpdated = (updatedPost, context = null) => {
+  if (!updatedPost) return
+
+  const updatedActionTo = updatedPost.action_to || context?.actionTo || context?.action_to || null
+  const updatedActivityableType = updatedPost.activityable_type || context?.activityableType || context?.activityable_type || null
+  const contextActivityId = context?.activityId ?? context?.id ?? null
+
   const index = activities.value.findIndex(a => {
     // Handle activity-wrapped posts
-    if (a.target_resource && a.target_resource.id === updatedPost.id) return true
-    return a.id === updatedPost.id
+    if (a.target_resource) {
+      if (a.target_resource.id !== updatedPost.id) return false
+      if (updatedActionTo && a.action_to) {
+        return a.action_to === updatedActionTo
+      }
+      if (updatedActivityableType && a.activityable_type) {
+        return a.activityable_type === updatedActivityableType
+      }
+      if (contextActivityId != null) {
+        return a.id === contextActivityId
+      }
+      return true
+    }
+
+    if (a.id !== updatedPost.id) return false
+    if (updatedActionTo && a.action_to) {
+      return a.action_to === updatedActionTo
+    }
+    if (updatedActivityableType && a.activityable_type) {
+      return a.activityable_type === updatedActivityableType
+    }
+    return true
   })
   
   if (index !== -1) {
@@ -321,7 +347,7 @@ onUnmounted(() => {
           :key="activity.id"
           :post="activity"
           @delete-success="handleDeleteActivity"
-          @post-updated="handlePostUpdated"
+          @post-updated="(updatedPost, meta) => handlePostUpdated(updatedPost, meta || activity)"
         />
 
         <!-- Infinite Scroll Trigger -->
@@ -356,9 +382,9 @@ onUnmounted(() => {
             ฟีดของคุณยังว่างอยู่
           </h3>
           <p class="text-sm sm:text-base text-gray-500 dark:text-gray-400 break-words">
-            ฟีดจะแสดงโพสต์ของคุณ เพื่อน และคนในโรงเรียนหรือรายวิชาเดียวกัน ลองเพิ่มเพื่อนหรือเข้าร่วมรายวิชาเพื่อเริ่มต้น
+            ฟีดจะแสดงโพสต์ของคุณ โพสต์ของเพื่อน ข่าวจากโรงเรียนที่สังกัด และกระดานรายวิชาที่เรียน ลองเพิ่มเพื่อน เข้าร่วมรายวิชา หรือดูโรงเรียนเพื่อเริ่มต้น
           </p>
-          <div class="flex flex-col sm:flex-row gap-3 justify-center mt-5">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap gap-3 justify-center mt-5">
             <NuxtLink
               to="/Play/Friends"
               class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-medium whitespace-nowrap transition-colors bg-vikinger-purple text-white hover:bg-vikinger-purple/90 dark:bg-vikinger-purple dark:text-white dark:hover:bg-vikinger-purple/80"
@@ -372,6 +398,13 @@ onUnmounted(() => {
             >
               <Icon icon="fluent:book-24-regular" class="w-5 h-5 flex-shrink-0" />
               ดูรายวิชา
+            </NuxtLink>
+            <NuxtLink
+              to="/academies"
+              class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full text-sm sm:text-base font-medium whitespace-nowrap transition-colors border border-gray-200 dark:border-vikinger-dark-100 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-vikinger-dark-100"
+            >
+              <Icon icon="fluent:building-24-regular" class="w-5 h-5 flex-shrink-0" />
+              ดูโรงเรียน
             </NuxtLink>
           </div>
         </div>
