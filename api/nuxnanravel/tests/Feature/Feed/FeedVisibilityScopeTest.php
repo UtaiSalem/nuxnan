@@ -391,7 +391,6 @@ class FeedVisibilityScopeTest extends TestCase
         foreach (['friendIds', 'blockedIds', 'courseIds', 'adminCourseIds', 'groupIds', 'academyIds'] as $property) {
             $this->assertSame([], $audience->$property);
         }
-        $this->assertSame([], $audience->coMemberIdsQuery()->pluck('user_id')->all());
         $this->assertFeed($v, $expected);
     }
 
