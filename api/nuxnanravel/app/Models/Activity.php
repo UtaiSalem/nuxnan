@@ -25,7 +25,8 @@ class Activity extends Model
                     $donations->whereIn('activities.user_id', array_merge([$audience->viewerId], $audience->friendIds))
                         ->whereHasMorph('activityable', [Donate::class], fn ($donates) => $donates->where('donates.status', 1));
                 })
-                ->orWhereHasMorph('activityable', [Share::class], fn ($shares) => $shares->inNewsfeedOf($viewer, $audience));
+                ->orWhereHasMorph('activityable', [Share::class], fn ($shares) => $shares->inNewsfeedOf($viewer, $audience))
+                ->orWhereHasMorph('activityable', [AcademyPost::class], fn ($posts) => $posts->inNewsfeedOf($viewer, $audience));
         });
 
         if ($audience->blockedIds !== []) {

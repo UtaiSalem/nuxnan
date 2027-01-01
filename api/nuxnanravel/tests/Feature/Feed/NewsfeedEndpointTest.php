@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Feed;
 
+use App\Http\Resources\Learn\Academy\AcademyPostResource;
+use App\Models\AcademyPost;
 use App\Models\CoursePost;
 use App\Models\DonateRecipient;
 use App\Models\Post;
@@ -59,14 +61,25 @@ class NewsfeedEndpointTest extends TestCase
         ]);
     }
 
-    private function academy(User $owner): int
+    private function academy(User $owner, array $attributes = []): int
     {
-        return $this->insert('academies', ['user_id' => $owner->id, 'name' => fake()->uuid()]);
+        return $this->insert('academies', $attributes + ['user_id' => $owner->id, 'name' => fake()->uuid()]);
     }
 
     private function schoolMember(User $user, int $academy, int $status = 2): void
     {
         $this->insert('academy_members', ['user_id' => $user->id, 'academy_id' => $academy, 'status' => $status]);
+    }
+
+    private function academyPost(User $user, int $academy, array $attributes = []): int
+    {
+        return $this->insert('academy_posts', $attributes + [
+            'user_id' => $user->id,
+            'academy_id' => $academy,
+            'content' => 'academy fixture',
+            'scope_type' => 'academy',
+            'status' => '1',
+        ]);
     }
 
     private function fixturePost(User $user, string $privacy = '3', int $published = 1): int
@@ -255,8 +268,23 @@ class NewsfeedEndpointTest extends TestCase
         $counts = [];
         for ($i = 1; $i <= 12; $i++) {
             $author = User::factory()->create();
-            $this->friendship($this->viewer, $author, 'accepted');
-            $this->activity($author, Post::class, $this->fixturePost($author));
+            if ($i % 2 === 1) {
+                $this->friendship($this->viewer, $author, 'accepted');
+                $this->activity($author, Post::class, $this->fixturePost($author));
+            } else {
+                $academy = $this->academy($author, ['logo' => 'school-'.$i.'.png']);
+                $this->schoolMember($this->viewer, $academy, 2);
+                $group = $this->insert('academy_groups', [
+                    'academy_id' => $academy,
+                    'name' => 'กลุ่มงาน '.$i,
+                    'type' => 'department',
+                ]);
+                $postId = $this->academyPost($author, $academy, [
+                    'posted_as_group_id' => $group,
+                    'hashtags' => json_encode(['ข่าวโรงเรียน']),
+                ]);
+                $this->activity($author, AcademyPost::class, $postId);
+            }
             if (! in_array($i, [3, 12], true)) {
                 continue;
             }
@@ -272,6 +300,136 @@ class NewsfeedEndpointTest extends TestCase
             $this->assertCount($i, $ids);
         }
         $this->assertLessThanOrEqual(2, abs($counts[1] - $counts[0]), 'Request query counts: '.implode(', ', $counts));
+    }
+
+    public function test_newsfeed_returns_academy_post_with_slim_academy_payload_posted_as_group_and_array_hashtags(): void
+    {
+        $owner = User::factory()->create();
+        $director = User::factory()->create();
+        $academyId = $this->academy($owner, [
+            'name' => 'โรงเรียนทดสอบฟีด',
+            'logo' => 'school-logo.png',
+            'email' => 'secret-school@example.com',
+            'phone' => '02-999-8888',
+            'address' => '999 ถนนความลับ',
+            'director' => (string) $director->id,
+        ]);
+        $this->insert('academy_settings', ['academy_id' => $academyId]);
+        $this->schoolMember($this->viewer, $academyId, 2);
+
+        $groupId = $this->insert('academy_groups', [
+            'academy_id' => $academyId,
+            'name' => 'ฝ่ายวิชาการ',
+            'type' => 'department',
+        ]);
+
+        $postId = $this->academyPost($owner, $academyId, [
+            'content' => 'ประกาศเปิดภาคเรียน #ข่าวโรงเรียน #ประกาศ',
+            'posted_as_group_id' => $groupId,
+            'hashtags' => json_encode(['ข่าวโรงเรียน', 'ประกาศ'], JSON_UNESCAPED_UNICODE),
+        ]);
+        $this->insert('academy_post_likes', [
+            'academy_post_id' => $postId,
+            'user_id' => $this->viewer->id,
+        ]);
+        $activityId = $this->activity($owner, AcademyPost::class, $postId);
+
+        $response = $this->actingAs($this->viewer, 'api')
+            ->getJson('/api/newsfeed/activities')
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonCount(1, 'activities')
+            ->assertJsonPath('activities.0.id', $activityId)
+            ->assertJsonPath('activities.0.action_to', 'AcademyPost');
+
+        $target = $response->json('activities.0.target_resource');
+
+        // พิสูจน์งานที่ 4: academy เป็นก้อนเบา ไม่มี PII/setting ของโรงเรียน
+        $this->assertSame(['id', 'name', 'logo_url'], array_keys($target['academy']));
+        $this->assertSame($academyId, $target['academy']['id']);
+        $this->assertSame('โรงเรียนทดสอบฟีด', $target['academy']['name']);
+        $this->assertStringContainsString('school-logo.png', $target['academy']['logo_url']);
+        foreach (['email', 'phone', 'address', 'director', 'setting', 'creater', 'student_editable_fields'] as $piiKey) {
+            $this->assertArrayNotHasKey($piiKey, $target['academy']);
+        }
+
+        // พิสูจน์งานที่ 3: posted_as_group และ relation ต่าง ๆ โหลดมาครบ
+        $this->assertSame($groupId, $target['posted_as_group']['id']);
+        $this->assertSame('ฝ่ายวิชาการ', $target['posted_as_group']['name']);
+        $this->assertSame('department', $target['posted_as_group']['type']);
+        $this->assertIsArray($target['posted_as_group']['type_meta']);
+        $this->assertTrue($target['isLikedByAuth']);
+        $this->assertFalse($target['isDislikedByAuth']);
+        $this->assertSame(0, $target['comments_count']);
+
+        // พิสูจน์งานที่ 5: hashtags เป็น array ไม่ใช่ string ดิบ
+        $this->assertIsArray($target['hashtags']);
+        $this->assertSame(['ข่าวโรงเรียน', 'ประกาศ'], $target['hashtags']);
+    }
+
+    public function test_academy_post_resource_uses_loaded_relations_and_falls_back_when_unloaded(): void
+    {
+        $owner = User::factory()->create();
+        $academyId = $this->academy($owner, ['name' => 'โรงเรียนทดสอบ fallback']);
+        $postId = $this->academyPost($owner, $academyId, [
+            'hashtags' => json_encode(['ทั่วไป'], JSON_UNESCAPED_UNICODE),
+        ]);
+        $this->insert('academy_post_dislikes', [
+            'academy_post_id' => $postId,
+            'user_id' => $this->viewer->id,
+        ]);
+        $this->insert('academy_post_comments', [
+            'academy_post_id' => $postId,
+            'user_id' => $owner->id,
+            'content' => 'คอมเมนต์ทดสอบ 1',
+        ]);
+        $this->insert('academy_post_comments', [
+            'academy_post_id' => $postId,
+            'user_id' => $this->viewer->id,
+            'content' => 'คอมเมนต์ทดสอบ 2',
+        ]);
+
+        $this->actingAs($this->viewer, 'api');
+
+        // 1. ไม่ได้ eager-load (จำลองเส้นทางหน้าโรงเรียน) → fallback query ต้องยังทำงานถูก
+        $unloaded = AcademyPost::findOrFail($postId);
+        $this->assertFalse($unloaded->relationLoaded('likedPost'));
+        $this->assertFalse($unloaded->relationLoaded('dislikedPost'));
+        $this->assertFalse($unloaded->relationLoaded('comments'));
+
+        $fallbackPayload = (new AcademyPostResource($unloaded))->resolve(request());
+        $this->assertFalse($fallbackPayload['isLikedByAuth']);
+        $this->assertTrue($fallbackPayload['isDislikedByAuth']);
+        $this->assertSame(2, $fallbackPayload['comments_count']);
+        $this->assertSame(['id', 'name', 'logo_url'], array_keys($fallbackPayload['academy']));
+        $this->assertSame(['ทั่วไป'], $fallbackPayload['hashtags']);
+
+        // 2. eager-load + loadCount มาแล้ว (จำลองเส้นทางฟีด) → อ่านจากในหน่วยความจำโดยไม่ยิงคิวรีเพิ่ม
+        $authId = $this->viewer->id;
+        $loaded = AcademyPost::with([
+            'user',
+            'academy:id,name,logo',
+            'postedAsGroup',
+            'images',
+            'likedPost' => fn ($q) => $q->where('user_id', $authId),
+            'dislikedPost' => fn ($q) => $q->where('user_id', $authId),
+            'comments' => fn ($q) => $q->latest()->limit(3)->with('user'),
+        ])->withCount('comments')->findOrFail($postId);
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $loadedPayload = (new AcademyPostResource($loaded))->resolve(request());
+            $queryCount = count(DB::getQueryLog());
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $this->assertSame(0, $queryCount);
+        $this->assertFalse($loadedPayload['isLikedByAuth']);
+        $this->assertTrue($loadedPayload['isDislikedByAuth']);
+        $this->assertSame(2, $loadedPayload['comments_count']);
     }
 
     public function test_unauthenticated_request_is_rejected(): void

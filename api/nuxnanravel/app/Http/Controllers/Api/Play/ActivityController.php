@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\Play;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Play\ActivityResource;
+use App\Models\AcademyPost;
 use App\Models\Activity;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -73,7 +75,26 @@ class ActivityController extends Controller
                 'shareable.user',
                 'shareComments' => fn ($q) => $q->latest()->limit(3)->with('user'),
             ],
+            'App\Models\AcademyPost' => [
+                'user' => $userCounts,
+                'academy:id,name,logo',
+                'postedAsGroup',
+                'images',
+                'likedPost' => fn ($q) => $q->where('user_id', $authId),
+                'dislikedPost' => fn ($q) => $q->where('user_id', $authId),
+                'comments' => fn ($q) => $q->latest()->limit(3)->with([
+                    'user' => $userCounts,
+                ]),
+            ],
         ]);
+
+        $academyPosts = $activities->getCollection()
+            ->pluck('activityable')
+            ->filter(fn ($model) => $model instanceof AcademyPost);
+
+        if ($academyPosts->isNotEmpty()) {
+            EloquentCollection::make($academyPosts->all())->loadCount('comments');
+        }
     }
 
     /**
