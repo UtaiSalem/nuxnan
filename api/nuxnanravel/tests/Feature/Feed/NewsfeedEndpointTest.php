@@ -59,6 +59,16 @@ class NewsfeedEndpointTest extends TestCase
         ]);
     }
 
+    private function academy(User $owner): int
+    {
+        return $this->insert('academies', ['user_id' => $owner->id, 'name' => fake()->uuid()]);
+    }
+
+    private function schoolMember(User $user, int $academy, int $status = 2): void
+    {
+        $this->insert('academy_members', ['user_id' => $user->id, 'academy_id' => $academy, 'status' => $status]);
+    }
+
     private function fixturePost(User $user, string $privacy = '3', int $published = 1): int
     {
         return $this->insert('posts', [
@@ -107,15 +117,56 @@ class NewsfeedEndpointTest extends TestCase
         $this->member($mate, $course);
         $otherCourse = $this->course($stranger);
         $this->activity($stranger, Post::class, $this->fixturePost($stranger));
+        $this->activity($mate, Post::class, $this->fixturePost($mate));
         $expected = [
             $this->activity($this->friend, Post::class, $this->fixturePost($this->friend, '2')),
-            $this->activity($mate, Post::class, $this->fixturePost($mate)),
             $this->activity($this->viewer, Post::class, $this->fixturePost($this->viewer, '1')),
             $this->activity($mate, CoursePost::class, $this->coursePost($mate, $course)),
         ];
         $this->activity($stranger, CoursePost::class, $this->coursePost($stranger, $otherCourse));
         $this->activity($this->viewer, DonateRecipient::class, $this->insert('donate_recipients', ['user_id' => $this->viewer->id]));
         $this->assertEqualsCanonicalizing($expected, $this->feedIds());
+    }
+
+    public function test_newsfeed_includes_friends_friends_only_posts(): void
+    {
+        $friendPost = $this->activity($this->friend, Post::class, $this->fixturePost($this->friend, '2'));
+        $this->assertSame([$friendPost], $this->feedIds());
+    }
+
+    public function test_newsfeed_includes_friends_public_posts(): void
+    {
+        $friendPost = $this->activity($this->friend, Post::class, $this->fixturePost($this->friend, '3'));
+        $this->assertSame([$friendPost], $this->feedIds());
+    }
+
+    public function test_newsfeed_includes_own_unpublished_draft_posts(): void
+    {
+        $draft = $this->activity($this->viewer, Post::class, $this->fixturePost($this->viewer, '1', 0));
+        $this->assertSame([$draft], $this->feedIds());
+    }
+
+    public function test_newsfeed_excludes_non_friend_schoolmate_public_posts(): void
+    {
+        $owner = User::factory()->create();
+        $schoolmate = User::factory()->create();
+        $academy = $this->academy($owner);
+        $this->schoolMember($this->viewer, $academy);
+        $this->schoolMember($schoolmate, $academy);
+        $this->activity($schoolmate, Post::class, $this->fixturePost($schoolmate, '3'));
+        $this->assertSame([], $this->feedIds());
+    }
+
+    public function test_newsfeed_excludes_non_friend_coursemate_public_shares(): void
+    {
+        $coursemate = User::factory()->create();
+        $course = $this->course($coursemate);
+        $this->member($this->viewer, $course);
+        $this->member($coursemate, $course);
+        $publicPost = $this->fixturePost($this->friend, '3');
+        $this->activity($coursemate, Share::class, $this->share($coursemate, Post::class, $publicPost, 'public'));
+        $friendShare = $this->activity($this->friend, Share::class, $this->share($this->friend, Post::class, $publicPost, 'public'));
+        $this->assertSame([$friendShare], $this->feedIds());
     }
 
     public function test_shared_posts_and_course_posts_exclude_authors_blocked_in_either_direction(): void

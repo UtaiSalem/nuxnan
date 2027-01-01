@@ -149,10 +149,10 @@ class FeedVisibilityScopeTest extends TestCase
     {
         $expected = [];
         foreach ([
-            ['V', '1', 0, true], ['F', '2', 1, true], ['F', '1', 1, false],
-            ['C', '3', 1, true], ['C', '2', 1, false], ['S', '3', 1, true],
+            ['V', '1', 0, true], ['F', '2', 1, true], ['F', '3', 1, true], ['F', '1', 1, false],
+            ['C', '3', 1, false], ['C', '2', 1, false], ['S', '3', 1, false],
             ['X', '3', 1, false], ['P', '3', 1, false], ['Q', '3', 1, false],
-            ['B', '3', 1, false], ['F', '3', 0, false], ['T', '3', 1, true],
+            ['B', '3', 1, false], ['F', '3', 0, false], ['T', '3', 1, false],
         ] as [$name, $privacy, $published, $visible]) {
             $user = $this->users[$name];
             $activity = $this->activity($user, Post::class, $this->fixturePost($user, $privacy, $published));
@@ -217,6 +217,7 @@ class FeedVisibilityScopeTest extends TestCase
         $expected = [];
         foreach ([
             ['F', 'friends', Post::class, $public, true],
+            ['F', 'public', Post::class, $public, true],
             ['X', 'public', Post::class, $public, false],
             ['F', 'public', Post::class, $private, false],
             ['V', 'private', Post::class, $private, false],
@@ -224,8 +225,9 @@ class FeedVisibilityScopeTest extends TestCase
             ['F', 'public', CoursePost::class, $restricted, false],
             ['F', 'public', CoursePost::class, $visibleCourse, true],
             ['F', 'public', User::class, $this->users['V']->id, false],
-            ['C', 'public', Post::class, $public, true],
+            ['C', 'public', Post::class, $public, false],
             ['C', 'friends', Post::class, $public, false],
+            ['S', 'public', Post::class, $public, false],
             ['V', 'private', Post::class, $public, true],
         ] as [$name, $privacy, $type, $id, $visible]) {
             $user = $this->users[$name];
@@ -251,7 +253,7 @@ class FeedVisibilityScopeTest extends TestCase
         $this->assertSame([$public], Post::visibleTo(null)->pluck('id')->all());
     }
 
-    public function test_academy_owner_without_membership_reaches_schoolmates_and_vice_versa(): void
+    public function test_academy_owner_and_non_friend_schoolmates_do_not_see_each_others_public_posts(): void
     {
         $v = User::factory()->create();
         $schoolmate = User::factory()->create();
@@ -260,8 +262,8 @@ class FeedVisibilityScopeTest extends TestCase
         $this->assertDatabaseMissing('academy_members', ['user_id' => $v->id]);
         $schoolmateActivity = $this->activity($schoolmate, Post::class, $this->fixturePost($schoolmate));
         $ownerActivity = $this->activity($v, Post::class, $this->fixturePost($v));
-        $this->assertFeed($v, [$schoolmateActivity, $ownerActivity]);
-        $this->assertFeed($schoolmate, [$schoolmateActivity, $ownerActivity]);
+        $this->assertFeed($v, [$ownerActivity]);
+        $this->assertFeed($schoolmate, [$schoolmateActivity]);
     }
 
     public function test_course_instructor_and_role_four_admin_sources_independently_grant_group_access(): void
@@ -280,14 +282,14 @@ class FeedVisibilityScopeTest extends TestCase
         }
     }
 
-    public function test_instructor_is_a_comember_even_without_a_course_membership(): void
+    public function test_non_friend_instructor_public_posts_are_excluded_from_course_member_newsfeed(): void
     {
         $instructor = User::factory()->create();
         $course = $this->course($this->users['X'], $instructor);
         $this->member($this->users['V'], $course);
-        $activity = $this->activity($instructor, Post::class, $this->fixturePost($instructor));
+        $this->activity($instructor, Post::class, $this->fixturePost($instructor));
         $this->assertDatabaseMissing('course_members', ['user_id' => $instructor->id]);
-        $this->assertFeed($this->users['V'], [$activity]);
+        $this->assertFeed($this->users['V'], []);
     }
 
     public function test_accepted_friends_are_user_ids_in_either_direction(): void
@@ -341,14 +343,21 @@ class FeedVisibilityScopeTest extends TestCase
             $blocked = User::factory()->create();
             $this->friendship($viewerIsSender ? $v : $blocked, $viewerIsSender ? $blocked : $v, 'blocked');
             $this->member($blocked, $this->course);
-            $this->activity($blocked, Post::class, $this->fixturePost($blocked));
-            $this->activity($blocked, CoursePost::class, $this->coursePost($blocked, $this->course));
+            $blockedPost = $this->fixturePost($blocked);
+            $blockedCoursePost = $this->coursePost($blocked, $this->course);
+            $this->activity($blocked, Post::class, $blockedPost);
+            $this->activity($blocked, CoursePost::class, $blockedCoursePost);
             $this->activity($blocked, Donate::class, $this->donate($blocked));
             $this->activity($blocked, Share::class, $this->share($blocked, Post::class, $public));
+            $this->activity($this->users['F'], Share::class, $this->share($this->users['F'], Post::class, $blockedPost));
+            $this->activity($this->users['F'], Share::class, $this->share($this->users['F'], CoursePost::class, $blockedCoursePost));
             $audience = FeedAudience::for($v);
             $this->assertNotContains($blocked->id, $audience->friendIds);
             $this->assertContains($blocked->id, $audience->blockedIds);
-            $this->assertSame(1, Post::inNewsfeedOf($v, $audience)->where('posts.user_id', $blocked->id)->count());
+            $this->assertSame(0, Post::inNewsfeedOf($v, $audience)->where('posts.user_id', $blocked->id)->count());
+            $this->assertSame(1, CoursePost::visibleTo($v, $audience)->where('course_posts.user_id', $blocked->id)->count());
+            $this->assertSame(1, Post::visibleTo($v, $audience)->where('posts.user_id', $blocked->id)->count());
+            $this->assertSame(0, Share::inNewsfeedOf($v, $audience)->where('shares.user_id', $this->users['F']->id)->count());
         }
         $this->assertFeed($v, []);
     }

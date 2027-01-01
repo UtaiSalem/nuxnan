@@ -21,8 +21,7 @@ class Share extends Model
 
         return $query->where(function ($q) use ($audience) {
             $q->where('shares.user_id', $audience->viewerId)
-                ->orWhere(fn ($friends) => $friends->whereIn('shares.privacy', ['friends', 'public'])->whereIn('shares.user_id', $audience->friendIds))
-                ->orWhere(fn ($members) => $members->where('shares.privacy', 'public')->whereIn('shares.user_id', $audience->coMemberIdsQuery()));
+                ->orWhere(fn ($friends) => $friends->whereIn('shares.privacy', ['friends', 'public'])->whereIn('shares.user_id', $audience->friendIds));
         })->whereHasMorph('shareable', [Post::class, CoursePost::class], function ($q, $type) use ($viewer, $audience) {
             $q->visibleTo($viewer, $audience);
 

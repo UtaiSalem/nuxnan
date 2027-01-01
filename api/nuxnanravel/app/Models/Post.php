@@ -326,8 +326,7 @@ class Post extends Model
                 ->orWhere(function ($others) use ($audience) {
                     $others->where('posts.is_published', 1)
                         ->where(function ($authors) use ($audience) {
-                            $authors->where(fn ($friends) => $friends->whereIn('posts.user_id', $audience->friendIds)->whereIn('posts.privacy_settings', ['2', '3']))
-                                ->orWhere(fn ($members) => $members->where('posts.privacy_settings', '3')->whereIn('posts.user_id', $audience->coMemberIdsQuery()));
+                            $authors->where(fn ($friends) => $friends->whereIn('posts.user_id', $audience->friendIds)->whereIn('posts.privacy_settings', ['2', '3']));
                         });
                 });
         });
