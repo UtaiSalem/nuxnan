@@ -92,14 +92,25 @@ class FeedVisibilityScopeTest extends TestCase
         ]);
     }
 
-    private function academy(User $owner): int
+    private function academy(User $owner, array $attributes = []): int
     {
-        return $this->insert('academies', ['user_id' => $owner->id, 'name' => fake()->uuid()]);
+        return $this->insert('academies', $attributes + ['user_id' => $owner->id, 'name' => fake()->uuid()]);
     }
 
     private function schoolMember(User $user, int $academy, int $status = 2): void
     {
         $this->insert('academy_members', ['user_id' => $user->id, 'academy_id' => $academy, 'status' => $status]);
+    }
+
+    private function academyPost(User $user, int $academy, array $attributes = []): int
+    {
+        return $this->insert('academy_posts', $attributes + [
+            'user_id' => $user->id,
+            'academy_id' => $academy,
+            'content' => 'academy fixture',
+            'scope_type' => 'academy',
+            'status' => '1',
+        ]);
     }
 
     private function fixturePost(User $user, string $privacy = '3', int $published = 1): int
@@ -149,10 +160,10 @@ class FeedVisibilityScopeTest extends TestCase
     {
         $expected = [];
         foreach ([
-            ['V', '1', 0, true], ['F', '2', 1, true], ['F', '1', 1, false],
-            ['C', '3', 1, true], ['C', '2', 1, false], ['S', '3', 1, true],
+            ['V', '1', 0, true], ['F', '2', 1, true], ['F', '3', 1, true], ['F', '1', 1, false],
+            ['C', '3', 1, false], ['C', '2', 1, false], ['S', '3', 1, false],
             ['X', '3', 1, false], ['P', '3', 1, false], ['Q', '3', 1, false],
-            ['B', '3', 1, false], ['F', '3', 0, false], ['T', '3', 1, true],
+            ['B', '3', 1, false], ['F', '3', 0, false], ['T', '3', 1, false],
         ] as [$name, $privacy, $published, $visible]) {
             $user = $this->users[$name];
             $activity = $this->activity($user, Post::class, $this->fixturePost($user, $privacy, $published));
@@ -195,8 +206,8 @@ class FeedVisibilityScopeTest extends TestCase
             }
         }
         $this->activity($this->users['V'], DonateRecipient::class, $this->insert('donate_recipients', ['user_id' => $this->users['V']->id]));
-        $this->activity($this->users['V'], AcademyPost::class, $this->insert('academy_posts', [
-            'user_id' => $this->users['V']->id, 'academy_id' => $this->academy, 'content' => 'excluded',
+        $expected[] = $this->activity($this->users['V'], AcademyPost::class, $this->insert('academy_posts', [
+            'user_id' => $this->users['V']->id, 'academy_id' => $this->academy, 'content' => 'included academy post',
         ]));
         $this->activity($this->users['V'], User::class, $this->users['V']->id);
         $this->activity($this->users['V'], Support::class, 1);
@@ -217,6 +228,7 @@ class FeedVisibilityScopeTest extends TestCase
         $expected = [];
         foreach ([
             ['F', 'friends', Post::class, $public, true],
+            ['F', 'public', Post::class, $public, true],
             ['X', 'public', Post::class, $public, false],
             ['F', 'public', Post::class, $private, false],
             ['V', 'private', Post::class, $private, false],
@@ -224,8 +236,9 @@ class FeedVisibilityScopeTest extends TestCase
             ['F', 'public', CoursePost::class, $restricted, false],
             ['F', 'public', CoursePost::class, $visibleCourse, true],
             ['F', 'public', User::class, $this->users['V']->id, false],
-            ['C', 'public', Post::class, $public, true],
+            ['C', 'public', Post::class, $public, false],
             ['C', 'friends', Post::class, $public, false],
+            ['S', 'public', Post::class, $public, false],
             ['V', 'private', Post::class, $public, true],
         ] as [$name, $privacy, $type, $id, $visible]) {
             $user = $this->users[$name];
@@ -251,7 +264,7 @@ class FeedVisibilityScopeTest extends TestCase
         $this->assertSame([$public], Post::visibleTo(null)->pluck('id')->all());
     }
 
-    public function test_academy_owner_without_membership_reaches_schoolmates_and_vice_versa(): void
+    public function test_academy_owner_and_non_friend_schoolmates_do_not_see_each_others_public_posts(): void
     {
         $v = User::factory()->create();
         $schoolmate = User::factory()->create();
@@ -260,8 +273,8 @@ class FeedVisibilityScopeTest extends TestCase
         $this->assertDatabaseMissing('academy_members', ['user_id' => $v->id]);
         $schoolmateActivity = $this->activity($schoolmate, Post::class, $this->fixturePost($schoolmate));
         $ownerActivity = $this->activity($v, Post::class, $this->fixturePost($v));
-        $this->assertFeed($v, [$schoolmateActivity, $ownerActivity]);
-        $this->assertFeed($schoolmate, [$schoolmateActivity, $ownerActivity]);
+        $this->assertFeed($v, [$ownerActivity]);
+        $this->assertFeed($schoolmate, [$schoolmateActivity]);
     }
 
     public function test_course_instructor_and_role_four_admin_sources_independently_grant_group_access(): void
@@ -280,14 +293,14 @@ class FeedVisibilityScopeTest extends TestCase
         }
     }
 
-    public function test_instructor_is_a_comember_even_without_a_course_membership(): void
+    public function test_non_friend_instructor_public_posts_are_excluded_from_course_member_newsfeed(): void
     {
         $instructor = User::factory()->create();
         $course = $this->course($this->users['X'], $instructor);
         $this->member($this->users['V'], $course);
-        $activity = $this->activity($instructor, Post::class, $this->fixturePost($instructor));
+        $this->activity($instructor, Post::class, $this->fixturePost($instructor));
         $this->assertDatabaseMissing('course_members', ['user_id' => $instructor->id]);
-        $this->assertFeed($this->users['V'], [$activity]);
+        $this->assertFeed($this->users['V'], []);
     }
 
     public function test_accepted_friends_are_user_ids_in_either_direction(): void
@@ -341,14 +354,21 @@ class FeedVisibilityScopeTest extends TestCase
             $blocked = User::factory()->create();
             $this->friendship($viewerIsSender ? $v : $blocked, $viewerIsSender ? $blocked : $v, 'blocked');
             $this->member($blocked, $this->course);
-            $this->activity($blocked, Post::class, $this->fixturePost($blocked));
-            $this->activity($blocked, CoursePost::class, $this->coursePost($blocked, $this->course));
+            $blockedPost = $this->fixturePost($blocked);
+            $blockedCoursePost = $this->coursePost($blocked, $this->course);
+            $this->activity($blocked, Post::class, $blockedPost);
+            $this->activity($blocked, CoursePost::class, $blockedCoursePost);
             $this->activity($blocked, Donate::class, $this->donate($blocked));
             $this->activity($blocked, Share::class, $this->share($blocked, Post::class, $public));
+            $this->activity($this->users['F'], Share::class, $this->share($this->users['F'], Post::class, $blockedPost));
+            $this->activity($this->users['F'], Share::class, $this->share($this->users['F'], CoursePost::class, $blockedCoursePost));
             $audience = FeedAudience::for($v);
             $this->assertNotContains($blocked->id, $audience->friendIds);
             $this->assertContains($blocked->id, $audience->blockedIds);
-            $this->assertSame(1, Post::inNewsfeedOf($v, $audience)->where('posts.user_id', $blocked->id)->count());
+            $this->assertSame(0, Post::inNewsfeedOf($v, $audience)->where('posts.user_id', $blocked->id)->count());
+            $this->assertSame(1, CoursePost::visibleTo($v, $audience)->where('course_posts.user_id', $blocked->id)->count());
+            $this->assertSame(1, Post::visibleTo($v, $audience)->where('posts.user_id', $blocked->id)->count());
+            $this->assertSame(0, Share::inNewsfeedOf($v, $audience)->where('shares.user_id', $this->users['F']->id)->count());
         }
         $this->assertFeed($v, []);
     }
@@ -382,7 +402,6 @@ class FeedVisibilityScopeTest extends TestCase
         foreach (['friendIds', 'blockedIds', 'courseIds', 'adminCourseIds', 'groupIds', 'academyIds'] as $property) {
             $this->assertSame([], $audience->$property);
         }
-        $this->assertSame([], $audience->coMemberIdsQuery()->pluck('user_id')->all());
         $this->assertFeed($v, $expected);
     }
 
@@ -431,5 +450,111 @@ class FeedVisibilityScopeTest extends TestCase
         $this->assertEqualsCanonicalizing([$own, $friend, $stranger], $ids);
         $response = $this->actingAs($v, 'api')->getJson('/api/posts?user_id='.$this->users['F']->id)->assertOk();
         $this->assertSame([$friend], collect($response->json('posts'))->pluck('id')->all());
+    }
+
+    public function test_academy_posts_visible_to_approved_members_non_friend_schoolmates_and_owners(): void
+    {
+        $v = $this->users['V'];
+        $t = $this->users['T'];
+        $s = $this->users['S'];
+
+        $this->assertNotContains($s->id, FeedAudience::for($v)->friendIds);
+
+        $ownerPost = $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy));
+        $schoolmatePost = $this->activity($s, AcademyPost::class, $this->academyPost($s, $this->academy));
+        // privacy_settings ต้องไม่ถูกกรองบน academy_posts
+        $nonPublicPrivacyPost = $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy, [
+            'privacy_settings' => '1',
+        ]));
+
+        // โรงเรียนที่ V เป็นเจ้าของเอง (ไม่มีแถวใน academy_members)
+        $ownedAcademy = $this->academy($v);
+        $this->assertDatabaseMissing('academy_members', ['user_id' => $v->id, 'academy_id' => $ownedAcademy]);
+        $ownedAcademyPost = $this->activity($v, AcademyPost::class, $this->academyPost($v, $ownedAcademy));
+
+        $this->assertFeed($v, [$ownerPost, $schoolmatePost, $nonPublicPrivacyPost, $ownedAcademyPost]);
+    }
+
+    public function test_academy_posts_exclude_other_academies_non_academy_scopes_inactive_archived_and_muted_groups(): void
+    {
+        $v = $this->users['V'];
+        $t = $this->users['T'];
+        $x = $this->users['X'];
+
+        $visible = $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy));
+
+        // 1. โรงเรียนอื่นที่ V ไม่ได้สังกัด
+        $otherAcademy = $this->academy($x);
+        $this->activity($x, AcademyPost::class, $this->academyPost($x, $otherAcademy));
+
+        // 2. scope_type ที่ไม่ใช่ 'academy' (department / classroom)
+        $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy, [
+            'scope_type' => 'department',
+            'scope_id' => 10,
+        ]));
+        $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy, [
+            'scope_type' => 'classroom',
+            'scope_id' => 20,
+        ]));
+
+        // 3. status ที่ไม่ใช่ '1'
+        $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy, ['status' => '0']));
+        $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy, ['status' => 'draft']));
+
+        // 4. โรงเรียนที่ถูกเก็บถาวร (archived_at ไม่เป็น null) ทั้งแบบสมาชิกและแบบเจ้าของ
+        $archivedMemberAcademy = $this->academy($t, ['archived_at' => now()->subDay()]);
+        $this->schoolMember($v, $archivedMemberAcademy, 2);
+        $this->activity($t, AcademyPost::class, $this->academyPost($t, $archivedMemberAcademy));
+
+        $archivedOwnedAcademy = $this->academy($v, ['archived_at' => now()->subDay()]);
+        $this->activity($v, AcademyPost::class, $this->academyPost($v, $archivedOwnedAcademy));
+
+        // 5. กลุ่มที่ V กด mute ไว้ต้องไม่เห็น ส่วนกลุ่มที่ไม่ได้ mute ต้องยังเห็น
+        $mutedGroup = $this->insert('academy_groups', [
+            'academy_id' => $this->academy,
+            'name' => 'ฝ่ายที่ถูกปิดเสียง',
+            'type' => 'department',
+        ]);
+        $unmutedGroup = $this->insert('academy_groups', [
+            'academy_id' => $this->academy,
+            'name' => 'ฝ่ายปกติ',
+            'type' => 'department',
+        ]);
+        $this->insert('user_muted_groups', [
+            'user_id' => $v->id,
+            'academy_group_id' => $mutedGroup,
+        ]);
+
+        $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy, [
+            'posted_as_group_id' => $mutedGroup,
+        ]));
+        $unmutedGroupPost = $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy, [
+            'posted_as_group_id' => $unmutedGroup,
+        ]));
+
+        // 6. ผู้โพสต์ที่ถูกบล็อกต้องถูกตัดออกโดยตัวกรอง blockedIds
+        $this->schoolMember($this->users['B'], $this->academy, 2);
+        $this->activity($this->users['B'], AcademyPost::class, $this->academyPost($this->users['B'], $this->academy));
+
+        $this->assertFeed($v, [$visible, $unmutedGroupPost]);
+    }
+
+    public function test_academy_posts_exclude_unapproved_members_and_users_with_empty_academy_ids(): void
+    {
+        $t = $this->users['T'];
+        $this->activity($t, AcademyPost::class, $this->academyPost($t, $this->academy));
+
+        // P (status = 1 ยังไม่อนุมัติ) และ Q (status = 5) ต้องไม่เห็นข่าวโรงเรียนเลย
+        $this->assertSame([], FeedAudience::for($this->users['P'])->academyIds);
+        $this->assertSame([], FeedAudience::for($this->users['Q'])->academyIds);
+        $this->assertFeed($this->users['P'], []);
+        $this->assertFeed($this->users['Q'], []);
+
+        // คนที่ไม่ได้สังกัดโรงเรียนไหนเลย (academyIds ว่าง) ต้องไม่คืนแถวใด ๆ
+        $outsider = User::factory()->create();
+        $audience = FeedAudience::for($outsider);
+        $this->assertSame([], $audience->academyIds);
+        $this->assertSame(0, AcademyPost::inNewsfeedOf($outsider, $audience)->count());
+        $this->assertFeed($outsider, []);
     }
 }

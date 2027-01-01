@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Feed\FeedAudience;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,9 +21,34 @@ class AcademyPost extends Model
     protected $casts = [
         'target_audience' => 'array',
         'embed_data' => 'array',
+        'hashtags' => 'array',
         'is_pinned' => 'boolean',
         'scope_id' => 'integer',
     ];
+
+    public function scopeInNewsfeedOf($query, User $viewer, ?FeedAudience $audience = null)
+    {
+        $audience ??= FeedAudience::for($viewer);
+
+        return $query
+            ->whereIn('academy_posts.academy_id', $audience->academyIds)
+            ->where('academy_posts.scope_type', 'academy')
+            ->where('academy_posts.status', '1')
+            ->whereExists(function ($sub) {
+                $sub->selectRaw('1')
+                    ->from('academies')
+                    ->whereColumn('academies.id', 'academy_posts.academy_id')
+                    ->whereNull('academies.archived_at');
+            })
+            ->where(function ($q) use ($audience) {
+                $q->whereNull('academy_posts.posted_as_group_id')
+                    ->orWhereNotIn('academy_posts.posted_as_group_id', function ($sub) use ($audience) {
+                        $sub->select('academy_group_id')
+                            ->from('user_muted_groups')
+                            ->where('user_id', $audience->viewerId);
+                    });
+            });
+    }
 
     public function academy()
     {
@@ -77,6 +103,10 @@ class AcademyPost extends Model
 
     public function getComments()
     {
+        if ($this->relationLoaded('comments')) {
+            return $this->getRelation('comments')->sortByDesc('created_at')->take(3)->values();
+        }
+
         // return $this->postComments()->latest()->paginate(3);
         return $this->comments()->latest()->limit(3)->get();
     }

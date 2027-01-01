@@ -28,7 +28,13 @@ class AcademyPostResource extends JsonResource
                     'type_meta' => AcademyGroupTypes::get($this->postedAsGroup->type),
                 ];
             }),
-            'academy' => $this->academy ? new AcademyResource($this->academy) : null,
+            // academy ที่ฝังในโพสต์เป็น "เมทาดาทาไว้ลิงก์" — ใช้ก้อนเบา (id/name/logo_url) ไม่ใช่ AcademyResource เต็ม
+            // (เต็มก้อนดึงอีเมล/เบอร์โทร/ที่อยู่/creater/director/setting/catalog + เช็กสิทธิ์ต่อโพสต์ = รั่ว PII และ N+1 หนักในฟีด)
+            'academy' => $this->academy ? [
+                'id' => $this->academy->id,
+                'name' => $this->academy->name,
+                'logo_url' => $this->academy->logo_url,
+            ] : null,
             'author' => $this->user ? new PublicUserResource($this->user) : null,
             'content' => $this->content,
             'images' => $this->images,
@@ -39,13 +45,19 @@ class AcademyPostResource extends JsonResource
             'likes' => $this->likes,
             'dislikes' => $this->dislikes,
             'isLikedByAuth' => $this->when(auth()->check(), function () {
-                return $this->likedPost()->where('user_id', auth()->id())->exists();
+                return $this->relationLoaded('likedPost')
+                    ? $this->likedPost->contains('id', auth()->id())
+                    : $this->likedPost()->where('user_id', auth()->id())->exists();
             }),
             'isDislikedByAuth' => $this->when(auth()->check(), function () {
-                return $this->dislikedPost()->where('user_id', auth()->id())->exists();
+                return $this->relationLoaded('dislikedPost')
+                    ? $this->dislikedPost->contains('id', auth()->id())
+                    : $this->dislikedPost()->where('user_id', auth()->id())->exists();
             }),
             'comments' => $this->comments,
-            'comments_count' => $this->comments()->count(),
+            'comments_count' => array_key_exists('comments_count', $this->resource->getAttributes())
+                ? (int) $this->comments_count
+                : $this->comments()->count(),
             'post_comments' => AcademyPostCommentResource::collection($this->getComments()),
             'shares' => $this->shares,
             'views' => $this->views,
