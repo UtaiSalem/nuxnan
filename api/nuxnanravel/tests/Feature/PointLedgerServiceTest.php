@@ -9,6 +9,8 @@ use App\Models\Course;
 use App\Models\CoursePointAccount;
 use App\Models\CoursePointTransaction;
 use App\Models\User;
+use App\Services\AcademyPointAccountService;
+use App\Services\CoursePointAccountService;
 use App\Services\PointLedgerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -88,5 +90,39 @@ class PointLedgerServiceTest extends TestCase
         $this->assertTrue($result['balanced']);
         $this->assertSame(150, $result['computed']);
         $this->assertSame(150, $result['stored']);
+    }
+
+    public function test_reconcile_course_account_handles_reserve_and_debit_transactions(): void
+    {
+        $donor = User::factory()->create(['pp' => 1000]);
+        $course = Course::factory()->create();
+        $ledger = app(PointLedgerService::class);
+        $accounts = app(CoursePointAccountService::class);
+
+        $ledger->donatePoints($donor, 'course', $course->id, 500, 'course_donation', 'recon-course-mix-1');
+        $accounts->reserveForClaims($course->id, 500, $donor->id);
+        $accounts->debit($course->id, $donor->id, 120, CoursePointTransaction::TYPE_STUDENT_CLAIM, null, [], true);
+
+        $result = $ledger->reconcileCourseAccount($course->id);
+        $this->assertTrue($result['balanced']);
+        $this->assertSame(380, $result['computed']);
+        $this->assertSame(380, $result['stored']);
+    }
+
+    public function test_reconcile_academy_account_handles_reserve_and_debit_transactions(): void
+    {
+        $donor = User::factory()->create(['pp' => 1000]);
+        $academy = Academy::factory()->create();
+        $ledger = app(PointLedgerService::class);
+        $accounts = app(AcademyPointAccountService::class);
+
+        $ledger->donatePoints($donor, 'academy', $academy->id, 400, 'academy_donation', 'recon-academy-mix-1');
+        $accounts->reserveForClaims($academy->id, 400, $donor->id);
+        $accounts->debit($academy->id, $donor->id, 150, AcademyPointTransaction::TYPE_STUDENT_CLAIM, null, [], true);
+
+        $result = $ledger->reconcileAcademyAccount($academy->id);
+        $this->assertTrue($result['balanced']);
+        $this->assertSame(250, $result['computed']);
+        $this->assertSame(250, $result['stored']);
     }
 }

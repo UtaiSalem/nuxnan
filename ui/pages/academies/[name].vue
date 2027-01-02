@@ -2566,7 +2566,7 @@ watch(() => academy.value?.id, (id) => {
                 </div>
               </div>
               <div class="mt-3">
-                <AdvertiseCtaWidget v-if="academy" scope-type="academy" :target-id="academy.id" :target-name="academy.name" @donated="handleAcademyDonated" />
+                <AdvertiseCtaWidget v-if="academy" scope-type="academy" :target-id="academy.id" :target-name="academy.name" :donation-enabled="academy.donation_enabled === true" @donated="handleAcademyDonated" />
               </div>
             </section>
 
