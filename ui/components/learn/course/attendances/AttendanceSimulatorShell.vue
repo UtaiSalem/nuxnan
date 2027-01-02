@@ -11,6 +11,7 @@ import {
   ATTENDANCE_STATUS,
 } from '~/composables/useAttendanceStatus'
 import ClassroomSeatGrid from '~/components/learn/course/attendances/ClassroomSeatGrid.vue'
+import Classroom3DScene from '~/components/learn/course/attendances/Classroom3DScene.vue'
 
 interface Props {
   attendanceId: number
@@ -36,6 +37,8 @@ const pollTimer = ref<ReturnType<typeof setInterval> | null>(null)
 const isPolling = ref(false)
 
 // UI state
+const viewMode = ref<'2d' | '3d'>('3d')
+const webglSupported = ref(true)
 const selectedMemberId = ref<number | null>(null)
 const editingSeat = ref<SeatData | null>(null)
 const savingStatus = ref(false)
@@ -338,8 +341,36 @@ onUnmounted(() => {
 
 <template>
   <div class="space-y-3">
-    <!-- Slim toolbar: live indicator + refresh (session info lives on the blackboard) -->
-    <div class="flex items-center justify-end gap-3">
+    <!-- Slim toolbar: 2D/3D view toggle + live indicator + refresh (session info lives on the blackboard) -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div
+        v-if="seats.length > 0 && webglSupported"
+        class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/80 p-1"
+        role="group"
+        aria-label="สลับมุมมองห้องเรียน"
+      >
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all"
+          :class="viewMode === '3d' ? 'bg-vikinger-purple text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+          @click="viewMode = '3d'"
+        >
+          <Icon icon="mdi:cube-outline" class="h-4 w-4" />
+          <span>ห้องเรียน 3D</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all"
+          :class="viewMode === '2d' ? 'bg-vikinger-purple text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+          @click="viewMode = '2d'"
+        >
+          <Icon icon="mdi:view-grid-outline" class="h-4 w-4" />
+          <span>ผัง 2D</span>
+        </button>
+      </div>
+      <div v-else />
+
+      <div class="flex items-center gap-3">
       <div v-if="isPolling" class="flex items-center gap-2 text-xs text-gray-400 dark:text-gray-500">
         <span class="relative flex h-2 w-2">
           <span
@@ -366,6 +397,7 @@ onUnmounted(() => {
           :class="{ 'animate-spin': loading }"
         />
       </button>
+      </div>
     </div>
 
     <!-- Loading state -->
@@ -391,7 +423,27 @@ onUnmounted(() => {
     <!-- Classroom (full width — summary lives on the blackboard) -->
     <template v-else-if="seats.length > 0">
       <ClientOnly>
+        <Classroom3DScene
+          v-if="viewMode === '3d' && webglSupported"
+          :seats="seats"
+          :cols="layout.cols"
+          :rows="layout.rows"
+          :is-course-admin="isCourseAdmin"
+          :server-time-ms="serverTimeMs"
+          :selected-member-id="selectedMemberId"
+          :auth-member-id="authMemberId"
+          :title="boardTitle"
+          :subtitle="boardSubtitle"
+          :clock="boardClock"
+          :teacher="teacherInfo"
+          :door-state="!isCourseAdmin && mySeat ? doorState : null"
+          :checking-in="checkingIn"
+          @select="handleSeatSelect"
+          @door-click="handleSelfCheckIn"
+          @webgl-unavailable="webglSupported = false; viewMode = '2d'"
+        />
         <ClassroomSeatGrid
+          v-else
           :seats="seats"
           :cols="layout.cols"
           :rows="layout.rows"
@@ -452,7 +504,7 @@ onUnmounted(() => {
     <!-- Admin status editor popup -->
     <div
       v-if="editingSeat"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      class="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
       @click.self="closeEditor"
     >
       <div class="bg-white dark:bg-slate-800 rounded-vikinger-lg shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-xs p-5">
