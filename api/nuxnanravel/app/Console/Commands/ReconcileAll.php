@@ -17,7 +17,6 @@ use App\Models\User;
 use App\Models\WalletTransaction;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 
 class ReconcileAll extends Command
 {
@@ -59,7 +58,10 @@ class ReconcileAll extends Command
         }
         $mismatches = [];
         $query->each(function (User $user) use (&$mismatches) {
-            $expected = (float) WalletTransaction::where('user_id', $user->id)->sum(DB::raw('balance_after - balance_before'));
+            $totals = WalletTransaction::where('user_id', $user->id)
+                ->selectRaw('COALESCE(SUM(balance_after), 0) as sum_after, COALESCE(SUM(balance_before), 0) as sum_before')
+                ->first();
+            $expected = (float) $totals->sum_after - (float) $totals->sum_before;
             $stored = (float) $user->wallet;
             $diff = round($stored - $expected, 2);
             if (abs($diff) > 0.01) {
@@ -79,7 +81,10 @@ class ReconcileAll extends Command
         $mismatches = [];
         $scanned = $query->count();
         $query->each(function (CoursePointAccount $account) use (&$mismatches) {
-            $expected = (float) CoursePointTransaction::where('course_point_account_id', $account->id)->sum(DB::raw('balance_after - balance_before'));
+            $totals = CoursePointTransaction::where('course_point_account_id', $account->id)
+                ->selectRaw('COALESCE(SUM(balance_after), 0) as sum_after, COALESCE(SUM(balance_before), 0) as sum_before')
+                ->first();
+            $expected = (float) $totals->sum_after - (float) $totals->sum_before;
             $stored = (float) $account->balance;
             $diff = round($stored - $expected, 2);
             if (abs($diff) > 0.01) {
@@ -135,7 +140,10 @@ class ReconcileAll extends Command
         $mismatches = [];
         $scanned = $query->count();
         $query->each(function (AcademyPointAccount $account) use (&$mismatches) {
-            $expected = (float) AcademyPointTransaction::where('academy_point_account_id', $account->id)->sum(DB::raw('balance_after - balance_before'));
+            $totals = AcademyPointTransaction::where('academy_point_account_id', $account->id)
+                ->selectRaw('COALESCE(SUM(balance_after), 0) as sum_after, COALESCE(SUM(balance_before), 0) as sum_before')
+                ->first();
+            $expected = (float) $totals->sum_after - (float) $totals->sum_before;
             $stored = (float) $account->balance;
             $diff = round($stored - $expected, 2);
             if (abs($diff) > 0.01) {
