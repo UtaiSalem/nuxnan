@@ -713,28 +713,41 @@ const socialIcons: Record<string, { icon: string; color: string }> = {
           <!-- Avatar Row -->
           <div class="flex flex-col md:flex-row items-center md:items-end gap-4 -mt-16 md:-mt-20">
             
-            <!-- Avatar -->
-            <div class="relative flex-shrink-0">
-              <!-- Glow Effect -->
-              <div class="absolute inset-0 -m-1 rounded-full bg-gradient-to-r from-vikinger-purple to-vikinger-cyan opacity-60 blur-sm animate-pulse"></div>
+            <!-- Avatar (Vikinger Rounded Hexagon) -->
+            <div class="relative inline-flex flex-shrink-0">
+              <HexagonAvatar
+                :src="profile.avatar || '/images/default-avatar.png'"
+                :alt="displayName"
+                :name="displayName"
+                :size="140"
+                :level="profile.level || 1"
+                :progress="profile.level_progress ?? 74"
+                :show-level="true"
+                :show-online-status="Boolean(profile.is_online)"
+                :is-online="Boolean(profile.is_online)"
+                :animated="true"
+              />
               
-              <!-- Avatar Image -->
-              <div class="relative w-28 h-28 md:w-36 md:h-36 rounded-full overflow-hidden ring-4 ring-vikinger-cyan ring-offset-4 ring-offset-gray-900 dark:ring-offset-gray-900 shadow-2xl">
-                <img 
-                  :src="profile.avatar || '/images/default-avatar.png'"
-                  :alt="displayName"
-                  class="w-full h-full object-cover"
-                  @error="(e: Event) => { const img = e.target as HTMLImageElement; if (img) img.src = '/images/default-avatar.png' }"
-                />
-              </div>
-              
-              <!-- Edit Avatar Button -->
-              <button 
+              <!-- Edit Avatar Button (Matching Vikinger Rounded Hexagon Badge at 6 o'clock bottom vertex) -->
+              <button
                 v-if="isOwnProfile"
+                type="button"
+                aria-label="เปลี่ยนรูปโปรไฟล์"
+                title="เปลี่ยนรูปโปรไฟล์"
                 @click="openAvatarModal"
-                class="min-h-[44px] sm:min-h-0 min-w-[44px] sm:min-w-0 inline-flex items-center justify-center absolute top-0 right-0 p-2 bg-vikinger-purple text-white rounded-full shadow-lg hover:bg-vikinger-purple/80 transition-all hover:scale-110 border-2 border-white/30"
+                class="group absolute -bottom-1.5 left-1/2 -translate-x-1/2 z-10 inline-flex h-[35px] w-[32px] items-center justify-center transition-transform duration-200 hover:scale-110 focus:outline-none"
               >
-                <Icon icon="fluent:camera-24-filled" class="w-4 h-4" />
+                <svg viewBox="0 0 50 55" class="absolute inset-0 h-full w-full drop-shadow-md" aria-hidden="true">
+                  <path
+                    d="M 21.54 4.50 Q 25.00 2.50 28.46 4.50 L 43.19 13.00 Q 46.65 15.00 46.65 19.00 L 46.65 36.00 Q 46.65 40.00 43.19 42.00 L 28.46 50.50 Q 25.00 52.50 21.54 50.50 L 6.81 42.00 Q 3.35 40.00 3.35 36.00 L 3.35 19.00 Q 3.35 15.00 6.81 13.00 Z"
+                    class="fill-white dark:fill-[#1d2333]"
+                  />
+                  <path
+                    d="M 22.23 9.60 Q 25.00 8.00 27.77 9.60 L 39.12 16.15 Q 41.89 17.75 41.89 20.95 L 41.89 34.05 Q 41.89 37.25 39.12 38.85 L 27.77 45.40 Q 25.00 47.00 22.23 45.40 L 10.88 38.85 Q 8.11 37.25 8.11 34.05 L 8.11 20.95 Q 8.11 17.75 10.88 16.15 Z"
+                    class="fill-vikinger-purple transition-colors group-hover:fill-vikinger-cyan"
+                  />
+                </svg>
+                <Icon icon="fluent:camera-24-filled" class="relative z-10 h-3.5 w-3.5 text-white" />
               </button>
             </div>
 
