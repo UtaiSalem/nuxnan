@@ -135,7 +135,10 @@ class PointLedgerService
         if (! $account) {
             return ['exists' => false, 'balanced' => true, 'stored' => 0, 'computed' => 0];
         }
-        $computed = (int) CoursePointTransaction::where('course_point_account_id', $account->id)->sum('amount');
+        $totals = CoursePointTransaction::where('course_point_account_id', $account->id)
+            ->selectRaw('COALESCE(SUM(balance_after), 0) as sum_after, COALESCE(SUM(balance_before), 0) as sum_before')
+            ->first();
+        $computed = (int) $totals->sum_after - (int) $totals->sum_before;
 
         return ['exists' => true, 'balanced' => $computed === (int) $account->balance, 'stored' => (int) $account->balance, 'computed' => $computed];
     }
@@ -149,7 +152,10 @@ class PointLedgerService
         if (! $account) {
             return ['exists' => false, 'balanced' => true, 'stored' => 0, 'computed' => 0];
         }
-        $computed = (int) AcademyPointTransaction::where('academy_point_account_id', $account->id)->sum('amount');
+        $totals = AcademyPointTransaction::where('academy_point_account_id', $account->id)
+            ->selectRaw('COALESCE(SUM(balance_after), 0) as sum_after, COALESCE(SUM(balance_before), 0) as sum_before')
+            ->first();
+        $computed = (int) $totals->sum_after - (int) $totals->sum_before;
 
         return ['exists' => true, 'balanced' => $computed === (int) $account->balance, 'stored' => (int) $account->balance, 'computed' => $computed];
     }

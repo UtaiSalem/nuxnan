@@ -3,13 +3,16 @@ import { Icon } from '@iconify/vue'
 import CampaignCreateModal from '~/components/campaign/CampaignCreateModal.vue'
 import SupportDonationModal from '~/components/donation/SupportDonationModal.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   scopeType: 'academy' | 'course'
   targetId: number | string
   targetName?: string
   // For a course inside an academy, pass it so the campaign links to the academy.
   academyId?: number | string | null
-}>()
+  donationEnabled?: boolean
+}>(), {
+  donationEnabled: true,
+})
 
 const emit = defineEmits<{
   created: [unknown]
@@ -39,7 +42,7 @@ const scopeNoun = computed(() => (props.scopeType === 'academy' ? 'โรงเ�
       </div>
     </div>
 
-    <div class="mt-4 flex items-start gap-3 border-t border-indigo-100 pt-4 dark:border-indigo-900/40">
+    <div v-if="donationEnabled" class="mt-4 flex items-start gap-3 border-t border-indigo-100 pt-4 dark:border-indigo-900/40">
       <div class="flex-shrink-0 rounded-xl bg-emerald-600 p-2 text-white"><Icon icon="solar:hand-heart-bold-duotone" class="h-6 w-6" /></div>
       <div class="min-w-0 flex-1 break-words">
         <h3 class="font-bold text-gray-900 dark:text-white">สนับสนุน{{ scopeNoun }}</h3>
@@ -65,6 +68,7 @@ const scopeNoun = computed(() => (props.scopeType === 'academy' ? 'โรงเ�
     />
 
     <SupportDonationModal
+      v-if="donationEnabled"
       v-model:visible="showDonation"
       :scope="scopeType"
       :target-id="Number(targetId)"

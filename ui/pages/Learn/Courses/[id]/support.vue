@@ -64,6 +64,7 @@ const flowSteps = [
           :target-id="course.id"
           :target-name="course.name"
           :academy-id="course.academy_id"
+          :donation-enabled="course.donation_enabled !== false"
           @donated="fundKey++"
         />
       </div>
