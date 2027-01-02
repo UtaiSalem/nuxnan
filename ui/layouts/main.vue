@@ -760,41 +760,17 @@ const onQRActionComplete = (result) => {
         <div v-if="isLeftDrawerOpen" class="p-6 space-y-6">
           <!-- Profile Card -->
           <div class="text-center">
-            <div class="relative w-28 h-28 flex items-center justify-center mx-auto mb-4">
-              <!-- XP Progress Ring -->
-              <svg class="absolute inset-0 w-28 h-28 -rotate-90" viewBox="0 0 112 112">
-                <defs>
-                  <linearGradient id="xp-ring-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#8b5cf6"/>
-                    <stop offset="100%" stop-color="#06b6d4"/>
-                  </linearGradient>
-                </defs>
-                <circle cx="56" cy="56" r="50" fill="none" stroke-width="4" stroke="rgba(139,92,246,0.18)"/>
-                <circle
-                  cx="56" cy="56" r="50" fill="none" stroke-width="4"
-                  stroke="url(#xp-ring-gradient)"
-                  stroke-linecap="round"
-                  :style="{
-                    strokeDasharray: 314.16,
-                    strokeDashoffset: 314.16 * (1 - xpProgressPercent / 100),
-                    transition: 'stroke-dashoffset 0.8s ease'
-                  }"
-                />
-              </svg>
-              <!-- Avatar -->
-              <img
+            <div class="flex justify-center mb-3">
+              <HexagonAvatar
                 :src="authUser.avatar"
-                class="w-24 h-24 rounded-full object-cover shadow-lg"
                 :alt="authUser.name"
-                @error="(e) => e.target.src = '/images/default-avatar.png'"
+                :name="authUser.name"
+                :size="108"
+                :level="authUser.level"
+                :progress="xpProgressPercent"
+                :show-level="true"
+                :animated="true"
               />
-              <!-- Level badge -->
-              <div
-                class="absolute -bottom-2 -right-2 w-10 h-10 bg-gradient-vikinger rounded-full flex items-center justify-center text-white font-bold border-4 transition-colors duration-300 z-10"
-                :class="isDarkMode ? 'border-vikinger-dark-100' : 'border-white'"
-              >
-                {{ authUser.level }}
-              </div>
             </div>
             <h3 class="text-xl font-bold" :class="isDarkMode ? 'text-white' : 'text-gray-900'">
               {{ authUser.name }}
@@ -1122,33 +1098,16 @@ const onQRActionComplete = (result) => {
           <!-- Profile Avatar (Collapsed) -->
           <NuxtLink to="/profile" class="mb-2 flex flex-col items-center"
             :title="`${authUser.name} • Lv.${authUser.level} • ${xpProgressPercent}% XP${authUser.personalCode ? ' • ' + authUser.personalCode : ''}`">
-            <div class="relative w-14 h-14 flex items-center justify-center">
-              <svg class="absolute inset-0 w-14 h-14 -rotate-90" viewBox="0 0 56 56">
-                <defs>
-                  <linearGradient id="xp-ring-gradient-sm" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#8b5cf6"/>
-                    <stop offset="100%" stop-color="#06b6d4"/>
-                  </linearGradient>
-                </defs>
-                <circle cx="28" cy="28" r="25" fill="none" stroke-width="3" stroke="rgba(139,92,246,0.18)"/>
-                <circle
-                  cx="28" cy="28" r="25" fill="none" stroke-width="3"
-                  stroke="url(#xp-ring-gradient-sm)"
-                  stroke-linecap="round"
-                  :style="{
-                    strokeDasharray: 157.08,
-                    strokeDashoffset: 157.08 * (1 - xpProgressPercent / 100),
-                    transition: 'stroke-dashoffset 0.8s ease'
-                  }"
-                />
-              </svg>
-              <img
-                :src="authUser.avatar"
-                class="w-12 h-12 rounded-full object-cover shadow-lg"
-                :alt="authUser.name"
-                @error="(e) => e.target.src = '/images/default-avatar.png'"
-              />
-            </div>
+            <HexagonAvatar
+              :src="authUser.avatar"
+              :alt="authUser.name"
+              :name="authUser.name"
+              :size="54"
+              :level="authUser.level"
+              :progress="xpProgressPercent"
+              :show-level="true"
+              :animated="true"
+            />
             <span 
               class="mt-1 text-xs font-medium truncate max-w-[60px] text-center"
               :class="isDarkMode ? 'text-gray-300' : 'text-gray-700'"
